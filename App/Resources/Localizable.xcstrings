@@ -9,6 +9,12 @@
             "state": "translated",
             "value": "%@ が確認を求めています"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 请求进行验证"
+          }
         }
       }
     },
@@ -19,6 +25,12 @@
             "state": "translated",
             "value": "%@ のクライアント ID"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 客户端 ID"
+          }
         }
       }
     },
@@ -28,6 +40,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · %2$lld 話"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$lld 话"
           }
         }
       }
@@ -40,6 +58,12 @@
             "state": "translated",
             "value": "%1$lld 冊を移しました。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已移动 %1$lld 本书。"
+          }
         }
       }
     },
@@ -49,6 +73,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 話"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 话"
           }
         }
       }
@@ -60,6 +90,12 @@
             "state": "translated",
             "value": "%lld 話は端末にないため、検索の対象になりません。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 话不在设备上，搜索不会读取它们。"
+          }
         }
       }
     },
@@ -69,6 +105,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "端末にある話: %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备上的章节：%lld 话"
           }
         }
       }
@@ -80,6 +122,12 @@
             "state": "translated",
             "value": "%lld 件インストール済み"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安装 %lld 个"
+          }
         }
       }
     },
@@ -90,12 +138,24 @@
             "state": "translated",
             "value": "新しい話 %lld 件"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 话新章节"
+          }
         }
       }
     },
     "%lld of %lld": {
       "localizations": {
         "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld / %2$lld"
+          }
+        },
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld / %2$lld"
@@ -110,6 +170,12 @@
             "state": "translated",
             "value": "%lld ページ"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 页"
+          }
         }
       }
     },
@@ -119,6 +185,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%3$@」の作品 %1$lld 件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%3$@”的作品 %1$lld 部"
           }
         }
       }
@@ -130,6 +202,12 @@
             "state": "translated",
             "value": "1 話"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 话"
+          }
         }
       }
     },
@@ -139,6 +217,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "新しい話 1 件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 话新章节"
           }
         }
       }
@@ -150,6 +234,12 @@
             "state": "translated",
             "value": "リーダーで本ごとのモードを選ぶまで、本はこのモードを使います。ComicInfo.xml に「YesAndRightToLeft」がある漫画は右から左に開きます。「画面をオンのままにする」では、本を開いている間、画面が暗くなりません。「プライベート読書」では、読んだ本が履歴にも「続きを読む」にも入りません。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在阅读器中为某本书单独选择模式之前，该书使用此模式。ComicInfo.xml 中标有“\"YesAndRightToLeft\"”的漫画会从右向左翻页。开启“保持屏幕常亮”后，打开书时屏幕不会变暗。开启“私密阅读”后，读过的书不会进入历史记录，也不会出现在“继续阅读”中。"
+          }
         }
       }
     },
@@ -159,6 +249,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "リストには成人向けのソースがあります。これをオンにするまで、Asabunko はそれらをインストールせず、表示もしません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列表中有些来源被标记为成人内容。在开启此选项之前，Asabunko 不会安装它们，也不会显示它们。"
           }
         }
       }
@@ -170,6 +266,12 @@
             "state": "translated",
             "value": "静かな読書の夜"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "静谧的阅读之夜"
+          }
         }
       }
     },
@@ -179,6 +281,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "このアプリについて"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关于"
           }
         }
       }
@@ -190,6 +298,12 @@
             "state": "translated",
             "value": "追加"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加"
+          }
         }
       }
     },
@@ -199,6 +313,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ここにしおりを追加"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此添加书签"
           }
         }
       }
@@ -210,6 +330,12 @@
             "state": "translated",
             "value": "カテゴリを追加"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加分类"
+          }
         }
       }
     },
@@ -219,6 +345,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "設定の「ソース」でソースリストを追加してください。Asabunko がそのソースをインストールし、人気の作品がここに表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在“设置 > 来源”中添加来源列表。Asabunko 会安装其中的来源，它们的热门作品会显示在这里。"
           }
         }
       }
@@ -230,6 +362,12 @@
             "state": "translated",
             "value": "ソースを追加"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加来源"
+          }
         }
       }
     },
@@ -239,6 +377,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "読書リストに追加"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入阅读列表"
           }
         }
       }
@@ -250,6 +394,12 @@
             "state": "translated",
             "value": "外観"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外观"
+          }
         }
       }
     },
@@ -259,6 +409,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "適用"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用"
           }
         }
       }
@@ -271,6 +427,12 @@
             "state": "translated",
             "value": "Asabunko はこの操作を実行できません。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asabunko 无法执行此操作。"
+          }
         }
       }
     },
@@ -280,6 +442,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Asabunko はこの本のファイルを読めません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asabunko 无法读取这本书的文件。"
           }
         }
       }
@@ -291,6 +459,12 @@
             "state": "translated",
             "value": "ライブラリのファイルを読めない間、Asabunko は保存しないため、ファイルはそのまま残ります。下でバックアップを復元するか、新しい空のライブラリを始めてください。古いファイルのコピーは隣に残ります。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当书库文件无法读取时，Asabunko 不会保存，因此文件保持原样。请在下方恢复备份，或新建一个空书库。旧文件的副本会保留在它旁边。"
+          }
         }
       }
     },
@@ -300,6 +474,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Asabunko は本をこの端末に保存します。アカウントも分析もありません。アプリは最新バージョンを GitHub に問い合わせます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asabunko 将你的书保存在此设备上。它没有账号，也不收集分析数据。应用会向 GitHub 查询最新版本。"
           }
         }
       }
@@ -311,6 +491,12 @@
             "state": "translated",
             "value": "昇順"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "升序"
+          }
         }
       }
     },
@@ -320,6 +506,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ソースに問い合わせ中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在查询来源"
           }
         }
       }
@@ -331,6 +523,12 @@
             "state": "translated",
             "value": "バックアップ"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份"
+          }
         }
       }
     },
@@ -340,6 +538,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "本"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "书籍"
           }
         }
       }
@@ -351,6 +555,12 @@
             "state": "translated",
             "value": "キャンセル"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
         }
       }
     },
@@ -360,6 +570,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "カテゴリ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分类"
           }
         }
       }
@@ -371,6 +587,12 @@
             "state": "translated",
             "value": "第 %1$lld 話 / 全 %2$lld 話"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 话 / 共 %2$lld 话"
+          }
         }
       }
     },
@@ -380,6 +602,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "話"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "章节"
           }
         }
       }
@@ -391,6 +619,12 @@
             "state": "translated",
             "value": "第 %@ 話"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %@ 话"
+          }
         }
       }
     },
@@ -400,6 +634,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "新しい話を確認"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查新章节"
           }
         }
       }
@@ -411,6 +651,12 @@
             "state": "translated",
             "value": "バックグラウンドで確認"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在后台检查"
+          }
         }
       }
     },
@@ -420,6 +666,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ソースを選択"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择来源"
           }
         }
       }
@@ -431,6 +683,12 @@
             "state": "translated",
             "value": "移す本を選んでください。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择要移动的书。"
+          }
         }
       }
     },
@@ -440,6 +698,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "消去"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除"
           }
         }
       }
@@ -451,6 +715,12 @@
             "state": "translated",
             "value": "最近の検索を消去"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除最近搜索"
+          }
         }
       }
     },
@@ -460,6 +730,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "検索を消去"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除搜索"
           }
         }
       }
@@ -471,6 +747,12 @@
             "state": "translated",
             "value": "クライアント ID"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "客户端 ID"
+          }
         }
       }
     },
@@ -480,6 +762,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "閉じる"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭"
           }
         }
       }
@@ -491,6 +779,12 @@
             "state": "translated",
             "value": "確認を閉じる"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭验证"
+          }
         }
       }
     },
@@ -500,6 +794,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 件のソースを比較中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在比较 %lld 个来源"
           }
         }
       }
@@ -511,6 +811,12 @@
             "state": "translated",
             "value": "続ける"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续"
+          }
         }
       }
     },
@@ -520,6 +826,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "余白を切り取る"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "裁剪白边"
           }
         }
       }
@@ -531,6 +843,12 @@
             "state": "translated",
             "value": "現在のリスト (%lld)"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前列表（%lld）"
+          }
         }
       }
     },
@@ -540,6 +858,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除"
           }
         }
       }
@@ -551,6 +875,12 @@
             "state": "translated",
             "value": "%@ を削除しますか?"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除 %@？"
+          }
         }
       }
     },
@@ -560,6 +890,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "発見"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发现"
           }
         }
       }
@@ -571,6 +907,12 @@
             "state": "translated",
             "value": "完了"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
         }
       }
     },
@@ -580,6 +922,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ダウンロード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载"
           }
         }
       }
@@ -591,6 +939,12 @@
             "state": "translated",
             "value": "すべての話をダウンロード"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载全部章节"
+          }
         }
       }
     },
@@ -600,6 +954,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ダウンロードに失敗しました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载失败"
           }
         }
       }
@@ -611,6 +971,12 @@
             "state": "translated",
             "value": "この話からダウンロード"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从本话开始下载"
+          }
         }
       }
     },
@@ -620,6 +986,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "新しい話をダウンロード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载新章节"
           }
         }
       }
@@ -631,6 +1003,12 @@
             "state": "translated",
             "value": "Wi-Fi のときだけダウンロード"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅在 Wi-Fi 下下载"
+          }
         }
       }
     },
@@ -640,6 +1018,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ダウンロード済み"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已下载"
           }
         }
       }
@@ -651,6 +1035,12 @@
             "state": "translated",
             "value": "ダウンロード中"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在下载"
+          }
         }
       }
     },
@@ -660,6 +1050,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ダウンロード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载"
           }
         }
       }
@@ -671,6 +1067,12 @@
             "state": "translated",
             "value": "各本は同じ番号の話で位置を保ちます。古いソースのダウンロードは端末から削除されます。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每本书都会保留在相同编号的章节处。旧来源的下载内容会从设备上删除。"
+          }
         }
       }
     },
@@ -680,6 +1082,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "編集"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑"
           }
         }
       }
@@ -691,6 +1099,12 @@
             "state": "translated",
             "value": "カテゴリを編集"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑分类"
+          }
         }
       }
     },
@@ -700,6 +1114,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ソースリストを編集"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑来源列表"
           }
         }
       }
@@ -711,6 +1131,12 @@
             "state": "translated",
             "value": "メール"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "电子邮箱"
+          }
         }
       }
     },
@@ -720,6 +1146,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "除外"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排除"
           }
         }
       }
@@ -731,6 +1163,12 @@
             "state": "translated",
             "value": "読書リストを絞り込む"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "筛选阅读列表"
+          }
         }
       }
     },
@@ -740,6 +1178,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "フィルタ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "筛选"
           }
         }
       }
@@ -751,6 +1195,12 @@
             "state": "translated",
             "value": "漫画や小説を探す"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查找漫画或小说"
+          }
         }
       }
     },
@@ -760,6 +1210,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "発見か検索で作品を探して、しおりを付けてください。または「ファイル」から EPUB、PDF、CBZ や CBR などの漫画アーカイブ、TXT、FB2、MOBI、AZW3 のファイル、画像のフォルダを読み込んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“发现”或“搜索”中找到作品并收藏它。或者从“文件”导入 EPUB、PDF、CBZ 或 CBR 等漫画压缩包、TXT、FB2、MOBI、AZW3 文件，或图片文件夹。"
           }
         }
       }
@@ -771,6 +1227,12 @@
             "state": "translated",
             "value": "作品を探す"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查找作品"
+          }
         }
       }
     },
@@ -780,6 +1242,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "読了"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已读完"
           }
         }
       }
@@ -791,6 +1259,12 @@
             "state": "translated",
             "value": "合わせ方"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "适配方式"
+          }
         }
       }
     },
@@ -800,6 +1274,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "フォント"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字体"
           }
         }
       }
@@ -811,6 +1291,12 @@
             "state": "translated",
             "value": "こんにちは"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下午好"
+          }
         }
       }
     },
@@ -820,6 +1306,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "こんばんは"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "晚上好"
           }
         }
       }
@@ -831,6 +1323,12 @@
             "state": "translated",
             "value": "おはようございます"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "早上好"
+          }
         }
       }
     },
@@ -840,6 +1338,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "隠す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏"
           }
         }
       }
@@ -851,6 +1355,12 @@
             "state": "translated",
             "value": "フォントのライセンスを隠す"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏字体许可证"
+          }
         }
       }
     },
@@ -860,6 +1370,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "履歴"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "历史记录"
           }
         }
       }
@@ -871,6 +1387,12 @@
             "state": "translated",
             "value": "読書リストの本を長押しすると、カテゴリに入れられます。カテゴリをスワイプすると削除できます。カテゴリを削除しても、本は読書リストに残ります。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长按阅读列表中的书可将其放入分类。滑动分类可删除它。分类被删除后，书仍留在阅读列表中。"
+          }
         }
       }
     },
@@ -880,6 +1402,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "読み込む"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入"
           }
         }
       }
@@ -891,6 +1419,12 @@
             "state": "translated",
             "value": "本を読み込む"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入书籍"
+          }
         }
       }
     },
@@ -900,6 +1434,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "読み込み中 %1$lld / %2$lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在导入 %1$lld / %2$lld"
           }
         }
       }
@@ -911,6 +1451,12 @@
             "state": "translated",
             "value": "ライブラリにあります"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在书库中"
+          }
         }
       }
     },
@@ -920,6 +1466,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "この本の中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本书中"
           }
         }
       }
@@ -931,6 +1483,12 @@
             "state": "translated",
             "value": "含む"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "包含"
+          }
         }
       }
     },
@@ -940,6 +1498,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "インストール"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装"
           }
         }
       }
@@ -951,6 +1515,12 @@
             "state": "translated",
             "value": "インストール済み (%lld)"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已安装（%lld）"
+          }
         }
       }
     },
@@ -960,6 +1530,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ソースをインストール中 %1$lld / %2$lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在安装来源 %1$lld / %2$lld"
           }
         }
       }
@@ -971,6 +1547,12 @@
             "state": "translated",
             "value": "両端揃え"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两端对齐"
+          }
         }
       }
     },
@@ -980,6 +1562,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "画面をオンのままにする"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持屏幕常亮"
           }
         }
       }
@@ -991,6 +1579,12 @@
             "state": "translated",
             "value": "種類"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "类型"
+          }
         }
       }
     },
@@ -1000,6 +1594,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ライブラリ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "书库"
           }
         }
       }
@@ -1011,6 +1611,12 @@
             "state": "translated",
             "value": "ライセンス"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "许可证"
+          }
         }
       }
     },
@@ -1020,6 +1626,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "行間"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行距"
           }
         }
       }
@@ -1031,6 +1643,12 @@
             "state": "translated",
             "value": "リンク先"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "链接到"
+          }
         }
       }
     },
@@ -1040,6 +1658,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "リスト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列表"
           }
         }
       }
@@ -1051,6 +1675,12 @@
             "state": "translated",
             "value": "さらに読み込む"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加载更多"
+          }
         }
       }
     },
@@ -1060,6 +1690,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "読み込み中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在加载"
           }
         }
       }
@@ -1071,6 +1707,12 @@
             "state": "translated",
             "value": "見た目"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外观样式"
+          }
         }
       }
     },
@@ -1080,6 +1722,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "余白"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "页边距"
           }
         }
       }
@@ -1091,6 +1739,12 @@
             "state": "translated",
             "value": "既読にする"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标记为已读"
+          }
         }
       }
     },
@@ -1100,6 +1754,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ここまで既読にする"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标记至此已读"
           }
         }
       }
@@ -1111,6 +1771,12 @@
             "state": "translated",
             "value": "未読にする"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标记为未读"
+          }
         }
       }
     },
@@ -1120,6 +1786,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "しおり"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "书签"
           }
         }
       }
@@ -1131,6 +1803,12 @@
             "state": "translated",
             "value": "一致"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匹配项"
+          }
         }
       }
     },
@@ -1140,6 +1818,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld 冊を移す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动 %1$lld 本书"
           }
         }
       }
@@ -1151,6 +1835,12 @@
             "state": "translated",
             "value": "本を移す"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动书籍"
+          }
         }
       }
     },
@@ -1160,6 +1850,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "本を別のソースに移す"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将书籍移到其他来源"
           }
         }
       }
@@ -1171,6 +1867,12 @@
             "state": "translated",
             "value": "本を %@ に移す"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将我的书移到 %@"
+          }
         }
       }
     },
@@ -1180,6 +1882,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "見開きを 1 ページずらす"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双页错开一页"
           }
         }
       }
@@ -1191,6 +1899,12 @@
             "state": "translated",
             "value": "名前"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名称"
+          }
         }
       }
     },
@@ -1200,6 +1914,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "名前または言語"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名称或语言"
           }
         }
       }
@@ -1211,6 +1931,12 @@
             "state": "translated",
             "value": "新しいカテゴリ"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建分类"
+          }
         }
       }
     },
@@ -1220,6 +1946,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "新しい話"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新章节"
           }
         }
       }
@@ -1231,6 +1963,12 @@
             "state": "translated",
             "value": "確認のあと、本の新しい話がここに表示されます。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查后，你的书的新章节会显示在这里。"
+          }
         }
       }
     },
@@ -1240,6 +1978,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "新しい順"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新优先"
           }
         }
       }
@@ -1251,6 +1995,12 @@
             "state": "translated",
             "value": "次へ"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一页"
+          }
         }
       }
     },
@@ -1260,6 +2010,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "次の話"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一话"
           }
         }
       }
@@ -1271,6 +2027,12 @@
             "state": "translated",
             "value": "フィルタに合う本は読書リストにありません。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "阅读列表中没有符合筛选条件的书。"
+          }
         }
       }
     },
@@ -1280,6 +2042,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "タイトルに「%@」を含む本は読書リストにありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "阅读列表中没有标题包含“%@”的书。"
           }
         }
       }
@@ -1291,6 +2059,12 @@
             "state": "translated",
             "value": "まだ話がありません"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚无章节"
+          }
         }
       }
     },
@@ -1300,6 +2074,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ダウンロードはありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有下载内容"
           }
         }
       }
@@ -1311,6 +2091,12 @@
             "state": "translated",
             "value": "履歴はありません"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有历史记录"
+          }
         }
       }
     },
@@ -1320,6 +2106,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」の結果はありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有“%@”的结果。"
           }
         }
       }
@@ -1331,6 +2123,12 @@
             "state": "translated",
             "value": "どのソースも応答しませんでした"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有来源响应"
+          }
         }
       }
     },
@@ -1340,6 +2138,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "「%@」はどのソースにも見つかりませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有来源找到“%@”。"
           }
         }
       }
@@ -1351,6 +2155,12 @@
             "state": "translated",
             "value": "ソースがまだありません"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚无来源"
+          }
         }
       }
     },
@@ -1360,6 +2170,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "更新はありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有更新"
           }
         }
       }
@@ -1371,6 +2187,12 @@
             "state": "translated",
             "value": "このソースにはありません"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此来源中未找到"
+          }
         }
       }
     },
@@ -1380,6 +2202,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "見つかりませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到任何内容"
           }
         }
       }
@@ -1391,6 +2219,12 @@
             "state": "translated",
             "value": "何もありません"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里什么都没有"
+          }
         }
       }
     },
@@ -1400,6 +2234,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "まだ発見するものがありません"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无可发现的内容"
           }
         }
       }
@@ -1411,6 +2251,12 @@
             "state": "translated",
             "value": "OK"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好"
+          }
         }
       }
     },
@@ -1420,6 +2266,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "オフ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关"
           }
         }
       }
@@ -1431,6 +2283,12 @@
             "state": "translated",
             "value": "古い順"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最早优先"
+          }
         }
       }
     },
@@ -1440,6 +2298,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "オン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开"
           }
         }
       }
@@ -1451,6 +2315,12 @@
             "state": "translated",
             "value": "開く"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开"
+          }
         }
       }
     },
@@ -1460,6 +2330,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ページを開いて、一度だけ確認を通過してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开页面并通过一次验证。"
           }
         }
       }
@@ -1471,6 +2347,12 @@
             "state": "translated",
             "value": "並び順"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排序"
+          }
         }
       }
     },
@@ -1480,6 +2362,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "読書リストの並び順"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "阅读列表排序"
           }
         }
       }
@@ -1491,6 +2379,12 @@
             "state": "translated",
             "value": "ページ"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "页"
+          }
         }
       }
     },
@@ -1500,6 +2394,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld ページ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld 页"
           }
         }
       }
@@ -1511,6 +2411,12 @@
             "state": "translated",
             "value": "%1$lld / %2$lld ページ"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 页 / 共 %2$lld 页"
+          }
         }
       }
     },
@@ -1520,6 +2426,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ページのレイアウト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "页面布局"
           }
         }
       }
@@ -1531,6 +2443,12 @@
             "state": "translated",
             "value": "パスワード"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密码"
+          }
         }
       }
     },
@@ -1540,6 +2458,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 行に 1 つの URL を貼り付けてください。Asabunko が各ソースの種類を判別します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每行粘贴一个 URL。Asabunko 会识别每个来源的类型。"
           }
         }
       }
@@ -1551,6 +2475,12 @@
             "state": "translated",
             "value": "カタログとソースリストの URL を貼り付けてください。Asabunko は各リストのソースを、この端末の言語でインストールします。検索と発見は、インストールしたすべてのソースを使います。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴你的目录和来源列表的 URL。Asabunko 会按此设备的语言安装每个列表中的来源。“搜索”和“发现”会使用所有已安装的来源。"
+          }
         }
       }
     },
@@ -1560,6 +2490,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "前へ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一页"
           }
         }
       }
@@ -1571,6 +2507,12 @@
             "state": "translated",
             "value": "前の話"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一话"
+          }
         }
       }
     },
@@ -1580,6 +2522,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "プライベート読書"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私密阅读"
           }
         }
       }
@@ -1591,6 +2539,12 @@
             "state": "translated",
             "value": "進み具合"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "进度"
+          }
         }
       }
     },
@@ -1600,6 +2554,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "下に引いてもう一度問い合わせてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下拉重新查询。"
           }
         }
       }
@@ -1611,6 +2571,12 @@
             "state": "translated",
             "value": "読む"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "阅读"
+          }
         }
       }
     },
@@ -1620,6 +2586,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ を読む"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "阅读 %@"
           }
         }
       }
@@ -1631,6 +2603,12 @@
             "state": "translated",
             "value": "読み上げ"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "朗读"
+          }
         }
       }
     },
@@ -1640,6 +2618,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "今すぐ読む"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立即阅读"
           }
         }
       }
@@ -1651,6 +2635,12 @@
             "state": "translated",
             "value": "リーダー"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "阅读器"
+          }
         }
       }
     },
@@ -1660,6 +2650,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "読書モード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "阅读模式"
           }
         }
       }
@@ -1671,6 +2667,12 @@
             "state": "translated",
             "value": "最近の検索"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近搜索"
+          }
         }
       }
     },
@@ -1680,6 +2682,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ でリダイレクト URI %2$@ のクライアントを登録し、その ID をここに貼り付けてください。そのあと、ライブラリで本を長押しして「記録」を選んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 %1$@ 上注册一个重定向 URI 为 %2$@ 的客户端，并将其 ID 粘贴到这里。然后在书库中长按一本书，选择“追踪”。"
           }
         }
       }
@@ -1691,6 +2699,12 @@
             "state": "translated",
             "value": "削除"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除"
+          }
         }
       }
     },
@@ -1700,6 +2714,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "すべて削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部移除"
           }
         }
       }
@@ -1711,6 +2731,12 @@
             "state": "translated",
             "value": "すべてのダウンロードを削除"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除全部下载"
+          }
         }
       }
     },
@@ -1720,6 +2746,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "すべてのダウンロードを削除しますか?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除全部下载？"
           }
         }
       }
@@ -1731,6 +2763,12 @@
             "state": "translated",
             "value": "履歴をすべて削除しますか?"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除全部历史记录？"
+          }
         }
       }
     },
@@ -1740,6 +2778,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ダウンロードを削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除下载"
           }
         }
       }
@@ -1751,6 +2795,12 @@
             "state": "translated",
             "value": "読書リストから削除"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从阅读列表移除"
+          }
         }
       }
     },
@@ -1760,6 +2810,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "読んだ話を削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除已读章节"
           }
         }
       }
@@ -1771,6 +2827,12 @@
             "state": "translated",
             "value": "リセット"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置"
+          }
         }
       }
     },
@@ -1780,6 +2842,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "復元"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复"
           }
         }
       }
@@ -1791,6 +2859,12 @@
             "state": "translated",
             "value": "バックアップを復元"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复备份"
+          }
         }
       }
     },
@@ -1801,12 +2875,24 @@
             "state": "translated",
             "value": "バックアップを復元しますか?"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复此备份？"
+          }
         }
       }
     },
     "Save": {
       "localizations": {
         "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存"
+          }
+        },
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "保存"
@@ -1821,6 +2907,12 @@
             "state": "translated",
             "value": "バックアップを保存"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存备份"
+          }
         }
       }
     },
@@ -1830,6 +2922,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "保存すると、新しい各リストのソースがインストールされます。新しいリストが古いリストに置き換わります。リストとそのソースを削除するには、その行を削除してください。アカウントのあるサーバでは https://user:password@host/... と書いてください。パスワードはキーチェーンに入り、リストにはユーザ名だけが表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存会安装每个新列表中的来源。新列表会替换旧列表。要移除某个列表及其来源，请删除它所在的行。对于需要账号的服务器，请填写 https://user:password@host/... 密码会存入钥匙串，列表中只显示用户名。"
           }
         }
       }
@@ -1841,6 +2939,12 @@
             "state": "translated",
             "value": "検索"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索"
+          }
         }
       }
     },
@@ -1850,6 +2954,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "検索はインストールしたソースに問い合わせます。設定の「ソース」でソースリストを追加すると、Asabunko がそのソースをインストールします。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索会查询你已安装的来源。在“设置 > 来源”中添加来源列表，Asabunko 就会安装其中的来源。"
           }
         }
       }
@@ -1861,6 +2971,12 @@
             "state": "translated",
             "value": "本の中を検索"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索本书"
+          }
         }
       }
     },
@@ -1870,6 +2986,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ライブラリを検索"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索书库"
           }
         }
       }
@@ -1881,6 +3003,12 @@
             "state": "translated",
             "value": "作品を検索"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索作品"
+          }
         }
       }
     },
@@ -1890,6 +3018,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "検索中"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在搜索"
           }
         }
       }
@@ -1901,6 +3035,12 @@
             "state": "translated",
             "value": "%lld 件のソースを検索中"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在搜索 %lld 个来源"
+          }
         }
       }
     },
@@ -1910,6 +3050,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "話の中の言葉を選び、「ハイライト」を選ぶと保存できます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选中章节中的文字并选择“高亮”即可保存。"
           }
         }
       }
@@ -1921,6 +3067,12 @@
             "state": "translated",
             "value": "選択済み"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已选"
+          }
         }
       }
     },
@@ -1930,6 +3082,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld / %2$lld 文"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 句 / 共 %2$lld 句"
           }
         }
       }
@@ -1941,6 +3099,12 @@
             "state": "translated",
             "value": "設定"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置"
+          }
         }
       }
     },
@@ -1950,6 +3114,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ファイルを共有"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享文件"
           }
         }
       }
@@ -1961,6 +3131,12 @@
             "state": "translated",
             "value": "表示"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示"
+          }
         }
       }
     },
@@ -1970,6 +3146,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "成人向けのソースを表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示成人来源"
           }
         }
       }
@@ -1981,6 +3163,12 @@
             "state": "translated",
             "value": "フォントのライセンスを表示"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示字体许可证"
+          }
         }
       }
     },
@@ -1990,6 +3178,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "サインイン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录"
           }
         }
       }
@@ -2001,6 +3195,12 @@
             "state": "translated",
             "value": "%@ にサインイン"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录 %@"
+          }
         }
       }
     },
@@ -2010,6 +3210,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "設定の「トラッカー」で %@ にサインインしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在“设置 > 追踪服务”中登录 %@。"
           }
         }
       }
@@ -2021,6 +3227,12 @@
             "state": "translated",
             "value": "%@ からサインアウト"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出 %@"
+          }
         }
       }
     },
@@ -2030,6 +3242,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "サイズ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大小"
           }
         }
       }
@@ -2041,6 +3259,12 @@
             "state": "translated",
             "value": "新しい読みもの"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新读物"
+          }
         }
       }
     },
@@ -2050,6 +3274,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ソース"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源"
           }
         }
       }
@@ -2061,6 +3291,12 @@
             "state": "translated",
             "value": "GitHub のソースコード"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 上的源代码"
+          }
         }
       }
     },
@@ -2070,6 +3306,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ソースリスト"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源列表"
           }
         }
       }
@@ -2081,6 +3323,12 @@
             "state": "translated",
             "value": "ソースの設定"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源设置"
+          }
         }
       }
     },
@@ -2090,6 +3338,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ソース"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源"
           }
         }
       }
@@ -2101,6 +3355,12 @@
             "state": "translated",
             "value": "新しいライブラリを始める"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建书库"
+          }
         }
       }
     },
@@ -2110,6 +3370,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "新しいライブラリを始めますか?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建书库？"
           }
         }
       }
@@ -2121,6 +3387,12 @@
             "state": "translated",
             "value": "読み始める"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始阅读"
+          }
         }
       }
     },
@@ -2130,6 +3402,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "読み上げを止める"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止朗读"
           }
         }
       }
@@ -2141,6 +3419,12 @@
             "state": "translated",
             "value": "記録をやめる"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止追踪"
+          }
         }
       }
     },
@@ -2150,6 +3434,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ストレージ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储空间"
           }
         }
       }
@@ -2161,6 +3451,12 @@
             "state": "translated",
             "value": "Ko-fi でプロジェクトを支援"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Ko-fi 上支持本项目"
+          }
         }
       }
     },
@@ -2170,6 +3466,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ソースをスワイプすると削除できます。別の言語のソースを追加するには、下のリストを開いてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "滑动来源可将其移除。打开下方列表可添加其他语言的来源。"
           }
         }
       }
@@ -2181,6 +3483,12 @@
             "state": "translated",
             "value": "作品のページでしおりをタップすると、ここに保存されます。読み込んだ本もここに入ります。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点按作品页面上的书签即可将其保存在这里。导入的书也会出现在这里。"
+          }
         }
       }
     },
@@ -2190,6 +3498,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "端のタップ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "边缘点按"
           }
         }
       }
@@ -2201,6 +3515,12 @@
             "state": "translated",
             "value": "テキスト"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文本"
+          }
         }
       }
     },
@@ -2210,6 +3530,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "テキストの設定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文本设置"
           }
         }
       }
@@ -2221,6 +3547,12 @@
             "state": "translated",
             "value": "バックアップは、本、読んだ位置、ソース、オンラインの本の話をまとめた 1 つのファイルです。本のファイルとソースのパスワードは含みません。「ファイル」か iCloud Drive に保存してください。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份是一个文件，包含你的书、阅读位置、来源以及在线书籍的章节。它不包含书籍文件，也不包含来源密码。请将其保存在“文件”或 iCloud Drive 中。"
+          }
         }
       }
     },
@@ -2230,6 +3562,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "バックアップがライブラリとソースに置き換わります。オンラインの本は戻り、その話は再びダウンロードされます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份将取代你的书库和来源。在线书籍会恢复，其章节会重新下载。"
           }
         }
       }
@@ -2241,6 +3579,12 @@
             "state": "translated",
             "value": "本とその進み具合はライブラリから削除されます。読み込んだファイルは元の場所に残ります。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这本书及其进度将从书库中移除。导入的文件仍保留在原处。"
+          }
         }
       }
     },
@@ -2250,6 +3594,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ファイルから読み込んだ本はここにありません。削除するまで残ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自你文件的书不在这里。它们会保留到你删除为止。"
           }
         }
       }
@@ -2261,6 +3611,12 @@
             "state": "translated",
             "value": "読書リストの本は、iOS がアプリの実行を許可したときに、1 日に何回か新しい話を確認します。新しい話は通知でお知らせします。「新しい話をダウンロード」がオンの本は、確認のあとにダウンロードします。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "阅读列表中的书会在 iOS 允许应用运行时，每天多次检查新章节。有新章节时通知会告诉你。开启了“下载新章节”的书会在检查后下载它们。"
+          }
         }
       }
     },
@@ -2270,6 +3626,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "本はライブラリに残ります。読むときに話が再びダウンロードされます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "书籍仍保留在书库中。阅读时其章节会重新下载。"
           }
         }
       }
@@ -2281,6 +3643,12 @@
             "state": "translated",
             "value": "カタログを開けませんでした"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目录无法打开"
+          }
         }
       }
     },
@@ -2290,6 +3658,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "話を読み込めませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "章节加载失败"
           }
         }
       }
@@ -2301,6 +3675,12 @@
             "state": "translated",
             "value": "ダウンロードした話がここに表示されます。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你下载的章节会显示在这里。"
+          }
         }
       }
     },
@@ -2310,6 +3690,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "開いた話がここに表示されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你打开的章节会显示在这里。"
           }
         }
       }
@@ -2321,6 +3707,12 @@
             "state": "translated",
             "value": "コードは GPL-3.0-or-later ライセンスです。アプリのフォント Karla は SIL Open Font License 1.1 です。アーカイブは BSD ライセンスの libarchive で開きます。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代码采用 GPL-3.0-or-later 许可证。应用字体 Karla 采用 SIL Open Font License 1.1 版。压缩包由 libarchive 打开，采用 BSD 许可证。"
+          }
         }
       }
     },
@@ -2330,6 +3722,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ライブラリを読み込めませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "书库加载失败"
           }
         }
       }
@@ -2341,6 +3739,12 @@
             "state": "translated",
             "value": "リストを読み込めませんでした"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列表加载失败"
+          }
         }
       }
     },
@@ -2350,6 +3754,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "新しいライブラリは空です。古いファイルのコピーは残ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新书库是空的。旧文件的副本会保留。"
           }
         }
       }
@@ -2361,6 +3771,12 @@
             "state": "translated",
             "value": "各ソースの人気の作品がまもなく表示されます。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个来源的热门作品稍后显示。"
+          }
         }
       }
     },
@@ -2370,6 +3786,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ソースが応答しませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源没有响应"
           }
         }
       }
@@ -2381,6 +3803,12 @@
             "state": "translated",
             "value": "ソースから本が見つかりませんでした。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源没有返回书籍。"
+          }
         }
       }
     },
@@ -2390,6 +3818,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ソースからこの本の話が見つかりませんでした。あとでライブラリで新しい話を確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源没有返回这本书的章节。稍后请在书库中检查新章节。"
           }
         }
       }
@@ -2401,6 +3835,12 @@
             "state": "translated",
             "value": "読んだ話の数が増えるたびに、トラッカーに送られます。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每当你读完的章节数增加时，追踪服务都会收到该数字。"
+          }
         }
       }
     },
@@ -2410,6 +3850,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "この話にはページがありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本话没有页面。"
           }
         }
       }
@@ -2421,6 +3867,12 @@
             "state": "translated",
             "value": "カタログのこのページは空です。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目录的这一页是空的。"
+          }
         }
       }
     },
@@ -2430,6 +3882,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "このソースには設定がありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此来源没有设置。"
           }
         }
       }
@@ -2441,6 +3899,12 @@
             "state": "translated",
             "value": "タイトル"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标题"
+          }
         }
       }
     },
@@ -2450,6 +3914,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "タイトルまたは番号"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标题或编号"
           }
         }
       }
@@ -2461,6 +3931,12 @@
             "state": "translated",
             "value": "移動先"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动到"
+          }
         }
       }
     },
@@ -2470,6 +3946,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "記録"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追踪"
           }
         }
       }
@@ -2481,6 +3963,12 @@
             "state": "translated",
             "value": "トラッカー"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追踪服务"
+          }
         }
       }
     },
@@ -2490,6 +3978,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "トラッカー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追踪服务"
           }
         }
       }
@@ -2501,6 +3995,12 @@
             "state": "translated",
             "value": "もう一度試す"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试"
+          }
         }
       }
     },
@@ -2510,6 +4010,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "失敗したダウンロードをもう一度試す (%lld)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试失败的下载（%lld）"
           }
         }
       }
@@ -2521,6 +4027,12 @@
             "state": "translated",
             "value": "横長の画面で見開き表示"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宽屏双页显示"
+          }
         }
       }
     },
@@ -2530,6 +4042,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "タイトルを入力して検索を押してください。Asabunko は %lld 件のソースに同時に問い合わせます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入标题并点按“搜索”。Asabunko 会同时查询你的 %lld 个来源。"
           }
         }
       }
@@ -2541,12 +4059,24 @@
             "state": "translated",
             "value": "不明なソース"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知来源"
+          }
         }
       }
     },
     "Updates": {
       "localizations": {
         "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新"
+          }
+        },
+        "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "更新"
@@ -2561,6 +4091,12 @@
             "state": "translated",
             "value": "ユーザ名"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用户名"
+          }
         }
       }
     },
@@ -2570,6 +4106,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "バージョン"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本"
           }
         }
       }
@@ -2581,6 +4123,12 @@
             "state": "translated",
             "value": "バージョン %@ が利用できます"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 版本可用"
+          }
         }
       }
     },
@@ -2590,6 +4138,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "巻"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "卷"
           }
         }
       }
@@ -2601,6 +4155,12 @@
             "state": "translated",
             "value": "ダウンロード待ち"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待下载"
+          }
         }
       }
     },
@@ -2610,6 +4170,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "本の中の言葉"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "书中的文字"
           }
         }
       }
@@ -2621,6 +4187,12 @@
             "state": "translated",
             "value": "この本は %@ から読み込みます。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的书从 %@ 读取。"
+          }
         }
       }
     },
@@ -2630,6 +4202,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "本と、各本で読んだ位置は残ります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的书和每本书的阅读位置都会保留。"
           }
         }
       }
@@ -2641,6 +4219,12 @@
             "state": "translated",
             "value": "カタログとソースリスト、そして検索と発見が使うソース。"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的目录和来源列表，以及“搜索”和“发现”使用的来源。"
+          }
         }
       }
     },
@@ -2650,6 +4234,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ライブラリ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的书库"
           }
         }
       }
@@ -2661,6 +4251,12 @@
             "state": "translated",
             "value": "読書リストは空です"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "阅读列表是空的"
+          }
         }
       }
     },
@@ -2670,6 +4266,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "本棚は空です"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "书架是空的"
           }
         }
       }
@@ -2681,6 +4283,12 @@
             "state": "translated",
             "value": "〜"
           }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "至"
+          }
         }
       }
     },
@@ -2690,6 +4298,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "· %lld 件のソース"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %lld 个来源"
           }
         }
       }
