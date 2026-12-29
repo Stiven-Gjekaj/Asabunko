@@ -28,7 +28,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$@（%2$@）"
           }
         }
@@ -60,7 +60,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ 加载失败。"
           }
         }
@@ -76,8 +76,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "%@ 上没有包含这些文字的作品。"
+            "state": "translated",
+            "value": "%@ 没有标题包含这些词的作品。"
           }
         }
       }
@@ -108,8 +108,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "%@ · 1 话"
+            "state": "translated",
+            "value": "%@ · 1 章"
           }
         }
       }
@@ -124,7 +124,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ · 正在加载"
           }
         }
@@ -140,7 +140,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ · 无响应"
           }
         }
@@ -173,7 +173,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "有 %lld 本书未能更新。"
           }
         }
@@ -269,8 +269,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "有 %lld 话新章节。"
+            "state": "translated",
+            "value": "有 %lld 章新章节。"
           }
         }
       }
@@ -333,7 +333,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%1$lld-%2$lld / %3$lld"
           }
         }
@@ -381,8 +381,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "有 1 话新章节。"
+            "state": "translated",
+            "value": "有 1 章新章节。"
           }
         }
       }
@@ -397,7 +397,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Suwayomi 服务器（用于 Mihon 扩展）"
           }
         }
@@ -445,7 +445,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "此备份由更新版本的 Asabunko 创建。请先更新应用。"
           }
         }
@@ -461,7 +461,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "此书库由更新版本的 Asabunko 写入。请更新应用后再打开。Asabunko 不会更改该文件。"
           }
         }
@@ -477,7 +477,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "静谧的早晨"
           }
         }
@@ -509,8 +509,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "某个网站"
+            "state": "translated",
+            "value": "网站"
           }
         }
       }
@@ -637,7 +637,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Aidoku 来源"
           }
         }
@@ -653,7 +653,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "全部"
           }
         }
@@ -669,7 +669,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "OPDS 目录：Komga、Kavita、Calibre-web"
           }
         }
@@ -685,7 +685,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "不限"
           }
         }
@@ -750,7 +750,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Asabunko 尚无法读取 .%@ 文件。"
           }
         }
@@ -782,7 +782,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Asabunko 无法读取 %@。"
           }
         }
@@ -878,7 +878,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "书签：%@"
           }
         }
@@ -926,7 +926,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "目录"
           }
         }
@@ -958,7 +958,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "第 %@ 章"
           }
         }
@@ -1007,7 +1007,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "第 %@ 话"
+            "value": "第 %@ 章"
           }
         }
       }
@@ -1022,7 +1022,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "验证"
           }
         }
@@ -1198,7 +1198,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "漫画"
           }
         }
@@ -1246,7 +1246,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "继续阅读"
           }
         }
@@ -1294,7 +1294,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "添加日期"
           }
         }
@@ -1342,7 +1342,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "跟随系统"
           }
         }
@@ -1742,8 +1742,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "适合高度"
+            "state": "translated",
+            "value": "按高度适配"
           }
         }
       }
@@ -1758,8 +1758,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "适合屏幕"
+            "state": "translated",
+            "value": "适配屏幕"
           }
         }
       }
@@ -1774,8 +1774,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "适合宽度"
+            "state": "translated",
+            "value": "按宽度适配"
           }
         }
       }
@@ -1806,8 +1806,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "两侧均向后翻"
+            "state": "translated",
+            "value": "两侧均翻页"
           }
         }
       }
@@ -1902,7 +1902,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "高亮"
           }
         }
@@ -1918,7 +1918,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "高亮：%@"
           }
         }
@@ -1998,7 +1998,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "以下书籍的文件不在此设备上，请重新导入："
           }
         }
@@ -2174,7 +2174,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "LNReader 插件"
           }
         }
@@ -2190,7 +2190,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "LNReader 插件（用于网络小说）"
           }
         }
@@ -2206,7 +2206,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "最近阅读"
           }
         }
@@ -2222,7 +2222,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "最新"
           }
         }
@@ -2238,7 +2238,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "左右翻页"
           }
         }
@@ -2254,7 +2254,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "从左到右"
           }
         }
@@ -2366,7 +2366,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "已加载"
           }
         }
@@ -2798,7 +2798,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "没有新章节。"
           }
         }
@@ -2878,7 +2878,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "不翻页"
           }
         }
@@ -2926,7 +2926,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "加载失败"
           }
         }
@@ -2990,7 +2990,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "小说"
           }
         }
@@ -3022,7 +3022,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "OPDS 目录"
           }
         }
@@ -3086,7 +3086,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "在设备上"
           }
         }
@@ -3118,7 +3118,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "在 Asabunko 中打开一本书，它就会显示在这里。"
           }
         }
@@ -3182,7 +3182,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "其他"
           }
         }
@@ -3262,7 +3262,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "纸张"
           }
         }
@@ -3278,7 +3278,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Paperback 0.9 扩展"
           }
         }
@@ -3294,7 +3294,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Paperback 扩展"
           }
         }
@@ -3358,7 +3358,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "热门"
           }
         }
@@ -3374,7 +3374,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "热门漫画"
           }
         }
@@ -3390,7 +3390,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "热门小说"
           }
         }
@@ -3406,7 +3406,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "当前热门"
           }
         }
@@ -3422,7 +3422,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "%@ 上的热门作品"
           }
         }
@@ -3566,7 +3566,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "阅读列表"
           }
         }
@@ -3854,7 +3854,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "搜索结果"
           }
         }
@@ -3870,7 +3870,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "从右到左"
           }
         }
@@ -3886,8 +3886,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "无衬线体"
+            "state": "translated",
+            "value": "无衬线"
           }
         }
       }
@@ -3950,7 +3950,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "已保存 %lld 个来源。"
           }
         }
@@ -3966,7 +3966,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "已保存 1 个来源。"
           }
         }
@@ -4142,8 +4142,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "衬线体"
+            "state": "translated",
+            "value": "衬线字体"
           }
         }
       }
@@ -4270,7 +4270,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "要发送阅读进度，请在“设置”中重新登录 %@。"
           }
         }
@@ -4318,7 +4318,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "已登录"
           }
         }
@@ -4350,7 +4350,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "部分文件未能导入。"
           }
         }
@@ -4574,7 +4574,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Suwayomi 服务器"
           }
         }
@@ -4670,7 +4670,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "这本 Kindle 书有 DRM 保护。Asabunko 只能读取没有 DRM 的书。"
           }
         }
@@ -4686,7 +4686,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "这本 Kindle 书没有文本。"
           }
         }
@@ -4702,7 +4702,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "这本 Kindle 书使用 Kindle 商店的压缩格式，Asabunko 无法读取。"
           }
         }
@@ -4718,7 +4718,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "PDF 没有页面。"
           }
         }
@@ -4734,7 +4734,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "此 PDF 需要密码。请移除密码后重新导入。"
           }
         }
@@ -4750,7 +4750,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "此 URL 未提供 Asabunko 可识别的 OPDS 目录或来源列表。"
           }
         }
@@ -4766,7 +4766,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "此地址未提供 OPDS 源。请检查目录的 URL。"
           }
         }
@@ -4782,7 +4782,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "压缩包已损坏或受密码保护。"
           }
         }
@@ -4814,7 +4814,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "备份已恢复。"
           }
         }
@@ -4862,7 +4862,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "这本书有 DRM 保护。Asabunko 只能读取没有 DRM 的书。"
           }
         }
@@ -4878,7 +4878,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "这本书没有章节。"
           }
         }
@@ -4894,7 +4894,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "这本书已损坏，缺少包文件。"
           }
         }
@@ -4958,8 +4958,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "你正在阅读的书。"
+            "state": "translated",
+            "value": "正在阅读的书籍"
           }
         }
       }
@@ -5054,7 +5054,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "文件中没有图片。"
           }
         }
@@ -5070,7 +5070,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "该文件不是 MOBI 或 AZW3 书籍。"
           }
         }
@@ -5086,7 +5086,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "该文件不是 PDF。"
           }
         }
@@ -5102,7 +5102,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "本章节的文件不在此设备上。"
           }
         }
@@ -5182,8 +5182,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "服务器返回了代码 %lld。"
+            "state": "translated",
+            "value": "服务器返回状态码 %lld。"
           }
         }
       }
@@ -5198,7 +5198,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "服务器拒绝了用户名或密码。"
           }
         }
@@ -5230,8 +5230,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "来源为本章节返回了图片，而不是文本。"
+            "state": "translated",
+            "value": "该来源为本章提供的是图片，而非文本。"
           }
         }
       }
@@ -5278,8 +5278,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "来源为本章节返回了文本，而不是页面。"
+            "state": "translated",
+            "value": "该来源为本章提供的是文本，而非页面。"
           }
         }
       }
@@ -5294,7 +5294,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "这本书的来源未安装。请在“设置 > 来源”中重新添加它的列表。"
           }
         }
@@ -5310,7 +5310,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "此作品的来源未安装。"
           }
         }
@@ -5342,7 +5342,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "以下来源未能下载。有网络时，请在“设置 > 来源”中重新安装："
           }
         }
@@ -5374,7 +5374,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "此文件不是 Asabunko 的备份。"
           }
         }
@@ -5550,8 +5550,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "要了解新章节，请在“设置”应用中开启 Asabunko 的通知。"
+            "state": "translated",
+            "value": "请在“设置”中开启 Asabunko 的通知，以便接收新章节提醒。"
           }
         }
       }
@@ -5598,7 +5598,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "未知类型"
           }
         }
@@ -5630,7 +5630,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "未读"
           }
         }
@@ -5646,7 +5646,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "未读优先"
           }
         }
@@ -5710,7 +5710,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "版本 %@"
           }
         }
@@ -5742,7 +5742,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "垂直滚动"
           }
         }
@@ -5790,8 +5790,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "暖色深色"
+            "state": "translated",
+            "value": "暖调深色"
           }
         }
       }
@@ -5918,7 +5918,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "iOS 没有将文件交给 Asabunko。请重新选择。"
           }
         }
@@ -5934,7 +5934,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "iOS 没有将文件交给 Asabunko。请重新导入。"
           }
         }
@@ -5950,7 +5950,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "排除 %@"
           }
         }
@@ -5972,8 +5972,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "最小"
+            "state": "translated",
+            "value": "最小值"
           }
         }
       }
@@ -5994,8 +5994,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "最大"
+            "state": "translated",
+            "value": "最大值"
           }
         }
       }
@@ -6016,8 +6016,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "第 %@ 话"
+            "state": "translated",
+            "value": "第 %@ 章"
           }
         }
       }
@@ -6038,8 +6038,8 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
-            "value": "第 %1$lld 话 / 共 %2$lld 话"
+            "state": "translated",
+            "value": "第 %1$lld 章 / 共 %2$lld 章"
           }
         }
       }

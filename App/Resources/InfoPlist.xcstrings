@@ -17,7 +17,7 @@
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "needs_review",
+            "state": "translated",
             "value": "Asabunko 会打开你网络中服务器上的目录，例如 Komga 或 Kavita。"
           }
         }
