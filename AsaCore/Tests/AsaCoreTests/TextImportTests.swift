@@ -18,6 +18,16 @@ import Testing
         #expect(first.contains("<p>The sun came up.</p>\n<p>She read.</p>"))
     }
 
+    @Test func keepsEachLineAsAParagraphWhenBlankLinesEndTheChapter() throws {
+        let work = try temporaryFolder()
+        let file = work.appendingPathComponent("novel.txt")
+        try Data("Chapter 1\n\nThe sun came up.\nShe read.\nHe slept.\n\n\nChapter 2\n\nNoon.\nLunch.\n".utf8).write(to: file)
+        let folder = work.appendingPathComponent("b")
+        _ = try BookImporter.importBook(from: file, into: folder)
+        let page = try String(contentsOf: folder.appendingPathComponent("chapters/0001.xhtml"), encoding: .utf8)
+        #expect(page.contains("<p>The sun came up.</p>\n<p>She read.</p>\n<p>He slept.</p>"))
+    }
+
     @Test func findsChineseAndJapaneseHeadings() {
         let parts = TextImporter.split("序\n第一章 出发\n内容\n第二章 到达\n内容\n")
         #expect(parts.map(\.title) == [nil, "第一章 出发", "第二章 到达"])

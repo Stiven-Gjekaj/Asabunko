@@ -80,7 +80,7 @@ public enum XHTML {
 
     /// The paragraphs of plain text. A blank line ends a paragraph. With no blank line, each line is a paragraph.
     public static func paragraphs(_ text: String) -> String {
-        let normal = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+        let normal = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n").trimmingCharacters(in: .newlines)
         let blocks: [String]
         if normal.contains("\n\n") {
             blocks = normal.components(separatedBy: "\n\n").map { $0.replacingOccurrences(of: "\n", with: " ") }
