@@ -93,7 +93,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ · %2$lld 话"
+            "value": "%1$@ · %2$lld 章"
           }
         }
       }
@@ -190,7 +190,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 话"
+            "value": "%lld 章"
           }
         }
       }
@@ -206,7 +206,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "有 %lld 话不在设备上，搜索不会读取它们。"
+            "value": "有 %lld 章不在设备上，搜索不会读取它们。"
           }
         }
       }
@@ -222,7 +222,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "设备上的章节：%lld 话"
+            "value": "设备上的章节：%lld 章"
           }
         }
       }
@@ -254,7 +254,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 话新章节"
+            "value": "%lld 章新章节"
           }
         }
       }
@@ -350,7 +350,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 话"
+            "value": "1 章"
           }
         }
       }
@@ -366,7 +366,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 话新章节"
+            "value": "1 章新章节"
           }
         }
       }
@@ -1439,7 +1439,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "从本话开始下载"
+            "value": "从本章开始下载"
           }
         }
       }
@@ -2703,7 +2703,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "下一话"
+            "value": "下一章"
           }
         }
       }
@@ -3455,7 +3455,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "上一话"
+            "value": "上一章"
           }
         }
       }
@@ -4143,7 +4143,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "衬线字体"
+            "value": "衬线"
           }
         }
       }
@@ -5359,7 +5359,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本话没有页面。"
+            "value": "本章没有页面。"
           }
         }
       }

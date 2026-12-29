@@ -26,13 +26,13 @@ final class ChineseTests: XCTestCase {
     private let words = LanguageWords(
         language: "zh-Hans-CN", locale: "zh_CN",
         library: "书库", discover: "发现", search: "搜索", settings: "设置",
-        appearance: "外观", looks: ["跟随系统", "暖色深色", "纸张"],
+        appearance: "外观", looks: ["跟随系统", "暖调深色", "纸张"],
         readingMode: "阅读模式", modes: ["从左到右", "从右到左", "垂直滚动"],
         close: "关闭", done: "完成", continueReading: "继续阅读", readList: "阅读列表", all: "全部", dateAdded: "添加日期",
         filter: "筛选阅读列表", filters: ["未读", "在设备上", "漫画", "小说"],
-        pageLayout: "页面布局", fits: ["适合屏幕", "适合宽度", "适合高度"], taps: ["左右翻页", "两侧均向后翻", "不翻页"],
-        textSettings: "文本设置", fonts: ["衬线体", "无衬线体"],
-        pagePlace: "第 1 页 / 共 3 页", novelPlace: "第 1 章 / 共 3 章", seriesPlace: "第 1 话 /", pageCount: "1 / 3",
+        pageLayout: "页面布局", fits: ["适配屏幕", "按宽度适配", "按高度适配"], taps: ["左右翻页", "两侧均翻页", "不翻页"],
+        textSettings: "文本设置", fonts: ["衬线", "无衬线"],
+        pagePlace: "第 1 页 / 共 3 页", novelPlace: "第 1 章 / 共 3 章", seriesPlace: "第 1 章 /", pageCount: "1 / 3",
         addSources: "添加来源", sources: "来源", sourceList: "来源列表", save: "保存", saved: "已保存 1 个来源。",
         examples: [
             "OPDS 目录：Komga、Kavita、Calibre-web", "LNReader 插件（用于网络小说）",
