@@ -11,6 +11,16 @@ the decisions.
 A tag such as `v0.1.0` builds the unsigned IPA and attaches it to a release on
 GitHub as `Asabunko.ipa`.
 
+## 3.1.1 (2026-12-29)
+
+Better text in Simplified Chinese. The four UI tests for Chinese pass, on an
+iPhone 18 Pro simulator with iOS 27.3. The other UI tests did not run on this
+release, because only Chinese text changed in the app.
+
+- A native speaker read all the new Simplified Chinese text of 3.1.0 and
+  corrected it. The corrections are from Yeyuxiao (Guchenglibie on GitHub).
+- In Chinese, a novel and an online comic now use the same word for a chapter.
+
 ## 3.1.0 (2026-12-28)
 
 Asabunko in Chinese, and in Japanese on each screen. The UI tests pass on this
