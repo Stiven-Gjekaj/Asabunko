@@ -799,3 +799,12 @@ The choices:
   native speaker reads it. scripts/strings.py counts these texts.
 - Reason: the user read the choices of Settings and the Library in English on
   a device in Chinese.
+
+## 2026-12-29: One Chinese word for a chapter
+
+- This replaces the choice of two words for a chapter in "The text that was
+  still in English". In Simplified Chinese, a novel and an online comic now
+  use the same word, 章. The keys "series.place" and "series.chapter" stay.
+- Reason: a list of sources can hold novels and comics, so it showed two
+  words for the same thing. A native speaker who uses the app prefers one
+  word.
