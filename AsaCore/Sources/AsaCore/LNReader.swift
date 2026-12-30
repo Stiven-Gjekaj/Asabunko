@@ -241,11 +241,13 @@ public final class LNReaderPlugin: OnlineSource, @unchecked Sendable {
         var values: [String: OptionValue] = [:]
         for spec in await specs("__settingSpec") {
             guard let key = spec["key"] as? String else { continue }
+            func text(_ value: String) -> OptionValue { (spec["type"] as? String) == "Select" ? .select(value) : .text(value) }
             switch spec["value"] {
+            // Swift reads the numbers 0 and 1 as a Bool too.
+            case let number as NSNumber where CFGetTypeID(number) != CFBooleanGetTypeID() && (spec["type"] as? String) != "Switch": values[key] = text(number.stringValue)
             case let on as Bool: values[key] = .toggle(on)
             case let list as [String]: values[key] = .multi(included: list, excluded: [])
-            case let text as String: values[key] = (spec["type"] as? String) == "Select" ? .select(text) : .text(text)
-            case let number as NSNumber: values[key] = .text(number.stringValue)
+            case let value as String: values[key] = text(value)
             default: break
             }
         }

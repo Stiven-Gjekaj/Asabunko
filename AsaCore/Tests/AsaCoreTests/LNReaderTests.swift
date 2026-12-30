@@ -187,6 +187,18 @@ private let site: [String: (Int, String, String)] = [
         #expect(try await open("picture") == .html("<div> <img src='1.jpg'>&nbsp;</div>"))
     }
 
+    @Test func keepsANumberInTheSettingsOfAPlugin() async throws {
+        let code = """
+        exports.default = { id: 's', name: 'S', site: 'https://s.test/', version: '1', async popularNovels() { return []; }, async searchNovels() { return []; },
+          async parseNovel(path) { return { path, name: 'N', chapters: [] }; }, async parseChapter() { return ''; },
+          pluginSettings: { one: { value: 1, label: 'One' }, five: { value: 5, label: 'Five' }, on: { value: true, label: 'On', type: 'Switch' },
+            size: { value: 1, label: 'Size', type: 'Select', options: [{ label: 'Small', value: 0 }, { label: 'Large', value: 1 }] } } };
+        """
+        let info = SourceInfo(id: "s", name: "S", language: "English", version: "1", icon: nil, code: URL(string: "https://x.test/s.js")!, novels: true)
+        let source = try await LNReaderPlugin(info: info, code: code, fetcher: fixedFetcher([:]))
+        #expect(await source.settingValues() == ["one": .text("1"), "five": .text("5"), "on": .toggle(true), "size": .select("1")])
+    }
+
     /// Reads a real plugin from the web. It runs only with ASABUNKO_LIVE=1, because it needs the network.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ASABUNKO_LIVE"] == "1"))
     func readsARealPlugin() async throws {
