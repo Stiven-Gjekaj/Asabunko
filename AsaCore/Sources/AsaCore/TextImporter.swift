@@ -7,6 +7,7 @@ public enum TextImporter {
 
     public static func importText(from url: URL, into folder: URL) throws -> Novel {
         let text = TextDecoding.decode(try Data(contentsOf: url))
+        guard text.nonEmpty != nil else { throw EPUBImporter.Failure.noChapters }
         let title = ComicImporter.title(fromFileName: url.lastPathComponent)
         return try write(chapters: split(text), title: title, into: folder)
     }

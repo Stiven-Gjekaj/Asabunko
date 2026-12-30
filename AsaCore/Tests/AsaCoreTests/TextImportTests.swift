@@ -46,6 +46,11 @@ import Testing
         #expect(parts.dropLast().allSatisfy { $0.text.hasSuffix((sentence.last == " " ? String(sentence.dropLast()) : sentence) + "\n") || $0.text.hasSuffix(" \n") })
     }
 
+    @Test(arguments: ["", " \n\t\r\n"])
+    func refusesATextFileWithNoText(text: String) {
+        #expect(throws: EPUBImporter.Failure.noChapters) { try importFile("e.txt", Data(text.utf8)) }
+    }
+
     @Test(arguments: ["\u{0C}", "\u{00}", "\u{1B}", "\u{FFFE}"])
     func leavesOutACharacterThatXMLDoesNotPermit(character: String) throws {
         let (_, folder) = try importFile("n.txt", Data("Page one.\n\(character)Page two.\nPage three.\n".utf8))
