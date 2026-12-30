@@ -40,6 +40,7 @@ public enum ComicImporter {
         do {
             var staged: [(path: String, file: URL)] = []
             var info: ComicInfo?
+            var infoDepth = Int.max
             func stage(path: String, data: Data) throws {
                 let file = staging.appendingPathComponent("\(staged.count)")
                 try data.write(to: file)
@@ -55,7 +56,9 @@ public enum ComicImporter {
             } else {
                 try ArchiveReader.forEachFile(in: url) { entry, read in
                     if isComicInfo(entry.path) {
-                        info = ComicInfo.parse(try read())
+                        // An archive of many chapters can have one for each folder. The one at the top is for the book.
+                        let depth = entry.path.split(separator: "/").count
+                        if depth < infoDepth, let found = ComicInfo.parse(try read()) { (info, infoDepth) = (found, depth) }
                     } else if isPage(entry.path) {
                         try stage(path: entry.path, data: read())
                     }

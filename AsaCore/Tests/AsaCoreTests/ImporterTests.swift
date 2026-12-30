@@ -51,6 +51,14 @@ import Testing
         #expect(result.info?.readingMode == .rightToLeft)
     }
 
+    @Test(arguments: [comicInfo(["Series": "Other", "Number": "2"]), Data("not XML".utf8)])
+    func usesTheComicInfoAtTheTopOfTheArchive(other: Data) throws {
+        let top = ("ComicInfo.xml", comicInfo(["Series": "Good"])), sub = ("c2/ComicInfo.xml", other)
+        for files in [[top, sub], [sub, top]] {
+            #expect(try importZip("a.cbz", [("1.png", pngData())] + files).book.title == "Good")
+        }
+    }
+
     @Test func importsAFolderOfImagesWithChapters() throws {
         let work = try temporaryFolder()
         let source = work.appendingPathComponent("Webtoon", isDirectory: true)
