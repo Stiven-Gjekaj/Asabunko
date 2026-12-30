@@ -44,16 +44,18 @@ final class AidokuScript {
 final class AidokuWebView: @unchecked Sendable {
     private var view: WKWebView!
     private var delegate: LoadDelegate!
-    private let loaded = DispatchSemaphore(value: 0)
-    private var loading = false
+    /// The end of the load that runs now. Nil when no load runs.
+    private var loaded: DispatchSemaphore?
     private let lock = NSLock()
+    /// The load that the source started last. Only the main thread uses it.
+    private var navigation: WKNavigation?
 
     init() {
         Self.onMain {
             let configuration = WKWebViewConfiguration()
             configuration.websiteDataStore = .default()
             let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 844), configuration: configuration)
-            let delegate = LoadDelegate { [weak self] in self?.finish() }
+            let delegate = LoadDelegate { [weak self] in self?.finish($0) }
             view.navigationDelegate = delegate
             self.view = view
             self.delegate = delegate
@@ -82,45 +84,48 @@ final class AidokuWebView: @unchecked Sendable {
         DispatchQueue.main.async { _ = (view, delegate) }
     }
 
-    private func start() {
-        lock.withLock { loading = true }
+    /// Each load has its own signal, so the end of an older load does not end the wait for this one.
+    /// The end of a load comes on the main thread too, so it cannot come between the two lines.
+    private func start(_ load: @MainActor () -> WKNavigation?) {
+        Self.onMain {
+            lock.withLock { loaded = DispatchSemaphore(value: 0) }
+            navigation = load()
+        }
     }
 
     func load(_ request: URLRequest) {
-        start()
-        Self.onMain { _ = view.load(request) }
+        start { view.load(request) }
     }
 
     func loadHTML(_ html: String, base: URL?) {
-        start()
-        Self.onMain { _ = view.loadHTMLString(html, baseURL: base) }
+        start { view.loadHTMLString(html, baseURL: base) }
     }
 
     /// Waits until the page ends its load. Gives false after the time limit.
     func waitForLoad(timeout: TimeInterval = 60) -> Bool {
-        guard lock.withLock({ loading }) else { return true }
+        guard let loaded = lock.withLock({ loaded }) else { return true }
         return loaded.wait(timeout: .now() + timeout) == .success
     }
 
-    private func finish() {
-        let wasLoading = lock.withLock { () -> Bool in
-            defer { loading = false }
-            return loading
+    private func finish(_ ended: WKNavigation?) {
+        guard ended === navigation else { return }
+        lock.withLock {
+            loaded?.signal()
+            loaded = nil
         }
-        if wasLoading { loaded.signal() }
     }
 
     /// Tells the web view of the js module when a load ends, with or without a fault.
     private final class LoadDelegate: NSObject, WKNavigationDelegate {
-        let done: () -> Void
+        let done: (WKNavigation?) -> Void
 
-        init(done: @escaping () -> Void) {
+        init(done: @escaping (WKNavigation?) -> Void) {
             self.done = done
         }
 
-        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { done() }
-        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { done() }
-        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { done() }
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { done(navigation) }
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { done(navigation) }
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { done(navigation) }
     }
 
     /// The result of a script in the page as text.

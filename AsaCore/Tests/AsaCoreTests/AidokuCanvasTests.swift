@@ -123,4 +123,21 @@ private func redBlue() -> CGImage {
         #expect(path.boundingBox == CGRect(x: 1, y: 2, width: 4, height: 0))
         #expect(AidokuHost.path(Data([0x01, 0x09])) == nil, "An unknown step gives no path.")
     }
+
+    /// The source reads the first page and does not wait for its load. The wait for the second page must not end with that load.
+    @Test func waitsForTheSecondPageOfAWebView() async throws {
+        let text: String? = await withCheckedContinuation { continuation in
+            DispatchQueue(label: "web").async {
+                let script = "document.getElementById('x').textContent"
+                let view = AidokuWebView()
+                view.loadHTML("<p id=x>one</p>", base: nil)
+                Thread.sleep(forTimeInterval: 2)
+                guard view.evaluate(script, async: false) == "one" else { return continuation.resume(returning: "The first page did not load.") }
+                view.loadHTML("<p id=x>two</p>" + String(repeating: "<i></i>", count: 200_000), base: nil)
+                _ = view.waitForLoad()
+                continuation.resume(returning: view.evaluate(script, async: false))
+            }
+        }
+        #expect(text == "two")
+    }
 }
