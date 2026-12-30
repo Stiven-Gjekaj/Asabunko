@@ -843,3 +843,22 @@ The choices:
 - When the user leaves a call, its network request and its sleep end, and the
   queue takes the next call. The load of a web view does not end early. It has
   a limit of one minute.
+
+## 2026-12-31: The limits and the state of the JavaScript sources
+
+- A script that runs longer than the limit of a call stops, and the source
+  can take the next call. JavaScriptCore exports the function
+  `JSContextGroupSetExecutionTimeLimit` for this, but its headers do not have
+  it. The app looks for the function when it runs. Without the function, the
+  user gets the fault and the script goes on.
+- This replaces a part of "The review for 2.0.0": a call in JavaScript can now
+  stop half way. A call in WebAssembly cannot.
+- The secure state of a Paperback extension is in the Keychain, in one entry
+  for each extension. The app moves the values of an older version out of the
+  file when the Keychain has them. The other state stays in the file.
+- A Paperback page with no address keeps its place and shows a fault. The
+  chapter does not download, because it is not complete.
+- A chapter of an LNReader plugin with no text and no image is a fault. The
+  app does not keep it.
+- Reason: a source that hangs, or that gives an empty answer, must not stay
+  in that state until the user removes the book or starts the app again.
