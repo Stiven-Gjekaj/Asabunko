@@ -272,17 +272,6 @@ public final class JSRuntime: @unchecked Sendable {
         }
         return Data((value.toString() ?? "").utf8)
     }
-
-    /// Decodes bytes with an IANA name of an encoding, such as "utf-8", "gbk", or "shift_jis".
-    static func decode(_ data: Data, label: String) -> String {
-        let name = label.isEmpty ? "utf-8" : label
-        let cf = CFStringConvertIANACharSetNameToEncoding(name as CFString)
-        if cf != kCFStringEncodingInvalidId, name != "utf-8", name != "utf8" {
-            let encoding = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(cf))
-            if let text = String(data: data, encoding: encoding) { return text }
-        }
-        return String(decoding: data, as: UTF8.self)
-    }
 }
 
 /// Runs its block one time only, from any thread.

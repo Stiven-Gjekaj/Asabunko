@@ -100,4 +100,23 @@ final class SeenRequests: @unchecked Sendable {
         #expect(try await runtime.invoke(Int.self, "async () => 2") == 2)
         #expect(Date().timeIntervalSince(start) < 6, "The next call does not wait for the end of the script.")
     }
+
+    @Test func readsTheLabelsOfTheWebAsABrowserDoes() {
+        func bytes(_ text: String, _ encoding: CFStringEncodings) -> Data {
+            text.data(using: String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(encoding.rawValue))))!
+        }
+        #expect(JSRuntime.decode(bytes("朱镕基说", .GB_18030_2000), label: "gb2312") == "朱镕基说")
+        #expect(JSRuntime.decode(bytes("第①章 髙橋", .dosJapanese), label: "Shift_JIS") == "第①章 髙橋")
+        #expect(JSRuntime.decode(bytes("똠방각하", .dosKorean), label: "euc-kr") == "똠방각하")
+        #expect(JSRuntime.decode(bytes("第一章 裏", .big5_HKSCS_1999), label: "big5") == "第一章 裏")
+        #expect(JSRuntime.decode(Data([0x93, 0x41, 0x94]), label: "iso-8859-1") == "\u{201C}A\u{201D}")
+        #expect(Array(JSRuntime.decode(Data([0x41, 0x81, 0xE9]), label: "windows-1252").unicodeScalars.map(\.value)) == [0x41, 0x81, 0xE9])
+    }
+
+    @Test func readsTheTextAroundABadByte() {
+        let gb = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue)))
+        let one = "第一章 雨".data(using: gb)!, two = " 第二章".data(using: gb)!
+        #expect(JSRuntime.decode(one + [0xFF] + two, label: "gbk") == "第一章 雨\u{FFFD} 第二章")
+        #expect(JSRuntime.decode(one + [0xB5] + Data("<p>".utf8) + two, label: "gbk") == "第一章 雨\u{FFFD}<p> 第二章")
+    }
 }
