@@ -43,6 +43,7 @@ public enum ChapterDownload {
         _ requests: [URLRequest], chapter: Novel.Chapter, in book: URL, fetcher: Fetcher,
         progress: @Sendable (Int, Int) -> Void = { _, _ in }
     ) async throws {
+        guard !requests.isEmpty else { throw JSRuntimeError.badAnswer("The chapter has no pages.") }
         let manager = FileManager.default
         let folder = folder(of: chapter, in: book)
         let staging = folder.deletingLastPathComponent().appendingPathComponent(folder.lastPathComponent + ".part", isDirectory: true)

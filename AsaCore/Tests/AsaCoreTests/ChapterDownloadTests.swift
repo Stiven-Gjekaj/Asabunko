@@ -66,6 +66,14 @@ import Testing
         #expect(ChapterDownload.pageName(9, mimeType: nil, url: url) == "0010.gif")
         #expect(ChapterDownload.pageName(1, mimeType: "application/octet-stream", url: URL(string: "https://x.test/p")!) == "0002.jpg")
     }
+
+    @Test func refusesAChapterWithNoPages() async throws {
+        let book = try temporaryFolder()
+        await #expect(throws: (any Error).self) {
+            try await ChapterDownload.download([], chapter: chapter, in: book, fetcher: { _ in throw URLError(.notConnectedToInternet) })
+        }
+        #expect(!ChapterDownload.isDownloaded(chapter, in: book))
+    }
 }
 
 /// A PNG of one pixel. The number changes its colour, so two numbers give two files.
