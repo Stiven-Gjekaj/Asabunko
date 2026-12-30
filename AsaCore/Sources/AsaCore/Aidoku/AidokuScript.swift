@@ -224,11 +224,7 @@ extension AidokuHost {
         }
         define("js", "webview_load", [.i32, .i32], [.i32]) { [unowned self] a in
             guard let view = web(i32(a[0])) else { return result(-2) }
-            guard case let .request(request)? = item(i32(a[1])), let url = request.url else { return result(-5) }
-            var urlRequest = URLRequest(url: url, timeoutInterval: request.timeout)
-            urlRequest.httpMethod = request.method
-            urlRequest.httpBody = request.body
-            for (key, value) in request.headers { urlRequest.setValue(value, forHTTPHeaderField: key) }
+            guard case let .request(request)? = item(i32(a[1])), let urlRequest = request.urlRequest else { return result(-5) }
             view.load(urlRequest)
             return result(0)
         }

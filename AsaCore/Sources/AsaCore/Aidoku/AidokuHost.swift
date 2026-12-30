@@ -55,6 +55,16 @@ final class AidokuHost: @unchecked Sendable {
         var body: Data?
         var timeout: Double = 30
         var response: (status: Int, url: URL?, headers: [String: String], body: Data)?
+
+        /// The request for the network or for a web view. Nil when the source gave no URL.
+        var urlRequest: URLRequest? {
+            guard let url else { return nil }
+            var result = URLRequest(url: url, timeoutInterval: timeout)
+            result.httpMethod = method
+            result.httpBody = body
+            for (key, value) in headers { result.setValue(value, forHTTPHeaderField: key) }
+            return result
+        }
     }
 
     enum Failure: Error, LocalizedError, Equatable {
@@ -239,11 +249,7 @@ final class AidokuHost: @unchecked Sendable {
     // MARK: The network, which blocks the queue of the source
 
     func send(_ request: Request) -> Int32 {
-        guard let url = request.url else { return -4 }
-        var urlRequest = URLRequest(url: url, timeoutInterval: request.timeout)
-        urlRequest.httpMethod = request.method
-        urlRequest.httpBody = request.body
-        for (key, value) in request.headers { urlRequest.setValue(value, forHTTPHeaderField: key) }
+        guard let urlRequest = request.urlRequest else { return -4 }
         let semaphore = DispatchSemaphore(value: 0)
         let box = ResultBox()
         let fetcher = fetcher
@@ -255,7 +261,7 @@ final class AidokuHost: @unchecked Sendable {
         guard case let .success((data, response))? = box.value else { return -10 }
         var headers: [String: String] = [:]
         for (key, value) in response.allHeaderFields { headers["\(key)"] = "\(value)" }
-        request.response = (response.statusCode, response.url ?? url, headers, data)
+        request.response = (response.statusCode, response.url ?? urlRequest.url, headers, data)
         return 0
     }
 

@@ -460,11 +460,8 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
         var r = PostcardReader(data)
         let rid = Int32(truncatingIfNeeded: try r.signed())
         defer { host.destroy(rid) }
-        guard case let .request(request)? = host.item(rid), let target = request.url else { return nil }
-        var result = URLRequest(url: target)
-        result.httpMethod = request.method
-        for (key, value) in request.headers { result.setValue(value, forHTTPHeaderField: key) }
-        return result
+        guard case let .request(request)? = host.item(rid) else { return nil }
+        return request.urlRequest
     }
 
     private func plainRequest(_ url: URL) -> URLRequest {

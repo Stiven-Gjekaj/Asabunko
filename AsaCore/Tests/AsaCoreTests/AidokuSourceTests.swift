@@ -137,4 +137,26 @@ private func pages(of source: AidokuSource, chapter: OnlineChapter = chapterOne)
         """, fetcher: answer(pngData()))
         #expect(try await pages(of: source).map { $0.url?.absoluteString } == ["https://x.test/1", "https://x.test/2"])
     }
+
+    @Test func keepsTheBodyAndTheTimeLimitOfAnImageRequest() async throws {
+        // The source writes the ID of its request as a varint into the result at 3200.
+        let source = try makeSource(fixedPages(pageList([urlPage("https://x.test/1")])) + """
+        (data (i32.const 3000) "https://x.test/img")
+        (data (i32.const 3100) "page=1")
+        (data (i32.const 3200) "\\09\\00\\00\\00\\00\\00\\00\\00\\00")
+        (func (export "get_image_request") (param i32 i32) (result i32)
+          (local $r i32)
+          (local.set $r (call $init (i32.const 1)))
+          (drop (call $url (local.get $r) (i32.const 3000) (i32.const 18)))
+          (drop (call $body (local.get $r) (i32.const 3100) (i32.const 6)))
+          (drop (call $timeout (local.get $r) (f64.const 12)))
+          (i32.store8 (i32.const 3208) (i32.mul (local.get $r) (i32.const 2)))
+          (i32.const 3200))
+        """, imports: netImports)
+        let request = try #require(try await pages(of: source).first)
+        #expect(request.url?.absoluteString == "https://x.test/img")
+        #expect(request.httpMethod == "POST")
+        #expect(request.httpBody == Data("page=1".utf8))
+        #expect(request.timeoutInterval == 12)
+    }
 }
