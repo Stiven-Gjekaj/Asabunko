@@ -22,6 +22,33 @@ private func writePDF(to url: URL, pages: Int, title: String?, author: String?, 
 }
 
 @Suite struct PDFTests {
+    @Test func theCoverHasTheRotationOfItsPage() throws {
+        let file = try temporaryFolder().appendingPathComponent("r.pdf")
+        var box = CGRect(x: 0, y: 0, width: 200, height: 300)
+        let context = try #require(CGContext(file as CFURL, mediaBox: &box, nil))
+        context.beginPDFPage(nil)
+        // A black square at the bottom left goes to the top left when the page turns to the right.
+        context.fill(CGRect(x: 0, y: 0, width: 100, height: 100))
+        context.endPDFPage()
+        context.closePDF()
+        var data = try Data(contentsOf: file)
+        data.replaceSubrange(try #require(data.range(of: Data("/Type /Page ".utf8))), with: Data("/Type /Page /Rotate 90 ".utf8))
+
+        let (_, folder) = try importFile("r.pdf", data)
+
+        let source = try #require(CGImageSourceCreateWithURL(folder.appendingPathComponent("cover.jpg") as CFURL, nil))
+        let cover = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        #expect(cover.width == 600)
+        #expect(cover.height == 400)
+        var pixels = [UInt8](repeating: 0, count: 600 * 400)
+        let gray = try #require(CGContext(data: &pixels, width: 600, height: 400, bitsPerComponent: 8, bytesPerRow: 600,
+                                          space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        gray.draw(cover, in: CGRect(x: 0, y: 0, width: 600, height: 400))
+        #expect(pixels[100 * 600 + 100] < 50, "The top left is black.")
+        #expect(pixels[300 * 600 + 100] > 200, "The bottom left is white.")
+        #expect(pixels[100 * 600 + 500] > 200, "The top right is white.")
+    }
+
     @Test func importsAPDFWithAPageOfNoSize() throws {
         let pdf = """
         %PDF-1.4

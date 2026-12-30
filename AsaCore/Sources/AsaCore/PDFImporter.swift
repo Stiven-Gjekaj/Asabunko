@@ -42,8 +42,11 @@ public enum PDFImporter {
         let box = page.getBoxRect(.cropBox)
         // A damaged page can have no size, and a scale is not possible then.
         guard box.width > 0, box.height > 0, box.width.isFinite, box.height.isFinite else { throw ThumbnailError.cannotWrite }
+        // A page can have a rotation of 90 or 270 degrees. The reader shows it turned, so the cover is turned too.
+        let turned = abs(page.rotationAngle) % 180 == 90
+        let shown = turned ? CGRect(x: 0, y: 0, width: box.height, height: box.width) : CGRect(origin: .zero, size: box.size)
         let scale = maxPixels / max(box.width, box.height)
-        let width = Int((box.width * scale).rounded()), height = Int((box.height * scale).rounded())
+        let width = Int((shown.width * scale).rounded()), height = Int((shown.height * scale).rounded())
         guard width > 0, height > 0, let context = CGContext(
             data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
@@ -51,7 +54,7 @@ public enum PDFImporter {
         context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         context.scaleBy(x: scale, y: scale)
-        context.translateBy(x: -box.minX, y: -box.minY)
+        context.concatenate(page.getDrawingTransform(.cropBox, rect: shown, rotate: 0, preserveAspectRatio: true))
         context.drawPDFPage(page)
         guard let image = context.makeImage(),
               let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
