@@ -216,14 +216,16 @@ public final class PaperbackExtension: OnlineSource, @unchecked Sendable {
     }
 
     /// The chapters from the oldest to the newest. The direction of the order of a source is not fixed,
-    /// so the numbers of the chapters decide it. With no numbers, the newest comes first, as most sources give it.
+    /// so the numbers of the chapters decide it, and then the index that the source gives.
+    /// With none of them, the newest comes first, as most sources give it.
     private static func ordered(_ chapters: [Details.Chapter]) -> [Details.Chapter] {
         let numbered = chapters.compactMap(\.number)
-        if numbered.count >= 2 {
-            let rising = zip(numbered, numbered.dropFirst()).filter { $0 < $1 }.count
-            let falling = zip(numbered, numbered.dropFirst()).filter { $0 > $1 }.count
-            return rising >= falling ? chapters : chapters.reversed()
-        }
+        let rising = zip(numbered, numbered.dropFirst()).filter { $0 < $1 }.count
+        let falling = zip(numbered, numbered.dropFirst()).filter { $0 > $1 }.count
+        // A source with no numbers can give 0 for each chapter.
+        if rising + falling > 0 { return rising >= falling ? chapters : chapters.reversed() }
+        let indexes = chapters.compactMap(\.index)
+        if indexes.count == chapters.count, Set(indexes).count > 1 { return chapters.sorted { ($0.index ?? 0) < ($1.index ?? 0) } }
         return chapters.reversed()
     }
 

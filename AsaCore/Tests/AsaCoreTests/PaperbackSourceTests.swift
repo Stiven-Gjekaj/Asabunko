@@ -43,4 +43,14 @@ private func load(_ code: String, body: String = "", seen: SeenRequests? = nil) 
         let source = try await load(bundle(chapters: "[{ chapterId: 'a', sourceManga, chapNum: 1e20, volume: 2 }]"))
         #expect(try await source.details(of: OnlineSeries(id: "a", title: "A")).chapters.map(\.title) == ["Vol. 2 Ch. 1e+20"])
     }
+
+    @Test func putsTheOldestFirstWhenNoChapterHasANumber() async throws {
+        // The type Chapter of Paperback needs chapNum, so a source with no numbers gives 0.
+        let series = OnlineSeries(id: "a", title: "A")
+        let plain = try await load(bundle(chapters: "['new', 'middle', 'old'].map((chapterId) => ({ chapterId, sourceManga, chapNum: 0 }))"))
+        #expect(try await plain.details(of: series).chapters.map(\.id) == ["old", "middle", "new"])
+        // The index of the source decides when it is there. The newest chapter has the highest one.
+        let indexed = try await load(bundle(chapters: "['old', 'middle', 'new'].map((chapterId, sortingIndex) => ({ chapterId, sourceManga, chapNum: 0, sortingIndex }))"))
+        #expect(try await indexed.details(of: series).chapters.map(\.id) == ["old", "middle", "new"])
+    }
 }
