@@ -18,6 +18,13 @@ import Testing
         #expect(first.contains("<p>The sun came up.</p>\n<p>She read.</p>"))
     }
 
+    @Test func aTableOfContentsDoesNotMakeEmptyChapters() {
+        let parts = TextImporter.split("Contents\nCHAPTER 1\nChapter 2\nPart 2\n\nChapter 1\nText one.\nPart 2\nChapter 2\nText two.\n")
+        // "Part 2" has no text of its own, and the last one stays as a heading.
+        #expect(parts.map(\.title) == [nil, "Chapter 1", "Part 2", "Chapter 2"])
+        #expect(parts[1].text == "Text one.")
+    }
+
     @Test func findsChineseAndJapaneseHeadings() {
         let parts = TextImporter.split("序\n第一章 出发\n内容\n第二章 到达\n内容\n")
         #expect(parts.map(\.title) == [nil, "第一章 出发", "第二章 到达"])

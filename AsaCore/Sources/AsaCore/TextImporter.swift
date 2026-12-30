@@ -49,7 +49,13 @@ public enum TextImporter {
             var result = chapters.map { ($0.title, $0.lines.joined(separator: "\n")) }
             // The text before the first heading is a chapter only when it has text.
             if result.first?.1.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == true { result.removeFirst() }
-            return result
+            // A line of a table of contents looks like a chapter with no text. The real chapter comes later.
+            var later: Set<String> = []
+            let real = result.reversed().filter { title, text in
+                let isNew = title.map { later.insert($0.lowercased()).inserted } ?? true
+                return isNew || text.nonEmpty != nil
+            }
+            return real.reversed()
         }
         guard normal.count > partLength else { return [(nil, normal)] }
         var parts: [(String?, String)] = []
