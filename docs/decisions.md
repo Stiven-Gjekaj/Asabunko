@@ -808,3 +808,18 @@ The choices:
 - Reason: a list of sources can hold novels and comics, so it showed two
   words for the same thing. A native speaker who uses the app prefers one
   word.
+
+## 2026-12-31: The files that people have
+
+- This replaces the choice of the encoding of a TXT file in "The novels". A
+  byte order mark comes first. Then the app tries UTF-16 with no mark, UTF-8,
+  and Shift JIS when the text gives kana. Else the system chooses from
+  GB18030, Big5, EUC-JP, EUC-KR, and Windows-1251, 1250, and 1252. The app
+  finds KOI8-R itself, because the system does not. An HTML, an FB2, or
+  another XML file can name its encoding, and that name comes before a guess.
+- A wrong byte changes one character. The other text of the file stays.
+- An XML file with more than 200 levels does not load. Reason: the app reads
+  the levels one in the other, and a very deep file stopped the app.
+- A CBZ that the user shares has a ComicInfo.xml with the title, the author,
+  the summary, and the direction. Reason: the comic keeps them when the user
+  imports the file again.
