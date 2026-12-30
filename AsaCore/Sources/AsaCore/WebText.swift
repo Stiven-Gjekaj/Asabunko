@@ -25,14 +25,20 @@ extension JSRuntime {
         let encoding = encoding(of: label)
         switch encoding {
         case CFStringBuiltInEncodings.UTF8.rawValue:
-            return String(decoding: data, as: UTF8.self)
+            return withoutMark(String(decoding: data, as: UTF8.self))
         case CFStringBuiltInEncodings.UTF16LE.rawValue, CFStringBuiltInEncodings.UTF16BE.rawValue:
             let bytes = [UInt8](data), low = encoding == CFStringBuiltInEncodings.UTF16LE.rawValue ? 0 : 1
-            return String(decoding: stride(from: 0, to: bytes.count - 1, by: 2).map { UInt16(bytes[$0 + low]) | UInt16(bytes[$0 + 1 - low]) << 8 }, as: UTF16.self)
+            let units = stride(from: 0, to: bytes.count - 1, by: 2).map { UInt16(bytes[$0 + low]) | UInt16(bytes[$0 + 1 - low]) << 8 }
+            return withoutMark(String(decoding: units, as: UTF16.self))
         default:
             let native = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(encoding))
             return String(data: data, encoding: native) ?? decodeInParts([UInt8](data), native, wide: isWide(encoding))
         }
+    }
+
+    /// The text with no byte order mark at its start. JSON.parse refuses the mark.
+    private static func withoutMark(_ text: String) -> String {
+        text.unicodeScalars.first == "\u{FEFF}" ? String(text.unicodeScalars.dropFirst()) : text
     }
 
     /// True for an encoding with characters of two bytes or more.

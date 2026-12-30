@@ -119,4 +119,11 @@ final class SeenRequests: @unchecked Sendable {
         #expect(JSRuntime.decode(one + [0xFF] + two, label: "gbk") == "第一章 雨\u{FFFD} 第二章")
         #expect(JSRuntime.decode(one + [0xB5] + Data("<p>".utf8) + two, label: "gbk") == "第一章 雨\u{FFFD}<p> 第二章")
     }
+
+    @Test func readsTextWithAByteOrderMark() async throws {
+        let runtime = try JSRuntime(name: "test", fetcher: fixedFetcher(["https://a.test/api": (200, "application/json", "\u{FEFF}{\"a\":1}")]))
+        #expect(try await runtime.invoke(Int.self, "async () => (await (await fetch('https://a.test/api')).json()).a") == 1)
+        #expect(JSRuntime.decode(Data([0xFF, 0xFE, 0x41, 0x00]), label: "utf-16le") == "A")
+        #expect(JSRuntime.decode(Data([0xFE, 0xFF, 0x00, 0x41]), label: "utf-16be") == "A")
+    }
 }
