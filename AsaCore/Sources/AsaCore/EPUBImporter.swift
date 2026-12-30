@@ -89,7 +89,8 @@ public enum EPUBImporter {
             }
         }
         let spine = opf.child("spine")
-        if titles.isEmpty, let ncxID = spine?["toc"], let ncx = manifest[ncxID],
+        // Some books do not name the NCX in the spine. Then its type finds it.
+        if titles.isEmpty, let ncx = spine?["toc"].flatMap({ manifest[$0] }) ?? manifest.values.first(where: { $0.type == "application/x-dtbncx+xml" }),
            let data = try? Data(contentsOf: content.appendingPathComponent(resolve(ncx.href))),
            let root = XMLElement.parse(data) {
             let ncxBase = (resolve(ncx.href) as NSString).deletingLastPathComponent

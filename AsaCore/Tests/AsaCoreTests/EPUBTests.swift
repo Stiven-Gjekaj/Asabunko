@@ -20,6 +20,21 @@ private func chapter(_ text: String) -> Data {
 }
 
 @Suite struct EPUBTests {
+    /// An OPF with a chapter a.xhtml, and more items in its manifest and its spine.
+    private func opf(items: String = "", spine: String = "", type: String = "application/xhtml+xml") -> String {
+        """
+        <package xmlns="http://www.idpf.org/2007/opf"><metadata/><manifest><item id="a" href="a.xhtml" media-type="\(type)"/>\(items)</manifest>
+        <spine><itemref idref="a"/>\(spine)</spine></package>
+        """
+    }
+
+    @Test func readsTheNCXWhenTheSpineDoesNotNameIt() throws {
+        let ncx = Data("<ncx><navMap><navPoint><navLabel><text>First</text></navLabel><content src=\"a.xhtml\"/></navPoint></navMap></ncx>".utf8)
+        let package = opf(items: "<item id=\"n\" href=\"toc.ncx\" media-type=\"application/x-dtbncx+xml\"/>")
+        let (_, folder) = try importZip("a.epub", epub(opf: package, extra: [("a.xhtml", chapter("a")), ("toc.ncx", ncx)], opfPath: "content.opf"))
+        #expect(try Novel.load(from: folder).chapters.map(\.title) == ["First"])
+    }
+
     @Test func readsTheSpineTheTitlesOfTheNavAndTheCover() throws {
         let work = try temporaryFolder()
         let file = work.appendingPathComponent("book.epub")
