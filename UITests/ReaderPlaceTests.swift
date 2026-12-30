@@ -115,4 +115,21 @@ final class ReaderPlaceTests: XCTestCase {
         }
         XCTAssertEqual(library.savedBook(id)["finished"] as? Bool, true)
     }
+
+    func testAPageFitsTheScreenWhenItsZoomEndsAfterATurnOfTheDevice() throws {
+        app.launchArguments += ["-reader.spreads", "NO", "-reader.fit", "screen", "-reader.crop", "NO"]
+        defer { XCUIDevice.shared.orientation = .portrait }
+        try openComic(Array(repeating: CGSize(width: 800, height: 1200), count: 3))
+        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), page = app.images["Page 1"]
+        XCTAssertTrue(page.waitForExistence(timeout: 5))
+        let height = page.frame.height
+        middle.doubleTap()
+        sleep(1)
+        XCTAssertGreaterThan(page.frame.height, height * 1.5, "The page zooms.")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        middle.doubleTap()
+        sleep(2)
+        XCTAssertEqual(page.frame.height, app.windows.firstMatch.frame.height, accuracy: 2)
+    }
 }

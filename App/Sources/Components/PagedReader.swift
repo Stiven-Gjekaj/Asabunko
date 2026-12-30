@@ -283,9 +283,15 @@ final class PageController: UIViewController, UIScrollViewDelegate {
 
     func scrollViewDidZoom(_ scrollView: UIScrollView) { center() }
 
+    /// A zoomed page keeps its size while the device turns, so it gets the size of the screen when the zoom ends.
+    func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) {
+        if scale <= 1 { self.view.setNeedsLayout() }
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         scrollView.setZoomScale(1, animated: false)
+        view.setNeedsLayout()
     }
 
     func viewForZooming(in scrollView: UIScrollView) -> UIView? { content }
