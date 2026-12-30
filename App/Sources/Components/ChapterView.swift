@@ -1,3 +1,4 @@
+import AsaCore
 import SwiftUI
 import WebKit
 
@@ -25,8 +26,8 @@ struct ChapterView: UIViewRepresentable {
         configuration.defaultWebpagePreferences.allowsContentJavaScript = false
         let controller = configuration.userContentController
         controller.add(context.coordinator, contentWorld: .defaultClient, name: "reader")
-        controller.addUserScript(WKUserScript(source: Self.script, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: .defaultClient))
-        controller.addUserScript(WKUserScript(source: ChapterControl.script, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: .defaultClient))
+        controller.addUserScript(WKUserScript(source: ChapterPage.reports, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: .defaultClient))
+        controller.addUserScript(WKUserScript(source: ChapterPage.tools, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: .defaultClient))
         let view = ChapterWebView(frame: .zero, configuration: configuration)
         control?.view = view
         view.onHighlight = { [weak control] in
@@ -58,29 +59,6 @@ struct ChapterView: UIViewRepresentable {
         view.configuration.userContentController.removeAllScriptMessageHandlers()
     }
 
-    /// Reports the place on each scroll and each tap that is not on a link.
-    private static let script = """
-    (function () {
-      // A chapter with no viewport is laid out at 980 points, so the text is too small.
-      let viewport = document.querySelector('meta[name=viewport]');
-      if (!viewport) { viewport = document.createElement('meta'); viewport.name = 'viewport'; (document.head || document.documentElement).appendChild(viewport); }
-      viewport.content = 'width=device-width, initial-scale=1, viewport-fit=cover';
-      let timer = null;
-      function place() {
-        const max = document.documentElement.scrollHeight - window.innerHeight;
-        return max > 0 ? Math.min(Math.max(window.scrollY / max, 0), 1) : 1;
-      }
-      window.addEventListener('scroll', function () {
-        if (timer) return;
-        timer = setTimeout(function () { timer = null; window.webkit.messageHandlers.reader.postMessage({ position: place() }); }, 250);
-      }, { passive: true });
-      document.addEventListener('click', function (event) {
-        if (event.target.closest('a')) return;
-        window.webkit.messageHandlers.reader.postMessage({ tap: true });
-      });
-    })();
-    """
-
     @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         var parent: ChapterView
@@ -95,7 +73,7 @@ struct ChapterView: UIViewRepresentable {
         }
 
         func applyStyle(in view: WKWebView, keepPlace: Bool) {
-            let css = (parent.css + ChapterControl.css).replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "`", with: "\\`")
+            let css = (parent.css + ChapterPage.css).replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "`", with: "\\`")
             let js = """
             (function () {
               const max = document.documentElement.scrollHeight - window.innerHeight;

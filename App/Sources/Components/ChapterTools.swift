@@ -3,7 +3,7 @@ import SwiftUI
 import WebKit
 
 /// The calls of the novel reader to the page of a chapter: the sentences for the speech, the search, and the marks.
-/// The scripts run in the world of the app, so the scripts of the book do not see them.
+/// The scripts are in ChapterPage.
 @MainActor final class ChapterControl {
     weak var view: WKWebView?
     /// The words of a highlight that the user made from a selection, with the place of the selection.
@@ -35,84 +35,6 @@ import WebKit
     }
     /// The first words at the top of the screen, for the title of a bookmark.
     func visibleText() async -> String { await call("return window.asabunko.visible()") as? String ?? "" }
-
-    /// The scripts of the page. A sentence and a mark are ranges of the text of the page, and the CSS Custom
-    /// Highlight API shows them with no change of the page.
-    static let script = """
-    (function () {
-      function textNodes() {
-        const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT, {
-          acceptNode: (node) => node.nodeValue.trim() && !node.parentElement.closest('script, style') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
-        const list = [];
-        while (walker.nextNode()) list.push(walker.currentNode);
-        return list;
-      }
-      // All the text of the page in one string, with the start of each text node in it.
-      function flat() {
-        const nodes = textNodes(); const starts = []; let text = '';
-        for (const node of nodes) { starts.push(text.length); text += node.nodeValue; }
-        return { nodes, starts, text };
-      }
-      function locate(f, offset) {
-        let low = 0, high = f.nodes.length - 1;
-        while (low < high) { const mid = (low + high + 1) >> 1; if (f.starts[mid] <= offset) low = mid; else high = mid - 1; }
-        return { node: f.nodes[low], offset: Math.min(offset - f.starts[low], f.nodes[low].nodeValue.length) };
-      }
-      function range(f, start, end) {
-        const a = locate(f, start), b = locate(f, Math.max(end, start));
-        const r = document.createRange(); r.setStart(a.node, a.offset); r.setEnd(b.node, b.offset); return r;
-      }
-      function show(r) {
-        const rect = r.getBoundingClientRect();
-        if (rect.top < 60 || rect.bottom > window.innerHeight - 90) window.scrollBy(0, rect.top - window.innerHeight / 3);
-      }
-      let sentences = null;
-      window.asabunko = {
-        sentences() {
-          const f = flat(); const list = [];
-          const pattern = /[^.!?\\u3002\\uff01\\uff1f\\u2026]+[.!?\\u3002\\uff01\\uff1f\\u2026]*["'\\u201d\\u2019\\u300d\\u300f)\\]]*\\s*/g;
-          let m;
-          while ((m = pattern.exec(f.text))) {
-            const words = m[0].trim();
-            if (words) list.push({ words, start: m.index, end: m.index + m[0].trimEnd().length });
-          }
-          sentences = { f, list };
-          return list.map((s) => s.words);
-        },
-        markSentence(index) {
-          if (!sentences || !sentences.list[index]) return;
-          const s = sentences.list[index]; const r = range(sentences.f, s.start, s.end);
-          CSS.highlights.set('asabunko-speech', new Highlight(r)); show(r);
-        },
-        clear(name) { CSS.highlights.delete(name); },
-        find(words) {
-          const f = flat(); const at = f.text.toLowerCase().indexOf(String(words).toLowerCase());
-          if (at < 0) return false;
-          const r = range(f, at, at + words.length); CSS.highlights.set('asabunko-find', new Highlight(r)); show(r); return true;
-        },
-        marks(texts) {
-          const f = flat(); const h = new Highlight();
-          for (const t of texts) { const at = f.text.indexOf(t); if (at >= 0) h.add(range(f, at, at + t.length)); }
-          CSS.highlights.set('asabunko-marks', h);
-        },
-        selection() { return String(window.getSelection() || '').trim(); },
-        visible() {
-          for (const node of textNodes()) {
-            const r = document.createRange(); r.selectNodeContents(node); const rect = r.getBoundingClientRect();
-            if (rect.bottom > 60) return node.nodeValue.trim().slice(0, 80);
-          }
-          return '';
-        },
-      };
-    })();
-    """
-
-    /// The colors of the sentence of the speech, of the marks, and of a result of a search.
-    static let css = """
-    ::highlight(asabunko-speech) { background-color: rgba(230, 170, 40, 0.35); }
-    ::highlight(asabunko-marks) { background-color: rgba(255, 214, 10, 0.45); }
-    ::highlight(asabunko-find) { background-color: rgba(60, 150, 255, 0.35); }
-    """
 }
 
 /// A web view of a chapter with "Highlight" in the menu of a selection.
