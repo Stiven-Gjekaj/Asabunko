@@ -114,11 +114,10 @@ public enum MOBIImporter {
         // The flows: the first is the text, the others are style sheets and images in SVG.
         var flows: [Data] = [raw]
         if let fdst = header.fdstIndex, let record = try? db.record(start + fdst), record.prefix(4) == Data("FDST".utf8) {
-            let count = Int(record.u32(8))
-            flows = (0..<count).compactMap { index in
-                let from = Int(record.u32(12 + index * 8)), to = Int(record.u32(16 + index * 8))
-                guard from <= to, to <= raw.count else { return nil }
-                return raw.subdata(in: from..<to)
+            flows = []
+            for index in 0..<Int(try record.u32(8)) {
+                let from = Int(try record.u32(12 + index * 8)), to = Int(try record.u32(16 + index * 8))
+                if from <= to, to <= raw.count { flows.append(raw.subdata(in: from..<to)) }
             }
             if flows.isEmpty { flows = [raw] }
         }
@@ -394,9 +393,9 @@ struct PalmDB {
         guard data.count >= 78 else { throw MOBIImporter.Failure.notMOBI }
         let type = String(decoding: data.subdata(in: 60..<68), as: UTF8.self)
         guard type == "BOOKMOBI" || type == "TEXtREAd" else { throw MOBIImporter.Failure.notMOBI }
-        let count = Int(data.u16(76))
+        let count = Int(try data.u16(76))
         guard data.count >= 78 + count * 8 else { throw MOBIImporter.Failure.notMOBI }
-        let offsets = (0..<count).map { Int(data.u32(78 + $0 * 8)) }
+        let offsets = try (0..<count).map { Int(try data.u32(78 + $0 * 8)) }
         var records: [Range<Int>] = []
         for (index, offset) in offsets.enumerated() {
             let end = index + 1 < count ? offsets[index + 1] : data.count
@@ -440,17 +439,16 @@ struct Header {
 
     init(_ record: Data) throws {
         guard record.count >= 16 else { throw MOBIImporter.Failure.notMOBI }
-        compression = Int(record.u16(0))
-        textLength = Int(record.u32(4))
-        recordCount = Int(record.u16(8))
-        encryption = Int(record.u16(12))
+        compression = Int(try record.u16(0))
+        textLength = Int(try record.u32(4))
+        recordCount = Int(try record.u16(8))
+        encryption = Int(try record.u16(12))
         // A plain PalmDOC book has no MOBI header.
         guard record.count >= 24, record.subdata(in: 16..<20) == Data("MOBI".utf8) else { return }
-        let length = Int(record.u32(20))
+        let length = Int(try record.u32(20))
         func field(_ offset: Int) -> Int? {
-            guard offset + 4 <= 16 + length, offset + 4 <= record.count else { return nil }
-            let value = record.u32(offset)
-            return value == 0xFFFF_FFFF ? nil : Int(value)
+            guard offset + 4 <= 16 + length, let value = try? record.u32(offset), value != 0xFFFF_FFFF else { return nil }
+            return Int(value)
         }
         encoding = field(28) ?? 1252
         version = field(36) ?? 0
@@ -458,7 +456,7 @@ struct Header {
             fullName = String(decoding: record.subdata(in: offset..<(offset + size)), as: UTF8.self).nonEmpty
         }
         firstImage = field(108)
-        if length >= 0xE4, 16 + 0xE4 <= record.count { extraFlags = Int(record.u16(0xF2)) }
+        if length >= 0xE4, 16 + 0xE4 <= record.count { extraFlags = Int(try record.u16(0xF2)) }
         if version >= 8 {
             fdstIndex = field(0xC0)
             fragmentIndex = field(0xF8)
@@ -471,22 +469,20 @@ struct Header {
 
     private static func readEXTH(_ record: Data, at start: Int, encoding: Int) -> EXTH {
         var exth = EXTH()
-        guard start + 12 <= record.count, record.subdata(in: start..<(start + 4)) == Data("EXTH".utf8) else { return exth }
-        let count = Int(record.u32(start + 8))
+        guard let count = try? record.u32(start + 8), record.subdata(in: start..<(start + 4)) == Data("EXTH".utf8) else { return exth }
         var at = start + 12
         func text(_ data: Data) -> String? { XHTML.unescape(MOBIImporter.decodeText(data, encoding: encoding)).nonEmpty }
         for _ in 0..<count {
-            guard at + 8 <= record.count else { break }
-            let type = Int(record.u32(at)), size = Int(record.u32(at + 4))
-            guard size >= 8, at + size <= record.count else { break }
+            guard let type = try? record.u32(at), let size = (try? record.u32(at + 4)).map(Int.init),
+                  size >= 8, at + size <= record.count else { break }
             let value = record.subdata(in: (at + 8)..<(at + size))
             switch type {
             case 100: exth.author = [exth.author, text(value)].compactMap { $0 }.joined(separator: ", ").nonEmpty
             case 103: exth.summary = text(value).map(EPUBImporter.stripTags)
             case 503: exth.title = text(value)
             case 524: exth.language = text(value)
-            case 201 where value.count >= 4: exth.coverOffset = Int(value.u32(0))
-            case 121 where value.count >= 4: exth.boundary = Int(value.u32(0))
+            case 201: exth.coverOffset = (try? value.u32(0)).map(Int.init)
+            case 121: exth.boundary = (try? value.u32(0)).map(Int.init)
             default: break
             }
             at += size
@@ -513,16 +509,16 @@ enum Index {
     static func read(_ db: PalmDB, at index: Int) throws -> [Entry] {
         let head = try db.record(index)
         guard head.prefix(4) == Data("INDX".utf8), head.count >= 28 else { return [] }
-        let length = Int(head.u32(4))
-        let records = Int(head.u32(24))
+        let length = Int(try head.u32(4))
+        let records = Int(try head.u32(24))
         guard length + 12 <= head.count, head.subdata(in: length..<(length + 4)) == Data("TAGX".utf8) else { return [] }
-        let tagxLength = Int(head.u32(length + 4))
-        let controlBytes = Int(head.u32(length + 8))
+        let tagxLength = Int(try head.u32(length + 4))
+        let controlBytes = Int(try head.u32(length + 8))
         var tags: [Tag] = []
         var at = length + 12
         while at + 4 <= length + tagxLength {
-            tags.append(Tag(tag: Int(head[head.startIndex + at]), valuesPerEntry: Int(head[head.startIndex + at + 1]),
-                            mask: Int(head[head.startIndex + at + 2]), end: head[head.startIndex + at + 3] == 1))
+            let tag = Int(try head.u32(at))
+            tags.append(Tag(tag: tag >> 24, valuesPerEntry: tag >> 16 & 0xFF, mask: tag >> 8 & 0xFF, end: tag & 0xFF == 1))
             at += 4
         }
         var entries: [Entry] = []
@@ -535,10 +531,10 @@ enum Index {
     static func readRecord(_ record: Data, tags: [Tag], controlBytes: Int) throws -> [Entry] {
         let bytes = [UInt8](record)
         guard bytes.count >= 28, record.prefix(4) == Data("INDX".utf8) else { return [] }
-        let idxt = Int(record.u32(20))
-        let count = Int(record.u32(24))
+        let idxt = Int(try record.u32(20))
+        let count = Int(try record.u32(24))
         guard idxt + 4 + count * 2 <= bytes.count else { return [] }
-        let offsets = (0..<count).map { Int(record.u16(idxt + 4 + $0 * 2)) }
+        let offsets = try (0..<count).map { Int(try record.u16(idxt + 4 + $0 * 2)) }
         var entries: [Entry] = []
         for (number, offset) in offsets.enumerated() {
             let end = number + 1 < count ? offsets[number + 1] : idxt
@@ -621,14 +617,15 @@ enum Index {
     }
 }
 
+/// The numbers of a record, with the high byte first. A damaged file can point after the end of a record.
 extension Data {
-    func u16(_ offset: Int) -> UInt16 {
+    func u16(_ offset: Int) throws -> UInt16 {
+        guard offset >= 0, offset + 2 <= count else { throw MOBIImporter.Failure.notMOBI }
         let i = startIndex + offset
         return UInt16(self[i]) << 8 | UInt16(self[i + 1])
     }
 
-    func u32(_ offset: Int) -> UInt32 {
-        let i = startIndex + offset
-        return UInt32(self[i]) << 24 | UInt32(self[i + 1]) << 16 | UInt32(self[i + 2]) << 8 | UInt32(self[i + 3])
+    func u32(_ offset: Int) throws -> UInt32 {
+        UInt32(try u16(offset)) << 16 | UInt32(try u16(offset + 2))
     }
 }

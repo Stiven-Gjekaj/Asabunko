@@ -83,6 +83,17 @@ import Testing
         #expect(try chapterText(folder).contains("<title>Tom &amp; Jerry</title>"))
     }
 
+    @Test func refusesATableOfFlowsThatIsTooShort() throws {
+        // The record says 50 flows and has none of them.
+        let file = kf8File(record: Data("FDST".utf8) + be32(12) + be32(50), fields: [0xC0])
+        #expect(throws: MOBIImporter.Failure.notMOBI) { try importFile("a.azw3", file) }
+    }
+
+    @Test func refusesATableOfTagsThatIsLongerThanItsRecord() throws {
+        let record = Data("INDX".utf8) + be32(28) + Data(count: 16) + be32(0) + Data("TAGX".utf8) + be32(4000) + be32(1)
+        #expect(throws: MOBIImporter.Failure.notMOBI) { try importFile("a.azw3", kf8File(record: record, fields: [0xF8, 0xFC])) }
+    }
+
     @Test func refusesABookWithDRM() throws {
         let file = try temporaryFolder().appendingPathComponent("locked.azw")
         try mobiFile(text: Data("<p>x</p>".utf8), images: [], author: nil, title: nil, encryption: 2).write(to: file)
@@ -120,9 +131,24 @@ import Testing
         var record0 = be16(1) + be16(0) + be32(UInt32(text.count)) + be16(1) + be16(4096) + be16(encryption) + be16(0)
         record0 += mobi + exth
         // The name of the book is not set, so the title comes from the EXTH header.
-        let records = [record0, text] + images
+        return palmFile(type: "BOOKMOBI", records: [record0, text] + images)
+    }
+
+    /// A KF8 file with one text record and one more record, the record 2, that the fields of the header point to.
+    private func kf8File(record: Data, fields: [Int]) -> Data {
+        let text = Data("<p>x</p>".utf8)
+        var first = be16(1) + be16(0) + be32(UInt32(text.count)) + be16(1) + be16(4096) + be32(0)
+        first += Data("MOBI".utf8) + be32(0xF8) + Data(repeating: 0xFF, count: 0xF8 - 8)
+        for (offset, value) in [(28, 65001), (36, 8), (0x80, 0), (0xF0, 0)] + fields.map({ ($0, 2) }) {
+            first.replaceSubrange(offset..<(offset + 4), with: be32(UInt32(value)))
+        }
+        return palmFile(type: "BOOKMOBI", records: [first, text, record])
+    }
+
+    /// A Palm database with the records.
+    private func palmFile(type: String, records: [Data]) -> Data {
         var offset = 78 + records.count * 8 + 2
-        var file = Data(count: 60) + Data("BOOKMOBI".utf8) + Data(count: 8) + be16(UInt16(records.count))
+        var file = Data(count: 60) + Data(type.utf8) + Data(count: 8) + be16(UInt16(records.count))
         for record in records {
             file += be32(UInt32(offset)) + Data(count: 4)
             offset += record.count
