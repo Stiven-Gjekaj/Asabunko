@@ -130,7 +130,7 @@ public enum MOBIImporter {
             }
             let fragments = try Index.read(db, at: start + fragIndex).map { entry -> Fragment in
                 let place = entry.tags[6] ?? []
-                return Fragment(insert: Int(entry.name) ?? 0, start: place.first ?? 0, length: place.count > 1 ? place[1] : 0)
+                return Fragment(insert: Int(UInt32(entry.name) ?? 0), start: place.first ?? 0, length: place.count > 1 ? place[1] : 0)
             }
             if !skeletons.isEmpty { pieces = assemble(flows[0], skeletons: skeletons, fragments: fragments) }
         }
@@ -211,7 +211,7 @@ public enum MOBIImporter {
     static func text(_ db: PalmDB, header: Header, start: Int) throws -> Data {
         guard header.encryption == 0 else { throw Failure.encrypted }
         var text = Data()
-        text.reserveCapacity(header.textLength)
+        text.reserveCapacity(min(header.textLength, db.data.count * 2))
         for index in 1...max(header.recordCount, 1) where start + index < db.records.count {
             var record = try db.record(start + index)
             record = record.prefix(record.count - trailingSize(record, flags: header.extraFlags))
@@ -522,7 +522,7 @@ enum Index {
             at += 4
         }
         var entries: [Entry] = []
-        for number in 1...max(records, 1) where index + number < db.records.count {
+        for number in 1...min(max(records, 1), db.records.count) where index + number < db.records.count {
             entries += try readRecord(try db.record(index + number), tags: tags, controlBytes: controlBytes)
         }
         return entries
@@ -603,13 +603,14 @@ enum Index {
         return result
     }
 
-    /// A number in 7-bit bytes. The last byte has the high bit.
+    /// A number in 7-bit bytes. The last byte has the high bit. The number has at most 32 bits, so that a damaged
+    /// index does not give a negative number or a sum that is too large.
     static func varint(_ data: [UInt8], at start: Int) -> (value: Int, read: Int) {
         var value = 0
         var at = start
         while at < data.count {
             let byte = data[at]
-            value = (value << 7) | Int(byte & 0x7F)
+            value = ((value << 7) | Int(byte & 0x7F)) & 0xFFFF_FFFF
             at += 1
             if byte & 0x80 != 0 { break }
         }

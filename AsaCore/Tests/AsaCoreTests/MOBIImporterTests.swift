@@ -83,6 +83,13 @@ import Testing
         #expect(try chapterText(folder).contains("<title>Tom &amp; Jerry</title>"))
     }
 
+    @Test func aNumberOfAnIndexStaysInItsRange() {
+        // A longer number can become negative, or too large for a sum.
+        let (value, read) = Index.varint([UInt8](repeating: 0x7F, count: 12) + [0xFF], at: 0)
+        #expect(value == 0xFFFF_FFFF)
+        #expect(read == 13)
+    }
+
     @Test func refusesATableOfFlowsThatIsTooShort() throws {
         // The record says 50 flows and has none of them.
         let file = kf8File(record: Data("FDST".utf8) + be32(12) + be32(50), fields: [0xC0])
