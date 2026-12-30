@@ -46,7 +46,7 @@ struct UpdatesScreen: View {
     private func row(_ update: ChapterUpdate, _ book: Book) -> some View {
         Button {
             // The reader opens at the new chapter.
-            app.update(book.id) { $0.page = update.chapter; $0.position = 0 }
+            app.update(book.id) { $0.open(chapter: update.chapter) }
             if let opened = app.book(book.id) { onRead(opened) }
         } label: {
             HStack(spacing: 12) {

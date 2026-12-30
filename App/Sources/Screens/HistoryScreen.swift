@@ -61,7 +61,7 @@ struct HistoryScreen: View {
 
     private func row(_ entry: HistoryEntry, _ book: Book) -> some View {
         Button {
-            if book.format == .novel || book.format == .series { app.update(book.id) { $0.page = entry.place; $0.position = 0 } }
+            if book.format == .novel || book.format == .series { app.update(book.id) { $0.open(chapter: entry.place) } }
             if let opened = app.book(book.id) { onRead(opened) }
         } label: {
             HStack(spacing: 12) {

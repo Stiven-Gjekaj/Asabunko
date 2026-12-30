@@ -146,6 +146,13 @@ public struct Book: Codable, Sendable, Identifiable, Equatable {
         return Double(min(max(page, 0), pageCount - 1)) / Double(pageCount - 1)
     }
 
+    /// Puts the book at a chapter that the user chose outside the reader. The chapter that the user reads now keeps its place.
+    public mutating func open(chapter: Int) {
+        guard chapter != page else { return }
+        page = min(max(chapter, 0), max(pageCount - 1, 0))
+        position = 0
+    }
+
     /// Keeps the chapter and the place in it. The end of the last chapter marks the novel as finished.
     public mutating func read(chapter: Int, position newPosition: Double, at date: Date = .now) {
         page = min(max(chapter, 0), max(pageCount - 1, 0))

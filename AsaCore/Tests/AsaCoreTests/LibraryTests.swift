@@ -207,4 +207,14 @@ import Testing
         let read = try JSONDecoder().decode(Library.self, from: try JSONEncoder().encode(library))
         #expect(read.marks == library.marks)
     }
+
+    @Test func opensAChapterAtItsStartAndKeepsThePlaceOfTheOpenChapter() {
+        var book = Book(title: "Novel", format: .novel, fileName: "a.epub", pageCount: 5, page: 2, position: 0.7)
+        book.open(chapter: 2)
+        #expect(book.page == 2 && book.position == 0.7)
+        book.open(chapter: 3)
+        #expect(book.page == 3 && book.position == 0)
+        book.open(chapter: 9)
+        #expect(book.page == 4)
+    }
 }
