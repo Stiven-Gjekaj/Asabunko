@@ -41,6 +41,7 @@ final class ReaderPlaceTests: XCTestCase {
         app.launch()
         open("Long Novel")
         XCTAssertTrue(shows("Alpha 1"))
+        XCTAssertNotNil(library.savedBook(id)["lastRead"], "To open a novel is to read it.")
 
         // A bookmark in the chapter that shows moves the page.
         app.buttons["Marks"].tap()

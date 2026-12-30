@@ -89,6 +89,8 @@ struct NovelReaderScreen: View {
             novel = app.novel(of: book)
             chapter = min(book.page, max((novel?.chapters.count ?? 1) - 1, 0))
             place = .part(book.position)
+            // To open a book is to read it, as in the reader of comics.
+            if novel?.chapters.isEmpty == false { app.update(bookID) { $0.read(chapter: chapter, position: position) } }
             await loadChapter()
         }
         .onAppear {
