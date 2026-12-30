@@ -29,6 +29,16 @@ public struct ComicInfo: Sendable, Equatable {
         return "\(numbered): \(title)"
     }
 
+    /// The file ComicInfo.xml with these facts.
+    var xml: Data {
+        let fields = [
+            ("Title", title), ("Series", series), ("Number", number), ("Volume", volume), ("Summary", summary),
+            ("Writer", writer), ("LanguageISO", languageISO), ("Manga", manga),
+        ]
+        let lines = fields.compactMap { name, value in value.map { "  <\(name)>\(XHTML.escape($0))</\(name)>\n" } }
+        return Data("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ComicInfo>\n\(lines.joined())</ComicInfo>\n".utf8)
+    }
+
     /// Reads ComicInfo.xml. It returns nil when the data is not XML.
     public static func parse(_ data: Data) -> ComicInfo? {
         let reader = Reader()

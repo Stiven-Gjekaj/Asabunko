@@ -14,7 +14,11 @@ public enum BookExport {
     }
 
     /// Writes the file into `directory` with the title as its name, and gives its URL.
-    public static func file(of format: BookFormat, title: String, folder: URL, into directory: URL) throws -> URL? {
+    /// A comic gets a ComicInfo.xml with the title, the author, the summary, and the mode.
+    public static func file(
+        of format: BookFormat, title: String, author: String? = nil, summary: String? = nil, mode: ReadingMode? = nil,
+        folder: URL, into directory: URL
+    ) throws -> URL? {
         guard canShare(format, folder: folder) else { return nil }
         let manager = FileManager.default
         try manager.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -24,7 +28,13 @@ public enum BookExport {
         switch format {
         case .comic:
             let target = directory.appendingPathComponent(base + ".cbz")
-            try ZipWriter.write(try ComicImporter.pages(in: folder).map { page in (page.lastPathComponent, { try Data(contentsOf: page) }) }, to: target)
+            var info = ComicInfo()
+            info.title = title
+            info.writer = author
+            info.summary = summary
+            if mode == .rightToLeft { info.manga = "YesAndRightToLeft" }
+            let pages = ComicImporter.pages(in: folder).map { page -> ZipWriter.File in (page.lastPathComponent, { try Data(contentsOf: page) }) }
+            try ZipWriter.write([("ComicInfo.xml", { info.xml })] + pages, to: target)
             return target
         case .pdf:
             let target = directory.appendingPathComponent(base + ".pdf")

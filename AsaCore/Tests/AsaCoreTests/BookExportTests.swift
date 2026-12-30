@@ -44,6 +44,17 @@ import Testing
         #expect(try Data(contentsOf: first) == pages[0].1)
     }
 
+    @Test func aSharedComicKeepsItsFacts() throws {
+        let (book, folder) = try importZip("a.cbz", [("1.png", pngData()), ("ComicInfo.xml", comicInfo([
+            "Series": "Rain &amp; Sea: 1/2", "Writer": "W", "Summary": "A &lt;calm&gt; day.", "Manga": "YesAndRightToLeft",
+        ]))])
+        let file = try #require(try BookExport.file(
+            of: .comic, title: book.title, author: book.author, summary: book.summary, mode: book.mode, folder: folder, into: try temporaryFolder()
+        ))
+        #expect(book.mode == .rightToLeft)
+        #expect(try importFile("S.cbz", Data(contentsOf: file)).book == book)
+    }
+
     @Test func sharesTheEPUBOfANovelWithItsMimetypeFirst() throws {
         let work = try temporaryFolder()
         let source = work.appendingPathComponent("in.epub")

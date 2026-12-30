@@ -343,7 +343,10 @@ struct LibraryScreen: View {
         let target = FileManager.default.temporaryDirectory.appendingPathComponent("Share", isDirectory: true)
         Task {
             let result = await Task.detached(priority: .userInitiated) {
-                Result { try BookExport.file(of: book.format, title: book.title, folder: folder, into: target) }
+                Result {
+                    try BookExport.file(of: book.format, title: book.title, author: book.author, summary: book.summary, mode: book.mode,
+                                        folder: folder, into: target)
+                }
             }.value
             switch result {
             case let .success(url?): sharing = SharedFile(url: url)
