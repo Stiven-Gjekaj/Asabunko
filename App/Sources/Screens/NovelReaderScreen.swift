@@ -145,8 +145,12 @@ struct NovelReaderScreen: View {
         await control.showMarks(texts)
     }
 
+    /// Before the page is ready, it has no sentences. Then the speech starts when the page is ready.
     private func startSpeech() async {
+        guard pageReady else { speakNext = true; return }
+        let index = chapter
         let sentences = await control.sentences()
+        guard index == chapter else { return }
         speaker.start(sentences, language: Locale.preferredLanguages.first)
     }
 
