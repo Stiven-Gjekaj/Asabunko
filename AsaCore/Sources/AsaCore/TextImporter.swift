@@ -113,35 +113,60 @@ public enum FB2Importer {
             return link.map { $0.hasPrefix("#") ? String($0.dropFirst()) : $0 }.flatMap { images[$0] }
         }
 
+        func picture(_ element: XMLElement) -> String {
+            href(element).map { "<p><img src=\"\($0)\" alt=\"\"/></p>" } ?? ""
+        }
+
+        /// The text of the element in a tag, then the images that are in the text.
+        func block(_ tag: String, _ element: XMLElement) -> String {
+            let text = element.allText, pictures = element.descendants("image").map(picture).joined()
+            return (text.isEmpty && !pictures.isEmpty ? "" : "<\(tag)>\(XHTML.escape(text))</\(tag)>") + pictures
+        }
+
         func render(_ element: XMLElement) -> String {
             switch element.name {
-            case "p": return "<p>\(XHTML.escape(element.allText))</p>"
-            case "subtitle": return "<h3>\(XHTML.escape(element.allText))</h3>"
+            case "subtitle", "title": return block("h3", element)
             case "empty-line": return "<br/>"
-            case "image": return href(element).map { "<p><img src=\"\($0)\" alt=\"\"/></p>" } ?? ""
+            case "image": return picture(element)
             case "poem", "stanza", "cite", "epigraph":
                 return "<blockquote>" + element.children.map(render).joined(separator: "\n") + "</blockquote>"
-            case "v": return "<p>\(XHTML.escape(element.allText))</p>"
-            case "title", "section": return ""
-            default: return element.children.map(render).joined(separator: "\n")
+            case "table", "tr":
+                return "<\(element.name)>" + element.children.map(render).joined() + "</\(element.name)>"
+            case "td", "th":
+                return "<\(element.name)>\(XHTML.escape(element.allText))" + element.descendants("image").map(picture).joined() + "</\(element.name)>"
+            case "p", "v", "text-author": return block("p", element)
+            // An element that the importer does not know keeps its text.
+            default: return element.text.nonEmpty == nil ? element.children.map(render).joined(separator: "\n") : block("p", element)
             }
+        }
+
+        /// The parts of a section or a body that are not its title and not its sections.
+        func content(of element: XMLElement) -> String {
+            element.children.filter { $0.name != "section" && $0.name != "title" }.map(render).joined(separator: "\n")
         }
 
         // Each section with text is a chapter. A section that only holds sections gives its title to the first of them.
         var chapters: [(title: String?, body: String)] = []
+        func addChapter(_ name: String?, heading: String?, body: String) {
+            chapters.append((name, (heading.map { "<h2>\(XHTML.escape($0))</h2>\n" } ?? "") + body))
+        }
         func walk(_ section: XMLElement, inherited: String?) {
             let own = section.child("title")?.allText.nonEmpty
-            let body = section.children.filter { $0.name != "section" }.map(render).joined(separator: "\n")
+            let body = content(of: section)
             let subsections = section.children("section")
-            if !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || subsections.isEmpty {
-                let name = [inherited, own].compactMap { $0 }.joined(separator: ": ").nonEmpty
-                chapters.append((name, (own.map { "<h2>\(XHTML.escape($0))</h2>\n" } ?? "") + body))
+            if body.nonEmpty != nil || subsections.isEmpty {
+                addChapter([inherited, own].compactMap { $0 }.joined(separator: ": ").nonEmpty, heading: own, body: body)
                 for sub in subsections { walk(sub, inherited: nil) }
             } else {
                 for (index, sub) in subsections.enumerated() { walk(sub, inherited: index == 0 ? [inherited, own].compactMap { $0 }.joined(separator: ": ").nonEmpty : nil) }
             }
         }
         for body in root.children("body") where body["name"] != "notes" {
+            // The text before the first section, such as the epigraph of the book, is a chapter.
+            if let start = content(of: body).nonEmpty {
+                let title = body.child("title")?.allText.nonEmpty
+                addChapter(title, heading: title, body: start)
+            }
             for section in body.children("section") { walk(section, inherited: nil) }
         }
         guard !chapters.isEmpty else { throw EPUBImporter.Failure.noChapters }

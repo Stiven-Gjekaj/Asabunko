@@ -2,7 +2,36 @@ import Foundation
 import Testing
 @testable import AsaCore
 
+private func fb2(_ body: String, extra: String = "", encoding: String = "UTF-8") -> String {
+    """
+    <?xml version="1.0" encoding="\(encoding)"?>
+    <FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0" xmlns:l="http://www.w3.org/1999/xlink">
+    <description><title-info><book-title>Test</book-title></title-info></description>
+    <body>\(body)</body>\(extra)</FictionBook>
+    """
+}
+
 @Suite struct FB2Tests {
+    @Test func keepsTheTextAndTheImagesOfEachElement() throws {
+        let image = pngData().base64EncodedString()
+        let (_, folder) = try importFile("a.fb2", Data(fb2("""
+        <title><p>The Book</p></title><epigraph><p>First words.</p></epigraph>
+        <section><title><p>One</p></title><epigraph><p>Motto.</p><text-author>Gogol</text-author></epigraph>
+        <p>Before.</p><table><tr><th>Head</th><td>Cell text</td></tr></table><p>See <image l:href="#i"/> here.</p>
+        <poem><title><p>A Song</p></title><stanza><v>A verse.</v></stanza><date>1840</date></poem></section>
+        """, extra: "<binary id=\"i\" content-type=\"image/png\">\(image)</binary>").utf8))
+        #expect(try Novel.load(from: folder).chapters.map(\.title) == ["The Book", "One"])
+        let text = try chapterText(folder)
+        for part in ["First words.", "<p>Gogol</p>", "<tr><th>Head</th><td>Cell text</td></tr>", "<img src=\"images/0.png\"", "A Song", "1840"] {
+            #expect(text.contains(part), "\(part)")
+        }
+    }
+
+    @Test func aBodyWithOnlyATitleAndSectionsHasNoChapterOfItsOwn() throws {
+        let (_, folder) = try importFile("a.fb2", Data(fb2("<title><p>The Book</p></title><section><title><p>One</p></title><p>x</p></section>").utf8))
+        #expect(try Novel.load(from: folder).chapters.map(\.title) == ["One"])
+    }
+
     @Test func readsTheSectionsTheAuthorAndTheImages() throws {
         let work = try temporaryFolder()
         let file = work.appendingPathComponent("book.fb2")
