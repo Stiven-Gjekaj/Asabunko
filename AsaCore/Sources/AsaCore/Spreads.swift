@@ -34,4 +34,18 @@ public enum Spreads {
         if let found = spreads.firstIndex(where: { $0.contains(page) }) { return found }
         return page < 0 ? 0 : max(spreads.count - 1, 0)
     }
+
+    /// The page that stands for a spread: its first page, or its last page for the last spread, so that the book ends.
+    public static func representative(of spread: Int, in spreads: [[Int]]) -> Int {
+        guard spreads.indices.contains(spread) else { return 0 }
+        return spread == spreads.count - 1 ? (spreads[spread].last ?? 0) : (spreads[spread].first ?? 0)
+    }
+
+    /// The page after a turn. A turn past the last spread gives the last page, because the user read it:
+    /// a turn of the device can show it next to the page where the reader is.
+    public static func turn(from page: Int, by delta: Int, in spreads: [[Int]]) -> Int {
+        let target = index(of: page, in: spreads) + delta
+        guard target >= 0, !spreads.isEmpty else { return page }
+        return representative(of: min(target, spreads.count - 1), in: spreads)
+    }
 }

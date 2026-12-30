@@ -139,15 +139,9 @@ struct PagedReader: UIViewControllerRepresentable {
             previousViewControllers: [UIViewController], transitionCompleted completed: Bool
         ) {
             guard completed, let spread = (controller.viewControllers?.first as? PageController)?.spread else { return }
-            parent.page = representative(of: spread, in: parent.spreads)
+            parent.page = Spreads.representative(of: spread, in: parent.spreads)
         }
     }
-}
-
-/// The page that stands for a spread: its first page, or its last page for the last spread, so that the book ends.
-func representative(of spread: Int, in spreads: [[Int]]) -> Int {
-    guard spreads.indices.contains(spread) else { return 0 }
-    return spread == spreads.count - 1 ? (spreads[spread].last ?? 0) : (spreads[spread].first ?? 0)
 }
 
 /// One spread of one or two pages in a scroll view that zooms. The fit sets the size of the spread.

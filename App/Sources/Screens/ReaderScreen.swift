@@ -123,13 +123,9 @@ struct PageReader: View {
     /// Goes by one spread. A spread of two pages counts as one turn.
     private func turn(by delta: Int) {
         let spreads = spreads
-        let next = Spreads.index(of: page, in: spreads) + delta
-        guard spreads.indices.contains(next) else {
-            // A turn past the last page stops there, with a light tap of the device.
-            if delta > 0 { stops += 1 }
-            return
-        }
-        page = representative(of: next, in: spreads)
+        // A turn past the last page stops there, with a light tap of the device.
+        if Spreads.index(of: page, in: spreads) + delta >= spreads.count { stops += 1 }
+        page = Spreads.turn(from: page, by: delta, in: spreads)
     }
 
     private func toggleBars() {
