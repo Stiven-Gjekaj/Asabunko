@@ -466,7 +466,7 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
 
     private func plainRequest(_ url: URL) -> URLRequest {
         var request = URLRequest(url: url)
-        if let baseURL { request.setValue(baseURL.absoluteString + "/", forHTTPHeaderField: "Referer") }
+        if let address = baseURL?.absoluteString { request.setValue(address.hasSuffix("/") ? address : address + "/", forHTTPHeaderField: "Referer") }
         return request
     }
 

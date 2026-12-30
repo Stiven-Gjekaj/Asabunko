@@ -159,4 +159,10 @@ private func pages(of source: AidokuSource, chapter: OnlineChapter = chapterOne)
         #expect(request.httpBody == Data("page=1".utf8))
         #expect(request.timeoutInterval == 12)
     }
+
+    @Test(arguments: ["https://site.test", "https://site.test/"])
+    func sendsARefererWithOneSlashAtItsEnd(address: String) throws {
+        let source = try makeSource("", url: address)
+        #expect(source.imageRequest(URL(string: "https://x.test/c.jpg")!).value(forHTTPHeaderField: "Referer") == "https://site.test/")
+    }
 }
