@@ -87,4 +87,13 @@ private func load(_ code: String, body: String = "", seen: SeenRequests? = nil) 
             await #expect(throws: JSRuntimeError.self) { try await empty.content(of: chapter, in: series) }
         }
     }
+
+    @Test(arguments: [("new Date(0)", #""1970-01-01T00:00:00.000Z""#), ("NaN", "null"), ("({ a: [1, Infinity, 'x', true], b: new Date(1500) })", #"{"a":[1,null,"x",true],"b":"1970-01-01T00:00:01.500Z"}"#)])
+    func givesEachValueOfAWebViewAsJSON(script: String, json: String) async throws {
+        let input = try JSONSerialization.data(withJSONObject: ["html": "<p>x</p>", "baseUrl": "https://x.test/", "inject": "return \(script)", "cookies": [String]()] as [String: Any])
+        let answer = try await PaperbackWebView.run(String(decoding: input, as: UTF8.self))
+        let result = try #require(try JSONSerialization.jsonObject(with: Data(answer.utf8)) as? [String: Any])["result"]
+        let expected = try JSONSerialization.jsonObject(with: Data(json.utf8), options: .fragmentsAllowed)
+        #expect((result as? NSObject) == (expected as? NSObject))
+    }
 }

@@ -24,17 +24,30 @@ enum PaperbackWebView {
         return try await execute(input, base: base)
     }
 
+    /// A value of a page in a form that JSON has: a date is a text and a number such as NaN is null, as in JSON.stringify.
+    /// JSONSerialization stops the app when it gets another value.
+    private static func json(_ value: Any?) -> Any {
+        switch value {
+        case let number as NSNumber: number.doubleValue.isFinite ? number : NSNull()
+        case let text as String: text
+        case let date as Date: date.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
+        case let list as [Any]: list.map(json)
+        case let map as [String: Any]: map.mapValues(json)
+        default: NSNull()
+        }
+    }
+
     /// The answer for the script: the result and the cookies, as JSON.
     private static func answer(_ result: Any?, _ cookies: [HTTPCookie]) throws -> String {
         let answer: [String: Any] = [
-            "result": result ?? NSNull(),
+            "result": json(result),
             "cookies": cookies.map { cookie in
                 var item: [String: Any] = ["name": cookie.name, "value": cookie.value, "domain": cookie.domain, "path": cookie.path]
                 if let date = cookie.expiresDate { item["expires"] = date.timeIntervalSince1970 * 1000 }
                 return item
             },
         ]
-        let data = try JSONSerialization.data(withJSONObject: answer, options: .fragmentsAllowed)
+        let data = try JSONSerialization.data(withJSONObject: answer)
         return String(decoding: data, as: UTF8.self)
     }
 
