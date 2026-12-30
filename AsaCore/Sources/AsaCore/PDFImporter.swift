@@ -40,6 +40,8 @@ public enum PDFImporter {
     /// Draws the page on white, with the long side at most `maxPixels`.
     static func writeCover(of page: CGPDFPage, to url: URL, maxPixels: CGFloat = 600) throws {
         let box = page.getBoxRect(.cropBox)
+        // A damaged page can have no size, and a scale is not possible then.
+        guard box.width > 0, box.height > 0, box.width.isFinite, box.height.isFinite else { throw ThumbnailError.cannotWrite }
         let scale = maxPixels / max(box.width, box.height)
         let width = Int((box.width * scale).rounded()), height = Int((box.height * scale).rounded())
         guard width > 0, height > 0, let context = CGContext(

@@ -22,6 +22,19 @@ private func writePDF(to url: URL, pages: Int, title: String?, author: String?, 
 }
 
 @Suite struct PDFTests {
+    @Test func importsAPDFWithAPageOfNoSize() throws {
+        let pdf = """
+        %PDF-1.4
+        1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
+        2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
+        3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 0 0]>>endobj
+        trailer<</Root 1 0 R>>
+        """
+        let (book, folder) = try importFile("z.pdf", Data(pdf.utf8))
+        #expect(book.pageCount == 1)
+        #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent("cover.jpg").path))
+    }
+
     @Test func copiesThePDFWithItsTitleItsAuthorAndACover() throws {
         let work = try temporaryFolder()
         let file = work.appendingPathComponent("scan.pdf")
