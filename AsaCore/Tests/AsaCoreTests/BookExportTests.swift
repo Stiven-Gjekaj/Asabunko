@@ -3,6 +3,30 @@ import Testing
 @testable import AsaCore
 
 @Suite struct BookExportTests {
+    @Test func theArchiveHoldsOneFileInMemoryAtATime() throws {
+        final class Count: @unchecked Sendable { var live = 0, most = 0 }
+        let count = Count()
+        let files = (0..<5).map { index in
+            (name: "\(index)", read: { () -> Data in
+                count.live += 1
+                count.most = max(count.most, count.live)
+                let bytes = UnsafeMutableRawPointer.allocate(byteCount: 100_000, alignment: 1)
+                bytes.initializeMemory(as: UInt8.self, repeating: UInt8(index), count: 100_000)
+                return Data(bytesNoCopy: bytes, count: 100_000, deallocator: .custom { pointer, _ in
+                    pointer.deallocate()
+                    count.live -= 1
+                })
+            })
+        }
+        let target = try temporaryFolder().appendingPathComponent("a.zip")
+        try ZipWriter.write(files, to: target)
+        #expect(count.most == 1)
+        #expect(count.live == 0)
+        var sizes: [Int64] = []
+        try ArchiveReader.forEachFile(in: target) { entry, _ in sizes.append(entry.size) }
+        #expect(sizes == Array(repeating: 100_000, count: 5))
+    }
+
     @Test func sharesAComicAsACBZThatImportsAgain() throws {
         let work = try temporaryFolder()
         let source = work.appendingPathComponent("in.cbz")

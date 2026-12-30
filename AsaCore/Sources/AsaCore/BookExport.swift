@@ -24,7 +24,7 @@ public enum BookExport {
         switch format {
         case .comic:
             let target = directory.appendingPathComponent(base + ".cbz")
-            try ZipWriter.write(try ComicImporter.pages(in: folder).map { ($0.lastPathComponent, try Data(contentsOf: $0)) }, to: target)
+            try ZipWriter.write(try ComicImporter.pages(in: folder).map { page in (page.lastPathComponent, { try Data(contentsOf: page) }) }, to: target)
             return target
         case .pdf:
             let target = directory.appendingPathComponent(base + ".pdf")
@@ -34,12 +34,12 @@ public enum BookExport {
         case .novel:
             // An EPUB starts with its mimetype file.
             let content = folder.appendingPathComponent("content", isDirectory: true)
-            var files: [(String, Data)] = [("mimetype", Data("application/epub+zip".utf8))]
+            var files: [ZipWriter.File] = [("mimetype", { Data("application/epub+zip".utf8) })]
             let prefix = content.standardizedFileURL.path + "/"
             for case let url as URL in manager.enumerator(at: content, includingPropertiesForKeys: [.isRegularFileKey]) ?? FileManager.DirectoryEnumerator() {
                 guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { continue }
                 let path = String(url.standardizedFileURL.path.dropFirst(prefix.count))
-                if path != "mimetype" { files.append((path, try Data(contentsOf: url))) }
+                if path != "mimetype" { files.append((path, { try Data(contentsOf: url) })) }
             }
             let target = directory.appendingPathComponent(base + ".epub")
             try ZipWriter.write(files, to: target)
@@ -56,24 +56,32 @@ public enum BookExport {
 public enum ZipWriter {
     public enum Failure: Error { case cannotWrite }
 
-    public static func write(_ files: [(name: String, data: Data)], to url: URL) throws {
+    /// A file of the archive. The writer calls `read` when it writes that file, so that a comic with many
+    /// large pages needs the memory of one page.
+    public typealias File = (name: String, read: () throws -> Data)
+
+    public static func write(_ files: [File], to url: URL) throws {
         try? FileManager.default.removeItem(at: url)
         guard let archive = archive_write_new() else { throw Failure.cannotWrite }
         defer { archive_write_free(archive) }
         archive_write_set_format_zip(archive)
         archive_write_set_options(archive, "zip:compression=store")
         guard archive_write_open_filename(archive, url.path) == ARCHIVE_OK else { throw Failure.cannotWrite }
-        for (name, data) in files {
-            guard let entry = archive_entry_new() else { throw Failure.cannotWrite }
-            defer { archive_entry_free(entry) }
-            archive_entry_set_pathname_utf8(entry, name)
-            archive_entry_set_filetype(entry, UInt32(AE_IFREG))
-            archive_entry_set_perm(entry, 0o644)
-            archive_entry_set_size(entry, Int64(data.count))
-            guard archive_write_header(archive, entry) == ARCHIVE_OK else { throw Failure.cannotWrite }
-            let written = data.withUnsafeBytes { archive_write_data(archive, $0.baseAddress, data.count) }
-            guard written == data.count else { throw Failure.cannotWrite }
+        for file in files {
+            try autoreleasepool { try add(file.name, try file.read(), to: archive) }
         }
         guard archive_write_close(archive) == ARCHIVE_OK else { throw Failure.cannotWrite }
+    }
+
+    private static func add(_ name: String, _ data: Data, to archive: OpaquePointer) throws {
+        guard let entry = archive_entry_new() else { throw Failure.cannotWrite }
+        defer { archive_entry_free(entry) }
+        archive_entry_set_pathname_utf8(entry, name)
+        archive_entry_set_filetype(entry, UInt32(AE_IFREG))
+        archive_entry_set_perm(entry, 0o644)
+        archive_entry_set_size(entry, Int64(data.count))
+        guard archive_write_header(archive, entry) == ARCHIVE_OK else { throw Failure.cannotWrite }
+        let written = data.withUnsafeBytes { archive_write_data(archive, $0.baseAddress, data.count) }
+        guard written == data.count else { throw Failure.cannotWrite }
     }
 }
