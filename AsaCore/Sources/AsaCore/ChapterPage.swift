@@ -1,11 +1,14 @@
-/// A place in a chapter. The page goes to the words when the chapter has them, and else to the part.
+/// A place in a chapter. The page goes to the words, else to the element, and else to the part.
 /// With no part, the page then stays where it is.
 public struct ChapterPlace: Encodable, Equatable, Sendable {
     /// The part of the chapter before the screen, from 0 to 1.
     public var part: Double?
+    /// The ID or the name of an element, such as a note.
+    public var element: String?
     public var words: String?
 
     public static func part(_ part: Double) -> Self { Self(part: part) }
+    public static func element(_ element: String) -> Self { Self(element: element) }
     public static func words(_ words: String, part: Double? = nil) -> Self { Self(part: part, words: words) }
 }
 
@@ -81,6 +84,8 @@ public enum ChapterPage {
         // Goes to a ChapterPlace.
         go(place) {
           if (place.words && this.find(place.words)) return;
+          const element = place.element && (document.getElementById(place.element) || document.getElementsByName(place.element)[0]);
+          if (element && element.getClientRects().length) { show(element); return; }
           if (place.part != null) goToPart(place.part);
         },
         // Puts the style of the reader into the page. The text keeps its place.

@@ -180,9 +180,10 @@ struct NovelReaderScreen: View {
 
     private func open(_ url: URL, in novel: Novel, folder: URL) {
         let path = url.standardizedFileURL.path
-        if let index = novel.chapters.firstIndex(where: { folder.appendingPathComponent($0.path).standardizedFileURL.path == path }) {
-            go(to: index)
-        }
+        // Two chapters can have the same file. Then a link stays in the open one.
+        let places = novel.chapters.indices.filter { folder.appendingPathComponent(novel.chapters[$0].path).standardizedFileURL.path == path }
+        guard let index = places.contains(chapter) ? chapter : places.first else { return }
+        go(to: index, at: url.fragment(percentEncoded: false).map { .element($0) } ?? .part(0))
     }
 
     private func title(of index: Int) -> String {

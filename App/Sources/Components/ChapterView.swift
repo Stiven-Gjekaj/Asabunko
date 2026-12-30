@@ -12,7 +12,7 @@ struct ChapterView: UIViewRepresentable {
     let place: ChapterPlace
     let onPosition: (Double) -> Void
     let onTap: () -> Void
-    /// A link to another file of the book.
+    /// A link to a file of the book, which can be the open chapter.
     let onLink: (URL) -> Void
     /// The calls of the reader to the page, for the speech, the search, and the marks.
     var control: ChapterControl?
@@ -93,13 +93,7 @@ struct ChapterView: UIViewRepresentable {
             }
             decisionHandler(.cancel)
             if url.isFileURL {
-                // A link in the same chapter only moves the page.
-                if url.path == parent.file.path, let fragment = url.fragment {
-                    let id = fragment.replacingOccurrences(of: "'", with: "\\'")
-                    view.evaluateJavaScript("document.getElementById('\(id)')?.scrollIntoView()", in: nil, in: .defaultClient)
-                } else {
-                    parent.onLink(url)
-                }
+                parent.onLink(url)
             } else if url.scheme == "http" || url.scheme == "https" {
                 UIApplication.shared.open(url)
             }

@@ -83,4 +83,16 @@ import WebKit
         try await go(.words("Line 5.", part: 0.9), in: page)
         #expect(try await place(page) < 0.2, "The words win over the part.")
     }
+
+    @Test func goesToAnElement() async throws {
+        let text = Self.paragraphs(60).replacingOccurrences(of: "<p id=\"p40\">", with: "<a name=\"it's 40\"></a><p id=\"p40\">")
+        let page = await Page(text)
+        try await go(.element("p50"), in: page)
+        #expect(try await page.run("const r = document.getElementById('p50').getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight") as? Bool == true)
+        try await go(.element("it's 40"), in: page)
+        #expect(try await page.run("const r = document.getElementById('p40').getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight") as? Bool == true)
+        let before = try await place(page)
+        try await go(.element("not in the chapter"), in: page)
+        #expect(try await place(page) == before)
+    }
 }
