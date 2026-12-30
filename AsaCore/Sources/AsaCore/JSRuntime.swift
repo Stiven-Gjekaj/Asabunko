@@ -28,7 +28,8 @@ public final class JSRuntime: @unchecked Sendable {
     private let context: JSContext
     private let fetcher: Fetcher
     private var lastError: String?
-    public var timeout: TimeInterval = 60
+    /// The time for the answer of a call. A script that runs longer than this time stops.
+    public var timeout: TimeInterval = 60 { didSet { queue.async { [self] in limitScripts() } } }
 
     public init(name: String, fetcher: @escaping Fetcher) throws {
         self.queue = DispatchQueue(label: "io.github.stivengjekaj.asabunko.js.\(name)")
@@ -37,6 +38,7 @@ public final class JSRuntime: @unchecked Sendable {
         self.context = context
         context.name = name
         try queue.sync {
+            limitScripts()
             context.exceptionHandler = { [weak self] _, exception in
                 self?.lastError = exception?.toString() ?? "unknown error"
             }
@@ -61,6 +63,10 @@ public final class JSRuntime: @unchecked Sendable {
         let once = Once()
         return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Data, Error>) in
             queue.async { [self] in
+                // The script can hold this queue, so the time ends on another queue.
+                DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
+                    once.run { continuation.resume(throwing: JSRuntimeError.timeout) }
+                }
                 let resolve: @convention(block) (JSValue) -> Void = { value in
                     once.run { continuation.resume(returning: Data((value.toString() ?? "null").utf8)) }
                 }
@@ -80,9 +86,6 @@ public final class JSRuntime: @unchecked Sendable {
                     return
                 }
                 promise?.invokeMethod("then", withArguments: [JSValue(object: resolve, in: context) as Any, JSValue(object: reject, in: context) as Any])
-                queue.asyncAfter(deadline: .now() + timeout) {
-                    once.run { continuation.resume(throwing: JSRuntimeError.timeout) }
-                }
             }
         }
     }
@@ -156,6 +159,15 @@ public final class JSRuntime: @unchecked Sendable {
 
     /// A new ArrayBuffer, for the answer of a native function. The caller is on the queue of the context.
     public func makeArrayBuffer(_ data: Data) -> JSValue? { arrayBuffer(data) }
+
+    /// Stops a script that keeps the queue longer than the time of a call, so that the next call can run.
+    /// JavaScriptCore exports this function, but its public headers do not have it. Without it, only the caller gets its fault.
+    private func limitScripts() {
+        typealias SetLimit = @convention(c) (JSContextGroupRef?, Double, UnsafeRawPointer?, UnsafeMutableRawPointer?) -> Void
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "JSContextGroupSetExecutionTimeLimit") else { return }
+        // One second more, so that the caller gets the fault of the time and not the fault of the script.
+        unsafeBitCast(symbol, to: SetLimit.self)(JSContextGetGroup(context.jsGlobalContextRef), timeout + 1, nil, nil)
+    }
 
     private func evaluateOnQueue(_ script: String, url: String) throws {
         lastError = nil
