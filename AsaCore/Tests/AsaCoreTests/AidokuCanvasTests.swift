@@ -140,4 +140,14 @@ private func redBlue() -> CGImage {
         }
         #expect(text == "two")
     }
+
+    @Test func drawsATextOnAPageThatIsAsLongAsTheText() throws {
+        let short = try #require(AidokuImages.page(of: "A note"))
+        #expect(CGSize(width: short.width, height: short.height) == CGSize(width: 1080, height: 1620))
+        let rows = pixels(short).map { $0[0] < 128 }
+        #expect(rows.prefix(1080 * 200).contains(true), "The text is at the top.")
+        #expect(!rows.suffix(1080 * 1200).contains(true))
+        #expect(try #require(AidokuImages.page(of: String(repeating: "A long note.\n", count: 100))).height > 3000)
+        #expect(try #require(AidokuImages.page(of: String(repeating: "A long note.\n", count: 5000))).height == 16_384)
+    }
 }

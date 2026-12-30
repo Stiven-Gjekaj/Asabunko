@@ -195,4 +195,15 @@ private func pages(of source: AidokuSource, chapter: OnlineChapter = chapterOne)
         #expect(files.map { try? Data(contentsOf: $0) } == [two, nil, one])
         #expect(asked.values.count == 1, "The pages of one ZIP need one download.")
     }
+
+    @Test func showsATextPageBetweenImages() async throws {
+        let source = try makeSource(fixedPages(pageList([urlPage("https://x.test/1"), textPage("A note"), urlPage("https://x.test/3")])))
+        let requests = try await pages(of: source)
+        #expect(requests.count == 3)
+        #expect(requests.first?.url?.absoluteString == "https://x.test/1")
+        let note = try #require(requests[safe: 1]?.url)
+        try #require(note.isFileURL)
+        let image = try #require(AidokuImages.decode(try Data(contentsOf: note)))
+        #expect(image.width > 0 && image.height >= image.width)
+    }
 }

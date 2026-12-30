@@ -351,8 +351,9 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
                     return .file(data)
                 case let .zip(url, path):
                     return URL(lenient: url).map { .zip(plainRequest($0), path) } ?? .missing
-                default:
-                    return .missing
+                case let .text(text):
+                    // The reader of a comic shows images only.
+                    return AidokuImages.page(of: text).flatMap(AidokuImages.png).map { .file($0) } ?? .missing
                 }
             }
         }

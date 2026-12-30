@@ -79,6 +79,27 @@ enum AidokuImages {
         return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
 
+    /// A white page with black text, for a text between the images of a chapter.
+    static func page(of text: String) -> CGImage? {
+        let width: CGFloat = 1080, margin: CGFloat = 90
+        let font = CTFontCreateUIFontForLanguage(.system, 44, nil) ?? CTFontCreateWithName("Helvetica" as CFString, 44, nil)
+        let attributed = NSAttributedString(string: text, attributes: [
+            kCTFontAttributeName as NSAttributedString.Key: font,
+            kCTForegroundColorAttributeName as NSAttributedString.Key: CGColor(gray: 0, alpha: 1),
+        ])
+        let setter = CTFramesetterCreateWithAttributedString(attributed)
+        let limit = CGSize(width: width - 2 * margin, height: .greatestFiniteMagnitude)
+        let needed = CTFramesetterSuggestFrameSizeWithConstraints(setter, CFRange(), nil, limit, nil).height + 2 * margin
+        // The shape of a page of a comic, or a longer page for a long text.
+        let page = CGRect(x: 0, y: 0, width: width, height: min(max(needed.rounded(.up), 1.5 * width), 16_384))
+        guard let context = CGContext(data: nil, width: Int(page.width), height: Int(page.height), bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(page)
+        CTFrameDraw(CTFramesetterCreateFrame(setter, CFRange(), CGPath(rect: page.insetBy(dx: margin, dy: margin), transform: nil), nil), context)
+        return context.makeImage()
+    }
+
     static func png(_ image: CGImage) -> Data? {
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }
