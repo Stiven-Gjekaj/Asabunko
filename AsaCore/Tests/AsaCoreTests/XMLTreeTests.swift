@@ -3,6 +3,17 @@ import Testing
 @testable import AsaCore
 
 @Suite struct XMLTreeTests {
+    /// The app imports in a detached task, which has a small stack.
+    @Test func refusesADocumentThatIsTooDeep() async {
+        let texts = await Task.detached {
+            [100, 5_000].map { depth in
+                let source = String(repeating: "<section>", count: depth) + "x" + String(repeating: "</section>", count: depth)
+                return XMLElement.parse(Data(source.utf8))?.allText
+            }
+        }.value
+        #expect(texts == ["x", nil])
+    }
+
     @Test func readsTheEncodingThatTheDocumentNames() throws {
         let source = "<?xml version=\"1.0\" encoding=\"windows-1251\"?><p>Глава&nbsp;первая</p>"
         let data = try #require(source.data(using: .windowsCP1251))

@@ -55,8 +55,11 @@ public final class XMLElement: @unchecked Sendable {
     }
 
     private final class Builder: NSObject, XMLParserDelegate {
+        /// The code that reads a tree calls itself for each level, so a very deep document can fill the stack.
+        static let maximumDepth = 200
         var root: XMLElement?
         var current: XMLElement?
+        var depth = 0
 
         static func parse(_ data: Data) -> XMLElement? {
             let builder = Builder()
@@ -69,6 +72,8 @@ public final class XMLElement: @unchecked Sendable {
         }
 
         func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?, attributes: [String: String] = [:]) {
+            depth += 1
+            guard depth <= Self.maximumDepth else { return parser.abortParsing() }
             var all = attributes
             for (key, value) in attributes {
                 if let colon = key.firstIndex(of: ":") { all[String(key[key.index(after: colon)...])] = all[String(key[key.index(after: colon)...])] ?? value }
@@ -89,6 +94,7 @@ public final class XMLElement: @unchecked Sendable {
         }
 
         func parser(_ parser: XMLParser, didEndElement name: String, namespaceURI: String?, qualifiedName: String?) {
+            depth -= 1
             current = current?.parent
         }
     }
