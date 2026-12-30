@@ -87,6 +87,9 @@ public enum MOBIImporter {
 
     private static func mobi6(_ db: PalmDB, header: Header, fallbackTitle: String) throws -> Book {
         let raw = try text(db, header: header, start: 0)
+        if db.type == "TEXtREAd", let parts = plainParts(raw) {
+            return Book(title: fallbackTitle, parts: parts, images: [], styles: [])
+        }
         var html = decodeText(raw, encoding: header.encoding)
         let images = resources(db, header: header, start: 0)
         // <img recindex="00003"> points to the third image record.
@@ -105,6 +108,13 @@ public enum MOBIImporter {
             title: header.exth.title ?? header.fullName ?? fallbackTitle, author: header.exth.author, summary: header.exth.summary,
             language: header.exth.language, parts: parts, images: images.files, styles: [], cover: images.cover
         )
+    }
+
+    /// The parts of a PalmDOC book of plain text, or nil when the text is HTML.
+    private static func plainParts(_ raw: Data) -> [String]? {
+        let text = TextDecoding.decode(raw)
+        guard text.nonEmpty != nil, text.range(of: "</?[a-z][^<>]*>", options: [.regularExpression, .caseInsensitive]) == nil else { return nil }
+        return TextImporter.split(text).map { document(title: $0.title, body: TextImporter.body(title: $0.title, text: $0.text), styles: []) }
     }
 
     // MARK: KF8
@@ -386,6 +396,8 @@ public enum MOBIImporter {
 
 /// The records of a Palm database, the container of a MOBI file.
 struct PalmDB {
+    /// "BOOKMOBI", or "TEXtREAd" for a PalmDOC book.
+    let type: String
     let data: Data
     let records: [Range<Int>]
 
@@ -402,6 +414,7 @@ struct PalmDB {
             guard offset <= end, end <= data.count else { throw MOBIImporter.Failure.notMOBI }
             records.append(offset..<end)
         }
+        self.type = type
         self.data = data
         self.records = records
     }

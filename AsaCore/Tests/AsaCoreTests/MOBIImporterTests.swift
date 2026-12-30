@@ -90,6 +90,19 @@ import Testing
         #expect(read == 13)
     }
 
+    @Test func makesChaptersAndParagraphsOfAPlainPalmDOCText() throws {
+        func book(_ words: String) -> Data {
+            let text = Data(words.utf8)
+            return palmFile(type: "TEXtREAd", records: [be16(1) + be16(0) + be32(UInt32(text.count)) + be16(1) + be16(4096) + be32(0), text])
+        }
+        let (_, plain) = try importFile("a.prc", book("Café one, 1 < 2.\n\nLine two.\n"))
+        #expect(try chapterText(plain).contains("<p>Café one, 1 &lt; 2.</p>\n<p>Line two.</p>"))
+        let (_, chapters) = try importFile("a.prc", book("Chapter 1\nOne.\nChapter 2\nTwo.\n"))
+        #expect(try Novel.load(from: chapters).chapters.map(\.title) == ["Chapter 1", "Chapter 2"])
+        let (_, html) = try importFile("a.prc", book("<h1>Title</h1><p>x</p>"))
+        #expect(try chapterText(html).contains("<h1>Title</h1>"))
+    }
+
     @Test func refusesATableOfFlowsThatIsTooShort() throws {
         // The record says 50 flows and has none of them.
         let file = kf8File(record: Data("FDST".utf8) + be32(12) + be32(50), fields: [0xC0])

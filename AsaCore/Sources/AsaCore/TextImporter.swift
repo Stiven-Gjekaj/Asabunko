@@ -65,6 +65,11 @@ public enum TextImporter {
         return parts
     }
 
+    /// The heading and the paragraphs of a chapter of plain text.
+    static func body(title: String?, text: String) -> String {
+        (title.map { "<h2>\(XHTML.escape($0))</h2>\n" } ?? "") + XHTML.paragraphs(text)
+    }
+
     static func write(chapters: [(title: String?, text: String)], title: String, author: String? = nil, summary: String? = nil, language: String? = nil, into folder: URL) throws -> Novel {
         let manager = FileManager.default
         let dir = folder.appendingPathComponent("chapters", isDirectory: true)
@@ -72,8 +77,7 @@ public enum TextImporter {
         var list: [Novel.Chapter] = []
         for (index, chapter) in chapters.enumerated() {
             let name = String(format: "%04d.xhtml", index + 1)
-            let heading = chapter.title.map { "<h2>\(XHTML.escape($0))</h2>\n" } ?? ""
-            let page = XHTML.document(title: chapter.title, body: heading + XHTML.paragraphs(chapter.text), language: language)
+            let page = XHTML.document(title: chapter.title, body: body(title: chapter.title, text: chapter.text), language: language)
             try Data(page.utf8).write(to: dir.appendingPathComponent(name))
             list.append(.init(title: chapter.title, path: "chapters/" + name))
         }
