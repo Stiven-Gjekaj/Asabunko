@@ -39,21 +39,20 @@ public final class XMLElement: @unchecked Sendable {
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
-    /// Parses a document. A document of XHTML can use the entities of HTML, such as &nbsp;,
-    /// which XML does not know. The parser tries again with them changed into characters.
+    /// Parses a document. A document of XHTML can use the entities of HTML, such as &nbsp;, which XML does not know.
+    /// The parser stops at them, or leaves them out when the document has a DOCTYPE. So they become characters first.
     public static func parse(_ data: Data) -> XMLElement? {
-        if let root = Builder.parse(data) { return root }
-        var text = TextDecoding.decode(data)
-        for (entity, value) in htmlEntities { text = text.replacingOccurrences(of: entity, with: value) }
-        return Builder.parse(Data(text.utf8))
+        // The parser gets UTF-8, so the declaration with the encoding of the file goes.
+        let text = TextDecoding.decodeMarkup(data)
+            .replacingOccurrences(of: #"^\s*<\?xml[^>]*\?>"#, with: "", options: .regularExpression)
+        let known = MOBIImporter.replace("&([a-z][a-z0-9]*);", in: text) { match in
+            // These are the entities of XML.
+            if ["amp", "lt", "gt", "quot", "apos"].contains(match[1]) { return match[0] }
+            let value = XHTML.unescape(match[0])
+            return value == match[0] ? value : XHTML.escape(value)
+        }
+        return Builder.parse(Data(known.utf8))
     }
-
-    static let htmlEntities = [
-        "&nbsp;": "\u{00A0}", "&mdash;": "\u{2014}", "&ndash;": "\u{2013}", "&hellip;": "\u{2026}",
-        "&lsquo;": "\u{2018}", "&rsquo;": "\u{2019}", "&ldquo;": "\u{201C}", "&rdquo;": "\u{201D}",
-        "&copy;": "\u{00A9}", "&reg;": "\u{00AE}", "&trade;": "\u{2122}", "&middot;": "\u{00B7}",
-        "&bull;": "\u{2022}", "&laquo;": "\u{00AB}", "&raquo;": "\u{00BB}", "&times;": "\u{00D7}",
-    ]
 
     private final class Builder: NSObject, XMLParserDelegate {
         var root: XMLElement?

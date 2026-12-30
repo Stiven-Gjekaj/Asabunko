@@ -130,3 +130,11 @@ import Testing
         #expect(throws: OPDSError.notAFeed) { try OPDS.parse(Data("<html><body>Login</body></html>".utf8), base: base) }
     }
 }
+
+@Suite struct OPDSEntityTests {
+    @Test func readsAFeedWithAnEntityOfHTML() throws {
+        let feed = Data("<feed xmlns=\"http://www.w3.org/2005/Atom\"><title>Caf&eacute;</title></feed>".utf8)
+        let base = try #require(URL(string: "http://localhost/opds"))
+        #expect(try OPDS.parseAtom(feed, base: base).title == "Café")
+    }
+}

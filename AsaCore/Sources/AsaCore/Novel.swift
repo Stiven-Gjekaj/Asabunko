@@ -1,4 +1,5 @@
 import Foundation
+import class SwiftSoup.Entities
 
 /// The chapters of a novel or of an online series in the folder of its book. Each importer of text writes it.
 public struct Novel: Codable, Sendable, Equatable {
@@ -65,6 +66,11 @@ public enum XHTML {
             }
         }
         return String(out)
+    }
+
+    /// Changes the entities of HTML into their characters. An entity that HTML does not know stays.
+    static func unescape(_ text: String) -> String {
+        (try? Entities.unescape(string: text, strict: true)) ?? text
     }
 
     public static func document(title: String?, body: String, language: String? = nil) -> String {
