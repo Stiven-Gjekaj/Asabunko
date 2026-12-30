@@ -40,6 +40,19 @@ private func chapter(_ text: String) -> Data {
         #expect(try importZip("a.epub", files).book.pageCount == 1)
     }
 
+    @Test func findsAFileWithAnotherCaseAndLeavesOutAMissingChapter() throws {
+        let package = opf(
+            items: "<item id=\"b\" href=\"Text/Two.xhtml\" media-type=\"application/xhtml+xml\"/><item id=\"c\" href=\"gone.xhtml\" media-type=\"application/xhtml+xml\"/><item id=\"n\" href=\"Nav.xhtml\" properties=\"nav\" media-type=\"application/xhtml+xml\"/>",
+            spine: "<itemref idref=\"b\"/><itemref idref=\"c\"/>"
+        )
+        let nav = Data("<html><body><nav type=\"toc\"><a href=\"a.xhtml\">One</a><a href=\"TEXT/two.xhtml#x\">Two</a></nav></body></html>".utf8)
+        let (_, folder) = try importZip("a.epub", epub(opf: package, extra: [("a.xhtml", chapter("a")), ("text/two.xhtml", chapter("b")), ("nav.xhtml", nav)], opfPath: "content.opf"))
+        // The names are the names of the archive, because the files of an iPhone have a case.
+        #expect(try Novel.load(from: folder).chapters == [
+            .init(title: "One", path: "content/a.xhtml"), .init(title: "Two", path: "content/text/two.xhtml"),
+        ])
+    }
+
     @Test func readsTheSpineTheTitlesOfTheNavAndTheCover() throws {
         let work = try temporaryFolder()
         let file = work.appendingPathComponent("book.epub")

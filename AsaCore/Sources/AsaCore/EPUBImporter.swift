@@ -16,13 +16,15 @@ public enum EPUBImporter {
         let content = folder.appendingPathComponent("content", isDirectory: true)
         try manager.createDirectory(at: content, withIntermediateDirectories: true)
         do {
+            var files: [String] = []
             try ArchiveReader.forEachFile(in: url) { entry, read in
                 guard let path = safePath(entry.path) else { return }
                 let file = content.appendingPathComponent(path)
                 try manager.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try read().write(to: file)
+                files.append(normalize(path))
             }
-            let (novel, cover) = try readPackage(in: content, fallbackTitle: ComicImporter.title(fromFileName: url.lastPathComponent))
+            let (novel, cover) = try readPackage(in: content, files: files, fallbackTitle: ComicImporter.title(fromFileName: url.lastPathComponent))
             if let cover {
                 try? Thumbnail.make(from: content.appendingPathComponent(cover), to: folder.appendingPathComponent("cover.jpg"))
             }
@@ -42,7 +44,18 @@ public enum EPUBImporter {
     }
 
     /// The novel, and the path of its cover image from content/.
-    static func readPackage(in content: URL, fallbackTitle: String) throws -> (Novel, String?) {
+    /// `files` has the path of each file of the archive.
+    static func readPackage(in content: URL, files: [String], fallbackTitle: String) throws -> (Novel, String?) {
+        let known = Set(files)
+        let anyCase = Dictionary(files.map { ($0.lowercased(), $0) }, uniquingKeysWith: { first, _ in first })
+        /// The path of the file that a link in `folder` points to. A book made on a computer can have a link with
+        /// another case than its file, and an iPhone finds only the exact name.
+        func resolve(_ href: String, in folder: String) -> String {
+            let link = href.components(separatedBy: "#")[0]
+            let path = normalize(folder + "/" + (link.removingPercentEncoding ?? link))
+            return known.contains(path) ? path : anyCase[path.lowercased()] ?? path
+        }
+
         if FileManager.default.fileExists(atPath: content.appendingPathComponent("META-INF/encryption.xml").path),
            let encryption = try? Data(contentsOf: content.appendingPathComponent("META-INF/encryption.xml")),
            let root = XMLElement.parse(encryption),
@@ -52,16 +65,13 @@ public enum EPUBImporter {
         }
         guard let containerData = try? Data(contentsOf: content.appendingPathComponent("META-INF/container.xml")),
               let container = XMLElement.parse(containerData),
-              let opfPath = container.descendants("rootfile").first?["full-path"],
+              let opfPath = container.descendants("rootfile").first?["full-path"].map({ resolve($0, in: "") }),
               let opfData = try? Data(contentsOf: content.appendingPathComponent(opfPath)),
               let opf = XMLElement.parse(opfData)
         else { throw Failure.noPackage }
 
         let base = (opfPath as NSString).deletingLastPathComponent
-        func resolve(_ href: String) -> String {
-            let clean = (href.components(separatedBy: "#").first ?? href).removingPercentEncoding ?? href
-            return normalize(base.isEmpty ? clean : base + "/" + clean)
-        }
+        func resolve(_ href: String) -> String { resolve(href, in: base) }
 
         var manifest: [String: (href: String, type: String, properties: String)] = [:]
         for item in opf.descendants("item") {
@@ -84,8 +94,8 @@ public enum EPUBImporter {
             let tocs = root.descendants("nav").filter { ($0["epub:type"] ?? $0["type"] ?? "").contains("toc") }
             for link in (tocs.first ?? root).descendants("a") {
                 guard let href = link["href"], let text = link.allText.nonEmpty else { continue }
-                let path = normalize(navBase.isEmpty ? href.components(separatedBy: "#")[0] : navBase + "/" + href.components(separatedBy: "#")[0])
-                if titles[path.removingPercentEncoding ?? path] == nil { titles[path.removingPercentEncoding ?? path] = text }
+                let path = resolve(href, in: navBase)
+                if titles[path] == nil { titles[path] = text }
             }
         }
         let spine = opf.child("spine")
@@ -96,8 +106,7 @@ public enum EPUBImporter {
             let ncxBase = (resolve(ncx.href) as NSString).deletingLastPathComponent
             for point in root.descendants("navPoint") {
                 guard let src = point.child("content")?["src"], let text = point.child("navLabel")?.allText.nonEmpty else { continue }
-                let clean = (src.components(separatedBy: "#")[0]).removingPercentEncoding ?? src
-                let path = normalize(ncxBase.isEmpty ? clean : ncxBase + "/" + clean)
+                let path = resolve(src, in: ncxBase)
                 if titles[path] == nil { titles[path] = text }
             }
         }
@@ -106,6 +115,8 @@ public enum EPUBImporter {
         for itemref in spine?.children("itemref") ?? [] {
             guard let id = itemref["idref"], let item = manifest[id], isChapter(item.type) else { continue }
             let path = resolve(item.href)
+            // A chapter with no file in the archive cannot open.
+            guard known.contains(path) else { continue }
             chapters.append(Novel.Chapter(title: titles[path], path: "content/" + path))
         }
         guard !chapters.isEmpty else { throw Failure.noChapters }
