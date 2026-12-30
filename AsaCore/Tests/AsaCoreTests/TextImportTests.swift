@@ -67,6 +67,56 @@ import Testing
     }
 }
 
+@Suite struct TextEncodingTests {
+    private func data(_ words: String, _ name: String) throws -> Data {
+        let encoding = try #require(TextDecoding.encoding(named: name))
+        return try #require(words.data(using: encoding))
+    }
+
+    @Test(arguments: [
+        ("windows-1251", "Глава первая. Мой дядя самых честных правил, когда не в шутку занемог."),
+        ("koi8-r", "Глава первая. Мой дядя самых честных правил."),
+        ("windows-1250", "Zażółć gęślą jaźń, źdźbło."),
+        ("windows-1250", "Kapitola první. Byl jednou jeden král, který měl tři dcery."),
+        ("euc-kr", "제일장 안녕하세요 세계 여러분, 오늘은 날씨가 좋습니다."),
+        ("big5", "第一章 少女在早晨讀書，天氣很好。"),
+        ("euc-jp", "第一章 こんにちは、世界。今日はとても良い天気です。"),
+        ("shift_jis", "第一章 彼は学校へ行った。今日はとても良い天気です。"),
+        ("gb18030", "第一章 出发。他走了很久，终于看到了一座城市。"),
+        ("utf-16le", "Hello there"),
+        ("utf-16be", "Белые ночи и тихое утро"),
+        ("windows-1252", "El niño comió una manzana y la señora habló con él."),
+        ("windows-1252", "Þetta er íslenskur texti með ð og þ."),
+        ("windows-1252", "It\u{2019}s a \u{201C}quiet\u{201D} morning."),
+        ("windows-1252", "The café was closed."),
+    ])
+    func findsTheEncodingOfAText(name: String, words: String) throws {
+        #expect(TextDecoding.decode(try data(words, name)) == words)
+        guard !name.hasPrefix("utf-16") else { return }
+        // A long text in English comes first.
+        let long = String(repeating: "The plain words go on and on.\n", count: 5_000) + String(repeating: words + "\n", count: 20)
+        #expect(TextDecoding.decode(try data(long, name)) == long)
+    }
+
+    @Test(arguments: ["shift_jis", "gb18030", "euc-kr"])
+    func oneWrongByteKeepsAnAsianText(name: String) throws {
+        let words = String(repeating: name == "euc-kr" ? "안녕하세요 세계 여러분.\n" : "第一章 日本の本です。\n", count: 20)
+        #expect(TextDecoding.decode(try data(words, name) + Data([0xFF])).hasPrefix(words))
+    }
+
+    @Test(arguments: ["<meta charset=\"windows-1251\">", "<meta http-equiv='Content-Type' content='text/html; charset=windows-1251'>"])
+    func readsTheEncodingThatAnHTMLFileNames(meta: String) throws {
+        // Two Russian words in an English text are too few to find the encoding with no help.
+        let html = "<html><head>\(meta)<title>Белые ночи</title></head><body>A long text in English comes here.</body></html>"
+        #expect(try importFile("p.html", data(html, "windows-1251")).book.title == "Белые ночи")
+    }
+
+    @Test func aWrongNameOfTheEncodingDoesNotChangeUTF16() throws {
+        let html = Data([0xFF, 0xFE]) + (try data("<meta charset=\"windows-1251\"><title>Белые ночи</title>", "utf-16le"))
+        #expect(TextDecoding.decodeMarkup(html).contains("Белые ночи"))
+    }
+}
+
 @Suite struct DamagedTextTests {
     @Test func oneWrongByteChangesOnlyOneCharacter() throws {
         // The end of a file that did not copy fully: the last character has two of its three bytes.

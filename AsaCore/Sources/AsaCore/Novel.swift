@@ -105,21 +105,57 @@ public enum TextDecoding {
         if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) {
             return utf16(data.dropFirst(2), bigEndian: data.first == 0xFE)
         }
+        if let bigEndian = utf16ByteOrder(data) { return utf16(data, bigEndian: bigEndian) }
         if let text = String(data: data, encoding: .utf8) ?? damagedUTF8(data) { return text }
-        // Many old web novels are in Shift JIS or GB18030. GB18030 reads almost any bytes,
-        // so Shift JIS comes first when it gives kana. GB text in Shift JIS gives half-width kana.
-        if let text = String(data: data, encoding: .shiftJIS) {
-            let scalars = text.unicodeScalars
-            let kana = scalars.filter { (0x3040...0x30FF).contains($0.value) }.count
-            let halfWidth = scalars.filter { (0xFF61...0xFF9F).contains($0.value) }.count
-            if kana > 0 && halfWidth * 20 < scalars.count { return text }
-        }
-        let gb = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue)))
-        // Text with no byte above 0x7F is UTF-8 already, so only text with such bytes is here.
-        // A western text in Windows-1252 has few of them, and GB18030 makes pairs of them.
-        let high = data.filter { $0 >= 0x80 }.count
-        if high * 10 > data.count, let text = String(data: data, encoding: gb) { return text }
-        return decode(data, as: .windowsCP1252)
+        return decode(data, as: detect(data))
+    }
+
+    /// Reads XML or HTML. The encoding that the start of the file names comes before a guess.
+    static func decodeMarkup(_ data: Data) -> String {
+        let start = String(decoding: data.prefix(1024), as: UTF8.self)
+        let pattern = #"(?:<\?xml[^>]*?encoding|<meta[^>]*?charset)\s*=\s*["']?([A-Za-z0-9_.:-]+)"#
+        guard let match = start.range(of: pattern, options: [.regularExpression, .caseInsensitive]),
+              let name = start[match].split(whereSeparator: { "=\"' ".contains($0) }).last.map({ $0.lowercased() }),
+              // The name is readable as UTF-8, so the text is not UTF-16.
+              !name.hasPrefix("utf-"), let encoding = encoding(named: name)
+        else { return decode(data) }
+        return decode(data, as: encoding)
+    }
+
+    /// The encoding with an IANA name, such as "windows-1251", or nil.
+    static func encoding(named name: String) -> String.Encoding? {
+        // As in a browser, the old names of these encodings mean the larger encodings that hold them.
+        let larger = ["gb2312": "gb18030", "gbk": "gb18030", "iso-8859-1": "windows-1252"]
+        let cf = CFStringConvertIANACharSetNameToEncoding((larger[name] ?? name) as CFString)
+        return cf == kCFStringEncodingInvalidId ? nil : String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(cf))
+    }
+
+    /// Finds the encoding of a text that is not Unicode, from a part of it that has bytes above 0x7F.
+    private static func detect(_ data: Data) -> String.Encoding {
+        let first = data.firstIndex { $0 >= 0x80 } ?? data.startIndex
+        let sample = Data(data[max(data.startIndex, first - 1024)...].prefix(65_536))
+        let high = sample.filter { $0 >= 0x80 }
+        // Many old web novels are in Shift JIS. The system often does not find it, so it comes first when it gives
+        // kana. Other text in Shift JIS gives half-width kana or wrong characters.
+        let japanese = decode(sample, as: .shiftJIS).unicodeScalars
+        let kana = japanese.filter { (0x3040...0x30FF).contains($0.value) }.count
+        let strange = japanese.filter { (0xFF61...0xFF9F).contains($0.value) || $0 == "\u{FFFD}" }.count
+        if kana > 0 && strange * 20 < japanese.count { return .shiftJIS }
+        // Russian text has a byte above 0x7F for almost each letter. The system does not find KOI8-R, where the
+        // small letters are 0xC0 to 0xDF. In Windows-1251, these are the capital letters.
+        let small = high.filter { (0xC0...0xDF).contains($0) }.count, letters = high.filter { $0 >= 0xC0 }.count
+        if small * 10 > high.count * 7, letters * 20 > high.count * 19, high.count * 3 > sample.count,
+           let russian = encoding(named: "koi8-r") { return russian }
+
+        let names = ["gb18030", "big5", "euc-jp", "euc-kr", "windows-1251", "windows-1250", "windows-1252"]
+        let options: [StringEncodingDetectionOptionsKey: Any] = [
+            .suggestedEncodingsKey: names.compactMap { encoding(named: $0) }.map { NSNumber(value: $0.rawValue) },
+            .useOnlySuggestedEncodingsKey: true,
+        ]
+        let found = String.Encoding(rawValue: NSString.stringEncoding(for: sample, encodingOptions: options, convertedString: nil, usedLossyConversion: nil))
+        // An Icelandic text looks like Russian to the system, but most of its letters are below 0x80.
+        let western = found == .windowsCP1251 && high.count * 3 < high.count + sample.filter { ($0 | 0x20) >= 0x61 && ($0 | 0x20) <= 0x7A }.count
+        return found.rawValue == 0 || western ? .windowsCP1252 : found
     }
 
     /// Reads text in an encoding that is known. A wrong byte becomes U+FFFD, and the other text stays.
@@ -142,6 +178,17 @@ public enum TextDecoding {
             if scalar == "\u{FFFD}" { wrong += 1 } else { correct += 1 }
         }
         return wrong * 4 <= correct ? text : nil
+    }
+
+    /// The byte order of UTF-16 with no mark: true for the high byte first, or nil when the data is not UTF-16.
+    /// The high byte of a space and of a Latin letter is zero, and other text has no zero bytes.
+    private static func utf16ByteOrder(_ data: Data) -> Bool? {
+        var zeros = [0, 0]
+        let sample = data.prefix(65_536)
+        for (index, byte) in sample.enumerated() where byte == 0 { zeros[index % 2] += 1 }
+        let most = max(zeros[0], zeros[1]), fewest = min(zeros[0], zeros[1])
+        guard most > 2, most * 40 > sample.count, fewest * 20 < most else { return nil }
+        return zeros[0] > zeros[1]
     }
 
     private static func utf16(_ data: Data, bigEndian: Bool) -> String {

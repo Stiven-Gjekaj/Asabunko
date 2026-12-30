@@ -16,7 +16,7 @@ public enum TextImporter {
         try manager.createDirectory(at: folder, withIntermediateDirectories: true)
         let data = try Data(contentsOf: url)
         try data.write(to: folder.appendingPathComponent("chapter.html"))
-        let html = TextDecoding.decode(data)
+        let html = TextDecoding.decodeMarkup(data)
         let found = html.range(of: "<title[^>]*>[\\s\\S]*?</title>", options: [.regularExpression, .caseInsensitive])
             .map { String(html[$0]).replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression) }?.nonEmpty
         let novel = Novel(title: found ?? ComicImporter.title(fromFileName: url.lastPathComponent),
