@@ -130,4 +130,11 @@ private func pages(of source: AidokuSource, chapter: OnlineChapter = chapterOne)
         guard case let .pages(pages) = try await source.content(of: chapterOne, in: OnlineSeries(id: "old", title: "A")) else { Issue.record("no pages"); return }
         #expect(pages.map { $0.url?.absoluteString } == ["https://x.test/A"], "The source gets its own title, not the title of the app.")
     }
+
+    @Test func keepsAPageThatTheSourceDoesNotProcess() async throws {
+        let source = try makeSource(fixedPages(pageList([urlPage("https://x.test/1"), urlPage("https://x.test/2")])) + """
+        (func (export "process_page_image") (param i32 i32) (result i32) (i32.const -1))
+        """, fetcher: answer(pngData()))
+        #expect(try await pages(of: source).map { $0.url?.absoluteString } == ["https://x.test/1", "https://x.test/2"])
+    }
 }

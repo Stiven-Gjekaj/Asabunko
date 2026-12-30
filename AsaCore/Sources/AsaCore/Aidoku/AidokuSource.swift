@@ -423,8 +423,13 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
                         arguments.append(Int32(-1))
                     }
                     defer { host.destroy(rid) }
-                    var r = PostcardReader(try host.call("process_page_image", arguments))
-                    let drawn = Int32(truncatingIfNeeded: try r.signed())
+                    // A page that the source cannot process shows as the site gives it.
+                    guard let answer = try? host.call("process_page_image", arguments) else {
+                        requests.append(request)
+                        continue
+                    }
+                    var r = PostcardReader(answer)
+                    let drawn = Int32(truncatingIfNeeded: (try? r.signed()) ?? -1)
                     defer { if drawn != rid { host.destroy(drawn) } }
                     guard case let .image(result)? = host.item(drawn), let png = result.fileData, AidokuImages.decode(png) != nil else {
                         requests.append(request)
