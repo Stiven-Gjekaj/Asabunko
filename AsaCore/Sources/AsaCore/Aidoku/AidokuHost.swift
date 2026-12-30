@@ -4,27 +4,40 @@ import Foundation
 import SwiftSoup
 import WasmKit
 
-/// The settings of one Aidoku source, as the postcard bytes of each value. They stay in a file.
+/// The settings of one Aidoku source, as the postcard bytes of each value. The values that changed stay in a file.
+/// The initial values come from the package each time, so an update of the source can change them.
 final class AidokuDefaults: @unchecked Sendable {
-    private var values: [String: Data]
+    private var initial: [String: Data]
+    private var changed: [String: Data]
     private let file: URL?
 
     init(file: URL?, initial: [String: Data]) {
         self.file = file
+        self.initial = initial
         let saved = file.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode([String: Data].self, from: $0) } ?? [:]
-        values = initial.merging(saved) { _, saved in saved }
+        // The file of an older version has the initial values too.
+        changed = saved.filter { $1 != initial[$0] }
     }
 
     /// The source reads the values on its queue, and the settings screen reads them on the main thread.
     private let lock = NSLock()
 
     subscript(key: String) -> Data? {
-        get { lock.withLock { values[key] } }
+        get { lock.withLock { changed[key] ?? initial[key] } }
         set {
             lock.withLock {
-                values[key] = newValue
-                if let file, let data = try? JSONEncoder().encode(values) { try? data.write(to: file, options: .atomic) }
+                changed[key] = newValue == initial[key] ? nil : newValue
+                if let file, let data = try? JSONEncoder().encode(changed) { try? data.write(to: file, options: .atomic) }
             }
+        }
+    }
+
+    /// Adds the initial value of a setting that the package does not give one for.
+    func addInitial(_ value: Data, for key: String) {
+        lock.withLock {
+            guard initial[key] == nil else { return }
+            initial[key] = value
+            if changed[key] == value { changed[key] = nil }
         }
     }
 }

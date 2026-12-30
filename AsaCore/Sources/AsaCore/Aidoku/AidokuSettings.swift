@@ -36,8 +36,8 @@ final class AidokuSettings: @unchecked Sendable {
         items.forEach(visit)
         self.byID = byID
         // A setting of get_settings has its default only here.
-        for item in byID.values where defaults[Self.key(item)] == nil {
-            if let value = Self.encodeDefault(item) { defaults[Self.key(item)] = value }
+        for item in byID.values {
+            if let value = Self.encodeDefault(item) { defaults.addInitial(value, for: Self.key(item)) }
         }
     }
 

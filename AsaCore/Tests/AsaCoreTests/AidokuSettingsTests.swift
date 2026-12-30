@@ -198,4 +198,32 @@ import Testing
         #expect(fields.contains("client_id=me"))
         #expect(fields.contains { $0.hasPrefix("redirect_uri=aidoku") })
     }
+
+    @Test func takesTheNewInitialValuesOfAnUpdatedSource() throws {
+        func text(_ value: String) -> Data { var w = PostcardWriter(); w.string(value); return w.data }
+        func json(_ quality: String) -> Data { Data(#"[{"type":"text","key":"quality","title":"Quality","default":"\#(quality)"}]"#.utf8) }
+        let file = try temporaryFolder().appendingPathComponent("settings.json")
+        let old = AidokuDefaults(file: file, initial: ["url": text("https://old.test"), "server": text("a")])
+        _ = AidokuSettings(json: json("low"), dynamic: nil, defaults: old, languages: ["en"], multiLanguage: false)
+        old["server"] = text("b")
+        #expect(old["quality"] == text("low"))
+
+        let new = AidokuDefaults(file: file, initial: ["url": text("https://new.test"), "server": text("c")])
+        _ = AidokuSettings(json: json("high"), dynamic: nil, defaults: new, languages: ["en"], multiLanguage: false)
+        #expect(new["url"] == text("https://new.test"), "The user did not change the address.")
+        #expect(new["quality"] == text("high"), "A setting that gets its default from the form is not a change of the user.")
+        #expect(new["server"] == text("b"), "The choice of the user stays.")
+        new["server"] = nil
+        #expect(new["server"] == text("c"), "With no choice, the initial value is there again.")
+    }
+
+    /// The versions before this one kept the initial values in the file too.
+    @Test func dropsASavedValueThatIsTheInitialValue() throws {
+        let file = try temporaryFolder().appendingPathComponent("settings.json")
+        try JSONEncoder().encode(["url": Data([1]), "hd": Data([0])]).write(to: file)
+        AidokuDefaults(file: file, initial: ["url": Data([1])])["other"] = Data([5])
+        let updated = AidokuDefaults(file: file, initial: ["url": Data([2])])
+        #expect(updated["url"] == Data([2]))
+        #expect(updated["hd"] == Data([0]))
+    }
 }
