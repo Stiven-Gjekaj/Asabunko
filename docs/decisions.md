@@ -823,3 +823,23 @@ The choices:
 - A CBZ that the user shares has a ComicInfo.xml with the title, the author,
   the summary, and the direction. Reason: the comic keeps them when the user
   imports the file again.
+
+## 2026-12-31: The pages and the calls of the Aidoku sources
+
+- A page in a ZIP and a page of text now show. The host gets each ZIP one
+  time and takes the pages out of it. It draws the text of a page on an image,
+  because the comic reader shows images only.
+- A page that cannot show keeps its place and shows a fault, so the numbers of
+  the other pages stay correct. A chapter in which no page can show is a
+  fault. The app does not download a chapter with no pages.
+- The pages that the host makes are files in the temporary folder, in one
+  folder for each chapter. The four newest chapters of a source stay, and each
+  chapter of the last hour. The first source of a run removes the files of the
+  last run. Reason: one chapter can use many megabytes, and a reader can show
+  a chapter while the downloads get others.
+- The settings file of a source keeps the values that the user changed, and
+  not the initial values of the package. So an update can give a new initial
+  value, such as a new address of the site.
+- When the user leaves a call, its network request and its sleep end, and the
+  queue takes the next call. The load of a web view does not end early. It has
+  a limit of one minute.
