@@ -1,0 +1,41 @@
+import Foundation
+import Testing
+@testable import AsaCore
+
+/// A small extension whose sections, chapters, pages, and other methods come from the test.
+private func bundle(sections: String = "[]", chapters: String = "[]", pages: String = "['https://x.test/' + chapter.sourceManga.mangaId + '/' + chapter.chapterId + '.jpg']", extra: String = "") -> String {
+    """
+    var source = { X: {
+      async initialise() {},
+      async getDiscoverSections() { return \(sections); },
+      async getDiscoverSectionItems(section) {
+        if (section.type === 4) return { items: [{ type: 'genresCarouselItem', name: 'Calm', searchQuery: { title: '' } }] };
+        return { items: [{ type: 'simpleCarouselItem', mangaId: section.id, title: section.title, imageUrl: 'https://x.test/c.jpg' }] };
+      },
+      async getSearchResults() { return { items: [] }; },
+      async getMangaDetails(mangaId) { return { mangaId, mangaInfo: { primaryTitle: mangaId } }; },
+      async getChapters(sourceManga) { return \(chapters); },
+      async getChapterDetails(chapter) { return { id: chapter.chapterId, mangaId: chapter.sourceManga.mangaId, pages: \(pages) }; },
+      \(extra)
+    } };
+    """
+}
+
+private func load(_ code: String, body: String = "", seen: SeenRequests? = nil) async throws -> PaperbackExtension {
+    let info = SourceInfo(id: "X", name: "X", language: "en", version: "1", icon: nil, code: URL(string: "https://x.test/index.js")!, novels: false)
+    return try await PaperbackExtension(info: info, code: code, stateFile: nil, userAgent: "Test") { request in
+        seen?.add(request)
+        return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+}
+
+@Suite struct PaperbackSourceTests {
+    @Test func keepsTheChaptersOfTwoSeriesApart() async throws {
+        let source = try await load(bundle(chapters: "[{ chapterId: 'chapter-1', sourceManga, chapNum: 1 }]"))
+        let rain = OnlineSeries(id: "rain", title: "Rain"), tea = OnlineSeries(id: "tea", title: "Tea")
+        let chapter = try await source.details(of: rain).chapters[0]
+        // The first open of a chapter of "tea" loads "tea", because "rain" has a chapter with the same ID.
+        #expect(try await source.content(of: chapter, in: tea) == .pages([URLRequest(url: URL(string: "https://x.test/tea/chapter-1.jpg")!)]))
+        #expect(try await source.content(of: chapter, in: rain) == .pages([URLRequest(url: URL(string: "https://x.test/rain/chapter-1.jpg")!)]))
+    }
+}

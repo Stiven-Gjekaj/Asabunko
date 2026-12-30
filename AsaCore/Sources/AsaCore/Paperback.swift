@@ -248,10 +248,10 @@ public final class PaperbackExtension: OnlineSource, @unchecked Sendable {
     }
 
     public func content(of chapter: OnlineChapter, in series: OnlineSeries) async throws -> ChapterContent {
-        if try await runtime.invoke(Bool.self, "__paperback.hasChapter", [chapter.id]) == false {
+        if try await runtime.invoke(Bool.self, "__paperback.hasChapter", [series.id, chapter.id]) == false {
             _ = try await details(of: series)
         }
-        let content = try await runtime.invoke(Content.self, "__paperback.pages", [chapter.id])
+        let content = try await runtime.invoke(Content.self, "__paperback.pages", [series.id, chapter.id])
         if let html = content.html { return .html(html) }
         return .pages((content.pages ?? []).compactMap { page in
             guard let url = URL(lenient: page.url) else { return nil }

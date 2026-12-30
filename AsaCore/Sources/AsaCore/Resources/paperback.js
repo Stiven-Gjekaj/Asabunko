@@ -154,8 +154,9 @@
 
   // The calls of the host. Each list keeps the metadata of each page, so that page n uses the metadata of page n - 1.
   const cursors = {};
-  const series = {};
   const chapters = {};
+  // Two series can have a chapter with the same ID, such as chapter-1.
+  const chapterKey = (mangaId, chapterId) => JSON.stringify([String(mangaId), String(chapterId)]);
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const item = (i) => ({ id: String(i.mangaId), title: String(i.title || ''), cover: i.imageUrl || null });
 
@@ -329,9 +330,8 @@
     },
     async details(mangaId) {
       const manga = await extension.getMangaDetails(mangaId);
-      series[mangaId] = manga;
       const list = typeof extension.getChapters === 'function' ? await extension.getChapters(manga) : [];
-      for (const chapter of list) chapters[String(chapter.chapterId)] = chapter;
+      for (const chapter of list) chapters[chapterKey(mangaId, chapter.chapterId)] = chapter;
       const info = manga.mangaInfo || {};
       const date = (d) => d instanceof Date && !isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : (typeof d === 'string' ? d.slice(0, 10) : null);
       const tags = [].concat(...(info.tagGroups || []).map((g) => (g.tags || []).map((t) => String(t.title))));
@@ -343,9 +343,9 @@
           volume: typeof c.volume === 'number' && !isNaN(c.volume) ? c.volume : null, group: c.version || null, date: date(c.publishDate), index: typeof c.sortingIndex === 'number' ? c.sortingIndex : null })),
       };
     },
-    hasChapter: (id) => id in chapters,
-    async pages(chapterId) {
-      const details = await extension.getChapterDetails(chapters[chapterId]);
+    hasChapter: (mangaId, chapterId) => chapterKey(mangaId, chapterId) in chapters,
+    async pages(mangaId, chapterId) {
+      const details = await extension.getChapterDetails(chapters[chapterKey(mangaId, chapterId)]);
       if (details.type === 'html') return { html: String(details.html) };
       const requests = [];
       for (const url of details.pages || []) {
