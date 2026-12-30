@@ -29,12 +29,14 @@
     return init;
   };
   const fetchApi = (url, init) => fetch(url, withDefaults(init));
+  // The plugins expect an empty text for a request that fails. The app keeps the reason, for a chapter that stays empty.
+  let failure = null;
   const fetchText = async (url, init, encoding) => {
     try {
       const res = await fetch(url, withDefaults(init));
-      if (!res.ok) return '';
+      if (!res.ok) { failure = url + ' answered ' + res.status + '.'; return ''; }
       return new TextDecoder(encoding).decode(await res.arrayBuffer());
-    } catch (e) { return ''; }
+    } catch (e) { failure = url + ' did not load: ' + e.message; return ''; }
   };
   const fetchFile = async (url, init) => {
     try {
@@ -123,6 +125,13 @@
     globalThis.plugin = plugin;
     const headers = (plugin.imageRequestInit && plugin.imageRequestInit.headers) || {};
     return { id: plugin.id, name: plugin.name, site: plugin.site, version: plugin.version, paged: typeof plugin.parsePage === 'function', imageHeaders: headers };
+  };
+
+  // The text of a chapter, and the last request that failed while the plugin read it.
+  globalThis.__parseChapter = async function (path) {
+    failure = null;
+    const html = await globalThis.plugin.parseChapter(path);
+    return { html: typeof html === 'string' ? html : '', failure };
   };
 
   // The first value of each filter, as the LNReader app gives them.

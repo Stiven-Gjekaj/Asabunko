@@ -164,6 +164,29 @@ private let site: [String: (Int, String, String)] = [
         #expect(try await source.search("你好", page: 1).items.map(\.id) == ["%C4%E3%BA%C3", "你a好", "%E4%BD%A0%E5%A5%BD", "你"])
     }
 
+    @Test func tellsThatAChapterDidNotLoad() async throws {
+        let code = """
+        const { fetchText } = require('@libs/fetch');
+        exports.default = { id: 'e', name: 'E', site: 'https://e.test/', version: '1', async popularNovels() { return []; }, async searchNovels() { return []; },
+          async parseNovel(path) { return { path, name: 'N', chapters: [] }; },
+          async parseChapter(path) { return '<div> ' + (await fetchText('https://e.test/' + path)) + '&nbsp;</div>'; } };
+        """
+        let info = SourceInfo(id: "e", name: "E", language: "English", version: "1", icon: nil, code: URL(string: "https://x.test/e.js")!, novels: true)
+        let source = try await LNReaderPlugin(info: info, code: code, fetcher: fixedFetcher([
+            "https://e.test/closed": (403, "text/html", "No"), "https://e.test/blank": (200, "text/html", ""),
+            "https://e.test/picture": (200, "text/html", "<img src='1.jpg'>"),
+        ]))
+        func open(_ path: String) async throws -> ChapterContent {
+            try await source.content(of: OnlineChapter(id: path, title: "One"), in: OnlineSeries(id: "a", title: "A"))
+        }
+        await #expect(throws: JSRuntimeError.script("The chapter has no text. https://e.test/closed answered 403.")) { try await open("closed") }
+        await #expect(throws: JSRuntimeError.script("The chapter has no text.")) { try await open("blank") }
+        do { _ = try await open("offline"); Issue.record("no fault") } catch {
+            #expect(error.localizedDescription.contains("https://e.test/offline did not load"))
+        }
+        #expect(try await open("picture") == .html("<div> <img src='1.jpg'>&nbsp;</div>"))
+    }
+
     /// Reads a real plugin from the web. It runs only with ASABUNKO_LIVE=1, because it needs the network.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ASABUNKO_LIVE"] == "1"))
     func readsARealPlugin() async throws {

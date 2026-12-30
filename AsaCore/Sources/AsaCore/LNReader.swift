@@ -137,7 +137,14 @@ public final class LNReaderPlugin: OnlineSource, @unchecked Sendable {
     }
 
     public func content(of chapter: OnlineChapter, in series: OnlineSeries) async throws -> ChapterContent {
-        .html(try await runtime.invoke(String.self, "(path) => plugin.parseChapter(path)", [chapter.id]))
+        struct Answer: Decodable { let html: String; let failure: String? }
+        let answer = try await runtime.invoke(Answer.self, "__parseChapter", [chapter.id])
+        // The app keeps the text of a chapter in a file, so an empty text must not go there.
+        let empty = EPUBImporter.stripTags(answer.html.replacingOccurrences(of: "&nbsp;", with: " ")).isEmpty
+        guard !empty || answer.html.range(of: "<(img|image|svg|video|audio|iframe)\\b", options: [.regularExpression, .caseInsensitive]) != nil else {
+            throw JSRuntimeError.script(["The chapter has no text.", answer.failure].compactMap { $0 }.joined(separator: " "))
+        }
+        return .html(answer.html)
     }
 
     public func imageRequest(_ url: URL) -> URLRequest {
