@@ -165,4 +165,20 @@ private func pages(of source: AidokuSource, chapter: OnlineChapter = chapterOne)
         let source = try makeSource("", url: address)
         #expect(source.imageRequest(URL(string: "https://x.test/c.jpg")!).value(forHTTPHeaderField: "Referer") == "https://site.test/")
     }
+
+    @Test func keepsThePlaceOfAPageWithNoAddress() async throws {
+        let source = try makeSource(fixedPages(pageList([urlPage(""), urlPage("https://x.test/2")])))
+        let requests = try await pages(of: source)
+        #expect(requests.count == 2)
+        #expect(requests.last?.url?.absoluteString == "https://x.test/2")
+        let missing = try #require(requests.first?.url)
+        #expect(missing.isFileURL && !FileManager.default.fileExists(atPath: missing.path), "The page shows as a page that did not load.")
+    }
+
+    @Test func givesAFaultWhenNoPageCanShow() async throws {
+        let bad = try makeSource(fixedPages(pageList([urlPage("")])))
+        await #expect(throws: AidokuHost.Failure.self) { try await pages(of: bad) }
+        let empty = try makeSource(fixedPages(pageList([])))
+        await #expect(throws: AidokuHost.Failure.self) { try await pages(of: empty) }
+    }
 }

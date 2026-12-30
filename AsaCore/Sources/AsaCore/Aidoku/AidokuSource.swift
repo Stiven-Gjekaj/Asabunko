@@ -335,36 +335,40 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
             let data = try host.call("get_page_list", [mangaBytes, chapterBytes])
             var r = PostcardReader(data)
             let pages = try r.list { try Aidoku.Page.read(&$0) }
+            guard !pages.isEmpty else { throw Self.noPages }
             let texts = pages.compactMap { page -> String? in if case let .text(text) = page.content { return text }; return nil }
             if !texts.isEmpty, texts.count == pages.count { return [.text(texts.joined(separator: "\n\n"))] }
-            return pages.compactMap { page in
+            return pages.map { page in
                 switch page.content {
                 case let .url(url, context):
-                    guard let target = URL(lenient: url) else { return nil }
+                    guard let target = URL(lenient: url) else { return .missing }
                     let request = hasImageRequest ? (try? imageRequest(url: url, context: context)) ?? plainRequest(target) : plainRequest(target)
                     return .request(request, context)
                 case let .image(rid):
                     // The source drew the page itself. The host owns the image.
                     defer { host.destroy(rid) }
-                    guard case let .image(picture)? = host.item(rid), let data = picture.fileData else { return nil }
+                    guard case let .image(picture)? = host.item(rid), let data = picture.fileData else { return .missing }
                     return .file(data)
                 default:
-                    return nil
+                    return .missing
                 }
             }
         }
         if case let .text(text)? = pages.first { return .html(Self.html(fromMarkdown: text)) }
-        guard processes || pages.contains(where: { if case .file = $0 { true } else { false } }) else {
-            return .pages(pages.compactMap { if case let .request(request, _) = $0 { request } else { nil } })
-        }
+        let requests = pages.compactMap { if case let .request(request, _) = $0 { request } else { nil } }
+        if !processes, requests.count == pages.count { return .pages(requests) }
         return .pages(try await processed(pages, process: processes))
     }
+
+    private static let noPages = AidokuHost.Failure.message("The source gave no page that Asabunko can show.")
 
     /// A page of the list before the reader gets it.
     private enum PreparedPage: @unchecked Sendable {
         case text(String)
         case request(URLRequest, [String: String]?)
         case file(Data)
+        /// A page that cannot show. It keeps its place, so that the numbers of the other pages are correct.
+        case missing
     }
 
     /// The folder of the pages that the host drew.
@@ -396,6 +400,7 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
         let stamp = UUID().uuidString
         return try await run {
             var requests: [URLRequest] = []
+            var missing = 0
             for (index, page) in pages.enumerated() {
                 let file = folder.appendingPathComponent("\(stamp)-\(index).png")
                 switch page {
@@ -437,10 +442,13 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
                     }
                     try png.write(to: file)
                     requests.append(URLRequest(url: file))
-                case .text:
-                    continue
+                case .text, .missing:
+                    // This file does not exist. The reader shows a page that did not load, and a download fails.
+                    requests.append(URLRequest(url: folder.appendingPathComponent("missing-\(index)")))
+                    missing += 1
                 }
             }
+            guard missing < pages.count else { throw Self.noPages }
             return requests
         }
     }
