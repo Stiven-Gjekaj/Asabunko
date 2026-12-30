@@ -37,6 +37,15 @@ import Testing
         #expect(parts.first?.title == "Part 1")
     }
 
+    @Test(arguments: ["A sentence. ", "朝が来た。", "word ", "x"])
+    func givesPartsToALongLine(sentence: String) {
+        let text = String(repeating: sentence, count: 300_000 / sentence.count)
+        let parts = TextImporter.split(text)
+        #expect(parts.count == 5)
+        #expect(parts.map(\.text).joined().filter { $0 != "\n" } == text)
+        #expect(parts.dropLast().allSatisfy { $0.text.hasSuffix((sentence.last == " " ? String(sentence.dropLast()) : sentence) + "\n") || $0.text.hasSuffix(" \n") })
+    }
+
     @Test(arguments: ["\u{0C}", "\u{00}", "\u{1B}", "\u{FFFE}"])
     func leavesOutACharacterThatXMLDoesNotPermit(character: String) throws {
         let (_, folder) = try importFile("n.txt", Data("Page one.\n\(character)Page two.\nPage three.\n".utf8))

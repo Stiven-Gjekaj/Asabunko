@@ -60,7 +60,7 @@ public enum TextImporter {
         guard normal.count > partLength else { return [(nil, normal)] }
         var parts: [(String?, String)] = []
         var current = ""
-        for paragraph in normal.components(separatedBy: "\n") {
+        for paragraph in lines.flatMap(cut) {
             current += paragraph + "\n"
             if current.count >= partLength {
                 parts.append(("Part \(parts.count + 1)", current))
@@ -69,6 +69,22 @@ public enum TextImporter {
         }
         if !current.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { parts.append(("Part \(parts.count + 1)", current)) }
         return parts
+    }
+
+    /// Cuts a line that is longer than a part. Each cut is after the end of a sentence, or else after a space.
+    private static func cut(_ line: String) -> [Substring] {
+        var pieces: [Substring] = []
+        var rest = line[...]
+        while let limit = rest.index(rest.startIndex, offsetBy: partLength, limitedBy: rest.endIndex), limit < rest.endIndex {
+            let near = rest[limit...].prefix(1_000)
+            let end = near.firstIndex { ".!?。！？".contains($0) } ?? near.firstIndex(of: " ")
+            // A quotation mark after the sentence is a part of it.
+            var next = end.map { rest.index(after: $0) } ?? limit
+            while next < rest.endIndex, "\"'\u{201D}\u{2019}」』".contains(rest[next]) { next = rest.index(after: next) }
+            pieces.append(rest[..<next])
+            rest = rest[next...]
+        }
+        return pieces + [rest]
     }
 
     /// The heading and the paragraphs of a chapter of plain text.
