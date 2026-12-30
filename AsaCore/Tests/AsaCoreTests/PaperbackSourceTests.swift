@@ -75,4 +75,16 @@ private func load(_ code: String, body: String = "", seen: SeenRequests? = nil) 
         _ = try await source.popular(page: 1)
         #expect(source.imageRequest(cover).value(forHTTPHeaderField: "referer") == "https://x.test/")
     }
+
+    @Test func keepsThePlaceOfAPageWithNoAddress() async throws {
+        let series = OnlineSeries(id: "a", title: "A"), chapter = OnlineChapter(id: "c", title: "C")
+        let chapters = "[{ chapterId: 'c', sourceManga, chapNum: 1 }]"
+        let source = try await load(bundle(chapters: chapters, pages: "['https://x.test/1.jpg', '', 'https://x.test/3.jpg']"))
+        guard case let .pages(pages) = try await source.content(of: chapter, in: series) else { Issue.record("no pages"); return }
+        #expect(pages.map { $0.url?.absoluteString } == ["https://x.test/1.jpg", "about:blank", "https://x.test/3.jpg"])
+        for none in ["[]", "['', '']"] {
+            let empty = try await load(bundle(chapters: chapters, pages: none))
+            await #expect(throws: JSRuntimeError.self) { try await empty.content(of: chapter, in: series) }
+        }
+    }
 }

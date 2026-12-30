@@ -258,12 +258,15 @@ public final class PaperbackExtension: OnlineSource, @unchecked Sendable {
         }
         let content = try await runtime.invoke(Content.self, "__paperback.pages", [series.id, chapter.id])
         if let html = content.html { return .html(html) }
-        return .pages((content.pages ?? []).compactMap { page in
-            guard let url = URL(lenient: page.url) else { return nil }
-            var request = URLRequest(url: url)
+        // A page with no address does not load. It keeps its place, so the reader shows the fault and the other pages keep their numbers.
+        let blank = URL(string: "about:blank")!
+        let pages = (content.pages ?? []).map { page in
+            var request = URLRequest(url: URL(lenient: page.url) ?? blank)
             for (key, value) in page.headers { request.setValue(value, forHTTPHeaderField: key) }
             return request
-        })
+        }
+        guard pages.contains(where: { $0.url != blank }) else { throw JSRuntimeError.badAnswer("The chapter has no pages.") }
+        return .pages(pages)
     }
 
     public func imageRequest(_ url: URL) -> URLRequest {
