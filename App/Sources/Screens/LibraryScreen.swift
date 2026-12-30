@@ -302,7 +302,7 @@ struct LibraryScreen: View {
         Button { reading = book } label: { Label("Read", systemImage: "book") }
         if book.finished || book.lastRead != nil {
             Button {
-                app.update(book.id) { $0.finished = false; $0.page = 0; $0.lastRead = nil }
+                app.update(book.id) { $0.markUnread() }
             } label: { Label("Mark as unread", systemImage: "arrow.uturn.backward") }
         }
         if !book.finished {

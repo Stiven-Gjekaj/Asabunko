@@ -146,6 +146,14 @@ public struct Book: Codable, Sendable, Identifiable, Equatable {
         return Double(min(max(page, 0), pageCount - 1)) / Double(pageCount - 1)
     }
 
+    /// Sends the book back to its start, as a book that the user did not open.
+    public mutating func markUnread() {
+        finished = false
+        page = 0
+        position = 0
+        lastRead = nil
+    }
+
     /// Puts the book at a chapter that the user chose outside the reader. The chapter that the user reads now keeps its place.
     public mutating func open(chapter: Int) {
         guard chapter != page else { return }

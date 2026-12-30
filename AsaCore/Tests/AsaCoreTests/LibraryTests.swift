@@ -217,4 +217,11 @@ import Testing
         book.open(chapter: 9)
         #expect(book.page == 4)
     }
+
+    @Test func anUnreadBookIsAtItsStart() {
+        var book = Book(title: "Novel", format: .novel, fileName: "a.epub", pageCount: 5, lastRead: .now, page: 4, position: 0.7, finished: true)
+        book.markUnread()
+        #expect(book.page == 0 && book.position == 0 && !book.finished && book.lastRead == nil)
+        #expect(book.progress == 0)
+    }
 }
