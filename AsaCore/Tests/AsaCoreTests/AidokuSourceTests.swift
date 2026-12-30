@@ -181,4 +181,18 @@ private func pages(of source: AidokuSource, chapter: OnlineChapter = chapterOne)
         let empty = try makeSource(fixedPages(pageList([])))
         await #expect(throws: AidokuHost.Failure.self) { try await pages(of: empty) }
     }
+
+    @Test func takesThePagesOutOfAZip() async throws {
+        let file = try temporaryFolder().appendingPathComponent("pages.zip")
+        let one = pngData(gray: 0.2), two = pngData(gray: 0.8)
+        try writeArchive(.zip, to: file, files: [("1.png", one), ("in/2.png", two)])
+        let zip = try Data(contentsOf: file)
+        let asked = Counter()
+        let source = try makeSource(fixedPages(pageList([
+            zipPage("https://x.test/c.zip", "in/2.png"), zipPage("https://x.test/c.zip", "none.png"), zipPage("https://x.test/c.zip", "1.png"),
+        ])), fetcher: { request in asked.add(1); return try await answer(zip)(request) })
+        let files = try await pages(of: source).compactMap(\.url)
+        #expect(files.map { try? Data(contentsOf: $0) } == [two, nil, one])
+        #expect(asked.values.count == 1, "The pages of one ZIP need one download.")
+    }
 }

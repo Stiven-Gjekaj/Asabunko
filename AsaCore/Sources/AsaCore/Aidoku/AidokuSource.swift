@@ -349,6 +349,8 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
                     defer { host.destroy(rid) }
                     guard case let .image(picture)? = host.item(rid), let data = picture.fileData else { return .missing }
                     return .file(data)
+                case let .zip(url, path):
+                    return URL(lenient: url).map { .zip(plainRequest($0), path) } ?? .missing
                 default:
                     return .missing
                 }
@@ -357,7 +359,28 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
         if case let .text(text)? = pages.first { return .html(Self.html(fromMarkdown: text)) }
         let requests = pages.compactMap { if case let .request(request, _) = $0 { request } else { nil } }
         if !processes, requests.count == pages.count { return .pages(requests) }
-        return .pages(try await processed(pages, process: processes))
+        return .pages(try await processed(try await unzipped(pages), process: processes))
+    }
+
+    /// Changes each page of a ZIP into its file. The pages of one ZIP need one download.
+    private func unzipped(_ pages: [PreparedPage]) async throws -> [PreparedPage] {
+        var paths: [URLRequest: Set<String>] = [:]
+        for case let .zip(request, path) in pages { paths[request, default: []].insert(path) }
+        var files: [URLRequest: [String: Data]] = [:]
+        for (request, wanted) in paths {
+            let (data, response) = try await fetcher(request)
+            guard (200..<300).contains(response.statusCode) else { throw URLError(.badServerResponse) }
+            let zip = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".zip")
+            defer { try? FileManager.default.removeItem(at: zip) }
+            try data.write(to: zip)
+            try ArchiveReader.forEachFile(in: zip) { entry, read in
+                if wanted.contains(entry.path) { files[request, default: [:]][entry.path] = try read() }
+            }
+        }
+        return pages.map { page in
+            guard case let .zip(request, path) = page else { return page }
+            return files[request]?[path].map { .file($0) } ?? .missing
+        }
     }
 
     private static let noPages = AidokuHost.Failure.message("The source gave no page that Asabunko can show.")
@@ -367,6 +390,8 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
         case text(String)
         case request(URLRequest, [String: String]?)
         case file(Data)
+        /// The request of a ZIP, and the path of the page in it.
+        case zip(URLRequest, String)
         /// A page that cannot show. It keeps its place, so that the numbers of the other pages are correct.
         case missing
     }
@@ -442,7 +467,7 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
                     }
                     try png.write(to: file)
                     requests.append(URLRequest(url: file))
-                case .text, .missing:
+                case .text, .zip, .missing:
                     // This file does not exist. The reader shows a page that did not load, and a download fails.
                     requests.append(URLRequest(url: folder.appendingPathComponent("missing-\(index)")))
                     missing += 1
