@@ -91,4 +91,43 @@ private func pages(of source: AidokuSource, chapter: OnlineChapter = chapterOne)
         """)
         #expect(try await source.details(of: seriesA).chapters.map(\.number) == [nil, 2.5])
     }
+
+    /// Two series have the chapter "1", with another title in each. get_page_list gives one page, and the last
+    /// letter of its URL is the first letter of the title of the chapter that it got.
+    @Test func keepsTheChaptersOfTwoSeriesApart() async throws {
+        let list = pageList([urlPage("https://x.test/_")])
+        let letter = 4096 + 8 + 1 + 1 + 1 + "https://x.test/".count
+        let source = try makeSource("""
+        (data (i32.const 1024) "\(wat(manga("a", chapters: [Aidoku.Chapter(key: "1", title: "A")])))")
+        (data (i32.const 2048) "\(wat(manga("b", chapters: [Aidoku.Chapter(key: "1", title: "B")])))")
+        (data (i32.const 4096) "\(wat(list))")
+        (func (export "get_manga_update") (param $m i32) (param i32 i32) (result i32)
+          (drop (call $read (local.get $m) (i32.const 512) (i32.const 2)))
+          (if (result i32) (i32.eq (i32.load8_u (i32.const 513)) (i32.const 97)) (then (i32.const 1024)) (else (i32.const 2048))))
+        (func (export "get_page_list") (param i32) (param $c i32) (result i32)
+          (drop (call $read (local.get $c) (i32.const 512) (i32.const 5)))
+          (i32.store8 (i32.const \(letter)) (i32.load8_u (i32.const 516)))
+          (i32.const 4096))
+        """)
+        _ = try await source.details(of: seriesA)
+        _ = try await source.details(of: OnlineSeries(id: "b", title: "B"))
+        #expect(try await pages(of: source).map { $0.url?.absoluteString } == ["https://x.test/A"])
+    }
+
+    /// The source gives the series "a" when the app asks for the series "old".
+    @Test func findsTheChapterOfASeriesThatChangedItsKey() async throws {
+        let list = pageList([urlPage("https://x.test/_")])
+        let letter = 4096 + 8 + 1 + 1 + 1 + "https://x.test/".count
+        let source = try makeSource("""
+        (data (i32.const 1024) "\(wat(manga("a", chapters: [Aidoku.Chapter(key: "1", title: "A")])))")
+        (data (i32.const 4096) "\(wat(list))")
+        (func (export "get_manga_update") (param i32 i32 i32) (result i32) (i32.const 1024))
+        (func (export "get_page_list") (param i32) (param $c i32) (result i32)
+          (drop (call $read (local.get $c) (i32.const 512) (i32.const 5)))
+          (i32.store8 (i32.const \(letter)) (i32.load8_u (i32.const 516)))
+          (i32.const 4096))
+        """)
+        guard case let .pages(pages) = try await source.content(of: chapterOne, in: OnlineSeries(id: "old", title: "A")) else { Issue.record("no pages"); return }
+        #expect(pages.map { $0.url?.absoluteString } == ["https://x.test/A"], "The source gets its own title, not the title of the app.")
+    }
 }

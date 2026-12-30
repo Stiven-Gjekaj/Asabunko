@@ -149,8 +149,14 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
     private let settingsForm: AidokuSettings
     /// The full data of each series and chapter that the source gave, because a source can need more than the key.
     private var known: [String: Aidoku.Manga] = [:]
-    private var chapters: [String: Aidoku.Chapter] = [:]
+    private var chapters: [ChapterKey: Aidoku.Chapter] = [:]
     private let lock = NSLock()
+
+    /// Two series can have chapters with the same key.
+    private struct ChapterKey: Hashable {
+        let series: String
+        let chapter: String
+    }
 
     /// `package` is the .aix file. `settings` is the file of the values of the settings.
     public init(info: SourceInfo, package file: URL, settings: URL?, fetcher: @escaping Fetcher) throws {
@@ -293,7 +299,10 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
         let list = (manga.chapters ?? []).reversed()
         lock.withLock {
             known[manga.key] = stored
-            for chapter in list { chapters[chapter.key] = chapter }
+            // The source can give a series with another key than the app asked for.
+            for key in Set([series.id, manga.key]) {
+                for chapter in list { chapters[ChapterKey(series: key, chapter: chapter.key)] = chapter }
+            }
         }
         let people = (manga.authors ?? []) + (manga.artists ?? []).filter { !(manga.authors ?? []).contains($0) }
         return OnlineDetails(
@@ -311,12 +320,13 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
     }
 
     public func content(of chapter: OnlineChapter, in series: OnlineSeries) async throws -> ChapterContent {
-        if lock.withLock({ chapters[chapter.id] }) == nil { _ = try await details(of: series) }
+        let key = ChapterKey(series: series.id, chapter: chapter.id)
+        if lock.withLock({ chapters[key] }) == nil { _ = try await details(of: series) }
         var w = PostcardWriter()
         manga(series).write(&w)
         let mangaBytes = w.data
         var c = PostcardWriter()
-        (lock.withLock { chapters[chapter.id] } ?? Aidoku.Chapter(key: chapter.id, title: chapter.title)).write(&c)
+        (lock.withLock { chapters[key] } ?? Aidoku.Chapter(key: chapter.id, title: chapter.title)).write(&c)
         let chapterBytes = c.data
         let host = host
         let hasImageRequest = host.exports.contains("get_image_request")
