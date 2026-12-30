@@ -327,8 +327,7 @@ public enum MOBIImporter {
     // MARK: Text helpers
 
     static func decodeText(_ data: Data, encoding: Int) -> String {
-        if encoding == 1252 { return String(data: data, encoding: .windowsCP1252) ?? String(decoding: data, as: UTF8.self) }
-        return String(decoding: data, as: UTF8.self)
+        encoding == 1252 ? TextDecoding.decode(data, as: .windowsCP1252) : String(decoding: data, as: UTF8.self)
     }
 
     /// The part between <body> and </body>, or all of it.

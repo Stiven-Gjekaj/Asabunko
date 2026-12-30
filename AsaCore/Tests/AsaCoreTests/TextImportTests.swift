@@ -67,6 +67,23 @@ import Testing
     }
 }
 
+@Suite struct DamagedTextTests {
+    @Test func oneWrongByteChangesOnlyOneCharacter() throws {
+        // The end of a file that did not copy fully: the last character has two of its three bytes.
+        let chinese = String(repeating: "第一章 少女在早晨读书。\n", count: 50)
+        #expect(TextDecoding.decode(Data(chinese.utf8) + Data([0xE7, 0xAC])) == chinese + "\u{FFFD}")
+        // 0x81 has no character in Windows-1252.
+        let french = "Un café très élégant, voilà tout ce que je veux dire ici."
+        let western = try #require(french.data(using: .windowsCP1252))
+        #expect(TextDecoding.decode(western + Data([0x81])).hasPrefix(french))
+    }
+
+    @Test func anOddByteAtTheEndOfUTF16ChangesOnlyOneCharacter() throws {
+        let data = Data([0xFF, 0xFE]) + (try #require("Белые ночи".data(using: .utf16LittleEndian))) + Data([0x41])
+        #expect(TextDecoding.decode(data).hasPrefix("Белые ночи"))
+    }
+}
+
 @Suite struct WesternTextTests {
     @Test func readsWindows1252() throws {
         let data = try #require("A café in the morning, with crème brûlée.".data(using: .windowsCP1252))

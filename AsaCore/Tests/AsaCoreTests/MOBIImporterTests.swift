@@ -68,6 +68,12 @@ import Testing
         #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent("images/00001.jpg").path))
     }
 
+    @Test func oneWrongByteKeepsTheAccentsOfTheText() throws {
+        let words = "Café élan"
+        let data = try #require(words.data(using: .windowsCP1252)) + Data([0x81])
+        #expect(MOBIImporter.decodeText(data, encoding: 1252).hasPrefix(words))
+    }
+
     @Test func refusesABookWithDRM() throws {
         let file = try temporaryFolder().appendingPathComponent("locked.azw")
         try mobiFile(text: Data("<p>x</p>".utf8), images: [], author: nil, title: nil, encryption: 2).write(to: file)

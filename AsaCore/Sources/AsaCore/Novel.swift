@@ -103,9 +103,9 @@ public enum TextDecoding {
     public static func decode(_ data: Data) -> String {
         if data.starts(with: [0xEF, 0xBB, 0xBF]) { return String(decoding: data.dropFirst(3), as: UTF8.self) }
         if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) {
-            if let text = String(data: data, encoding: .utf16) { return text }
+            return utf16(data.dropFirst(2), bigEndian: data.first == 0xFE)
         }
-        if let text = String(data: data, encoding: .utf8) { return text }
+        if let text = String(data: data, encoding: .utf8) ?? damagedUTF8(data) { return text }
         // Many old web novels are in Shift JIS or GB18030. GB18030 reads almost any bytes,
         // so Shift JIS comes first when it gives kana. GB text in Shift JIS gives half-width kana.
         if let text = String(data: data, encoding: .shiftJIS) {
@@ -119,7 +119,37 @@ public enum TextDecoding {
         // A western text in Windows-1252 has few of them, and GB18030 makes pairs of them.
         let high = data.filter { $0 >= 0x80 }.count
         if high * 10 > data.count, let text = String(data: data, encoding: gb) { return text }
-        return String(data: data, encoding: .windowsCP1252) ?? String(decoding: data, as: UTF8.self)
+        return decode(data, as: .windowsCP1252)
+    }
+
+    /// Reads text in an encoding that is known. A wrong byte becomes U+FFFD, and the other text stays.
+    static func decode(_ data: Data, as encoding: String.Encoding) -> String {
+        if let text = String(data: data, encoding: encoding) { return text }
+        var text: NSString?
+        let options: [StringEncodingDetectionOptionsKey: Any] = [
+            .suggestedEncodingsKey: [NSNumber(value: encoding.rawValue)], .useOnlySuggestedEncodingsKey: true, .allowLossyKey: true,
+        ]
+        _ = NSString.stringEncoding(for: data, encodingOptions: options, convertedString: &text, usedLossyConversion: nil)
+        return text as String? ?? String(decoding: data, as: UTF8.self)
+    }
+
+    /// The text when the data is UTF-8 with a few wrong bytes, or nil. Text in another encoding has almost no
+    /// correct character of two bytes or more.
+    private static func damagedUTF8(_ data: Data) -> String? {
+        let text = String(decoding: data, as: UTF8.self)
+        var wrong = 0, correct = 0
+        for scalar in text.unicodeScalars where scalar.value >= 0x80 {
+            if scalar == "\u{FFFD}" { wrong += 1 } else { correct += 1 }
+        }
+        return wrong * 4 <= correct ? text : nil
+    }
+
+    private static func utf16(_ data: Data, bigEndian: Bool) -> String {
+        let bytes = [UInt8](data)
+        let units = stride(from: 0, to: bytes.count - 1, by: 2).map { at in
+            bigEndian ? UInt16(bytes[at]) << 8 | UInt16(bytes[at + 1]) : UInt16(bytes[at + 1]) << 8 | UInt16(bytes[at])
+        }
+        return String(decoding: units, as: UTF16.self)
     }
 }
 
