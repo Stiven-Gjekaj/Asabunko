@@ -248,6 +248,8 @@
     const search = decodeQuery(head.indexOf('?') >= 0 ? head.slice(head.indexOf('?') + 1) : '');
     const started = (form.__asabunko_oauth || {})[item.id] || {};
     const type = (item.responseType && item.responseType.type) || 'token';
+    const state = search.state || fragment.state;
+    if (!started.state || state !== started.state) throw new Error('The sign-in is not the one that the app started.');
     let access, refresh;
     if (type === 'token') {
       access = fragment.access_token;
@@ -255,7 +257,6 @@
     } else {
       const code = search.code || fragment.code;
       if (!code) throw new Error('The sign-in gave no code.');
-      if (started.state && search.state && search.state !== started.state) throw new Error('The sign-in is not the one that the app started.');
       const grant = { grant_type: 'authorization_code', code };
       if (item.redirectUri) grant.redirect_uri = item.redirectUri;
       if (item.clientId) grant.client_id = item.clientId;

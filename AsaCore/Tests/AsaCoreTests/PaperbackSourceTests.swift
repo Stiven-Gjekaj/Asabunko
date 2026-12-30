@@ -96,4 +96,26 @@ private func load(_ code: String, body: String = "", seen: SeenRequests? = nil) 
         let expected = try JSONSerialization.jsonObject(with: Data(json.utf8), options: .fragmentsAllowed)
         #expect((result as? NSObject) == (expected as? NSObject))
     }
+
+    @Test(arguments: ["code", "token"])
+    func takesOnlyTheCallbackOfTheSignInThatItStarted(type: String) async throws {
+        let seen = SeenRequests()
+        let source = try await load(bundle(extra: """
+        async signedIn(refresh, access) { this.token = access; },
+        async getSettingsForm() { const self = this; return { getSections() { return [{ type: 'listSection', id: 'a', items: [
+          { type: 'labelRow', id: 'token', title: 'Token', value: self.token },
+          { type: 'oauthButtonRow', id: 'login', title: 'In', authorizeEndpoint: 'https://a.test/auth', clientId: 'q', redirectUri: 'q://in', scopes: [],
+            onSuccess: Application.Selector(self, 'signedIn'), responseType: { type: '\(type)', tokenEndpoint: 'https://a.test/token' } }] }]; } }; },
+        """), body: #"{"access_token":"t"}"#, seen: seen)
+        let root = try #require(try await source.settingsForm())
+        let page = try #require(root.sections[0].rows[1].login?.url.flatMap { URLComponents(string: $0) })
+        let state = try #require(page.queryItems?.first { $0.name == "state" }?.value)
+        let start = type == "code" ? "q://in?code=c" : "q://in#access_token=t"
+        for callback in [start, start + "&state=other"] {
+            await #expect(throws: JSRuntimeError.self) { try await source.formAction(root.id, row: "login", input: .callback(URL(string: callback)!)) }
+        }
+        #expect(seen.all.isEmpty)
+        let form = try await source.formAction(root.id, row: "login", input: .callback(URL(string: start + "&state=" + state)!))
+        #expect(form.sections[0].rows[0].value == "t")
+    }
 }
