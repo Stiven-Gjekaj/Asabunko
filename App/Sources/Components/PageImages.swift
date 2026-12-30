@@ -116,10 +116,11 @@ final class PageImages: @unchecked Sendable {
         return turned ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
     }
 
-    /// Loads the next pages before the user turns to them.
+    /// Loads the next pages before the user turns to them, and reads their sizes for the pairs of pages.
     func prefetch(_ sources: [PageSource]) {
-        for case let .remote(request) in sources {
-            Task.detached(priority: .utility) { _ = await self.download(request) }
+        for source in sources {
+            guard case let .remote(request) = source else { continue }
+            Task.detached(priority: .utility) { if await self.download(request) != nil { _ = await self.size(source) } }
         }
     }
 

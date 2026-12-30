@@ -60,6 +60,8 @@ struct PageReader: View {
     @State private var bars = true
     @State private var wide = false
     @State private var stops = 0
+    /// The key of the first page of the book or the chapter whose page sizes the app read.
+    @State private var sized: String?
     @AppStorage(PageLayout.fitKey) private var fit = PageFit.screen
     @AppStorage(PageLayout.cropKey) private var crop = false
     @AppStorage(PageLayout.spreadsKey) private var twoPages = true
@@ -72,7 +74,13 @@ struct PageReader: View {
     /// The spreads of the paged reader. The vertical reader and a PDF have one page in each spread.
     private var spreads: [[Int]] {
         guard case let .images(pages) = content, mode != .vertical else { return (0..<count).map { [$0] } }
-        return pageSpreads(pages, layout: layout, wide: wide)
+        return pageSpreads(pages, layout: layout, wide: wide && sized == pages.first?.key)
+    }
+
+    /// The first page when the reader shows pairs, which need the size of each page.
+    private var pairsKey: String? {
+        guard wide, twoPages, mode != .vertical, case let .images(pages) = content else { return nil }
+        return pages.first?.key
     }
 
     var body: some View {
@@ -99,6 +107,12 @@ struct PageReader: View {
         }
         // Two pages show side by side when the screen is wider than it is tall.
         .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height } action: { wide = $0 }
+        // A wide page is alone, so the pairs wait for the sizes of the pages. A page of the network gives its size when it loads.
+        .task(id: pairsKey) {
+            guard let pairsKey, sized != pairsKey, case let .images(pages) = content else { return }
+            _ = await PageImages.shared.sizes(pages)
+            if !Task.isCancelled { sized = pairsKey }
+        }
         .sensoryFeedback(.impact(weight: .light), trigger: stops)
         .statusBarHidden(!bars)
         .readerAwake()

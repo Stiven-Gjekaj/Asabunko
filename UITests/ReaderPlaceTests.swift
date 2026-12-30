@@ -100,4 +100,19 @@ final class ReaderPlaceTests: XCTestCase {
             XCTAssertEqual(shownPages, [label.replacingOccurrences(of: " of 30", with: "")])
         }
     }
+
+    func testAWidePageIsAloneOnAWideScreen() throws {
+        app.launchArguments += ["-reader.spreads", "YES", "-reader.shift", "NO", "-reader.taps", "edges"]
+        defer { XCUIDevice.shared.orientation = .portrait }
+        var sizes = Array(repeating: CGSize(width: 800, height: 1200), count: 5)
+        sizes[2] = CGSize(width: 1800, height: 1200)
+        try openComic(sizes)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        for label in ["2 of 5", "3 of 5", "4-5 of 5"] {
+            sleep(2)
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+            XCTAssertTrue(app.staticTexts[label].waitForExistence(timeout: 5), label)
+        }
+        XCTAssertEqual(library.savedBook(id)["finished"] as? Bool, true)
+    }
 }
