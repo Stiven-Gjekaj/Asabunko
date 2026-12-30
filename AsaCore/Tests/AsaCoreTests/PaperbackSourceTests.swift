@@ -53,4 +53,13 @@ private func load(_ code: String, body: String = "", seen: SeenRequests? = nil) 
         let indexed = try await load(bundle(chapters: "['old', 'middle', 'new'].map((chapterId, sortingIndex) => ({ chapterId, sourceManga, chapNum: 0, sortingIndex }))"))
         #expect(try await indexed.details(of: series).chapters.map(\.id) == ["old", "middle", "new"])
     }
+
+    @Test func opensThePopularSeriesAndNotTheGenres() async throws {
+        let source = try await load(bundle(sections: """
+        [{ id: 'g', title: 'Popular genres', type: 4 }, { id: 't', title: 'Top rated', type: 1 }, { id: 'p', title: 'Popular', type: 1 },
+         { id: 'n', title: 'New genres', type: 4 }, { id: 'u', title: 'Chapters', type: 3 }]
+        """))
+        #expect(try await source.popular(page: 1).items.map(\.id) == ["p"])
+        #expect(try await source.latest(page: 1).items.map(\.id) == ["u"])
+    }
 }

@@ -66,10 +66,12 @@ public final class PaperbackExtension: OnlineSource, @unchecked Sendable {
         sections = try await runtime.invoke(Started.self, "__paperback.start", [info.id]).sections
     }
 
+    /// The section of a type, or else the section with the first of the words that a section has.
+    /// A section of the type 4 has genres and no series.
     private func section(_ words: [String], type: Int? = nil) -> Section? {
-        sections.first { section in
-            (type != nil && section.type == type) || words.contains { (section.id + " " + section.title).lowercased().contains($0) }
-        }
+        let lists = sections.filter { $0.type != 4 }
+        if let type, let match = lists.first(where: { $0.type == type }) { return match }
+        return words.lazy.compactMap { word in lists.first { ($0.id + " " + $0.title).lowercased().contains(word) } }.first
     }
 
     private var popularSection: Section? { section(["popular", "trend", "hot", "top"]) }
