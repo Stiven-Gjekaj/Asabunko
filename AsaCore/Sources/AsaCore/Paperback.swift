@@ -228,7 +228,7 @@ public final class PaperbackExtension: OnlineSource, @unchecked Sendable {
     }
 
     private static func title(of chapter: Details.Chapter) -> String {
-        func number(_ value: Double) -> String { value == value.rounded() ? String(Int(value)) : String(value) }
+        func number(_ value: Double) -> String { Int(exactly: value).map(String.init) ?? String(value) }
         var parts: [String] = []
         if let volume = chapter.volume, volume > 0 { parts.append("Vol. \(number(volume))") }
         if let value = chapter.number, value >= 0 { parts.append("Ch. \(number(value))") }

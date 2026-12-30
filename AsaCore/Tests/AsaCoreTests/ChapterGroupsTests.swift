@@ -48,4 +48,8 @@ import Testing
         #expect(ChapterGroups.ranges(count: 0).isEmpty)
         #expect(ChapterGroups.name(of: 100..<101) == "101")
     }
+
+    @Test func readsAVolumeWithAHugeNumber() {
+        #expect(ChapterGroups.volume(of: "Vol. 100000000000000000000") == "1e+20")
+    }
 }

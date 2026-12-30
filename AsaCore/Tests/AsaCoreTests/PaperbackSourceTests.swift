@@ -38,4 +38,9 @@ private func load(_ code: String, body: String = "", seen: SeenRequests? = nil) 
         #expect(try await source.content(of: chapter, in: tea) == .pages([URLRequest(url: URL(string: "https://x.test/tea/chapter-1.jpg")!)]))
         #expect(try await source.content(of: chapter, in: rain) == .pages([URLRequest(url: URL(string: "https://x.test/rain/chapter-1.jpg")!)]))
     }
+
+    @Test func showsAChapterWithAHugeNumber() async throws {
+        let source = try await load(bundle(chapters: "[{ chapterId: 'a', sourceManga, chapNum: 1e20, volume: 2 }]"))
+        #expect(try await source.details(of: OnlineSeries(id: "a", title: "A")).chapters.map(\.title) == ["Vol. 2 Ch. 1e+20"])
+    }
 }

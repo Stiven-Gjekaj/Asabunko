@@ -18,7 +18,7 @@ public enum ChapterGroups {
         guard let match = pattern.firstMatch(in: title, range: range), let number = Range(match.range(at: 1), in: title) else { return nil }
         let text = String(title[number])
         // "01" and "1" are the same volume.
-        if let value = Double(text) { return value == value.rounded() ? String(Int(value)) : String(value) }
+        if let value = Double(text) { return Int(exactly: value).map(String.init) ?? String(value) }
         return text
     }
 
