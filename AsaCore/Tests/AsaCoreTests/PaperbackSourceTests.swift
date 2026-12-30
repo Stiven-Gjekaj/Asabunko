@@ -62,4 +62,17 @@ private func load(_ code: String, body: String = "", seen: SeenRequests? = nil) 
         #expect(try await source.popular(page: 1).items.map(\.id) == ["p"])
         #expect(try await source.latest(page: 1).items.map(\.id) == ["u"])
     }
+
+    @Test func asksAgainForTheHeadersOfTheCovers() async throws {
+        let source = try await load(bundle(sections: "[{ id: 'popular', title: 'Popular', type: 1 }]", extra: """
+        async initialise() { Application.registerInterceptor('r', Application.Selector(this, 'out'), Application.Selector(this, 'back')); },
+        async out(request) { this.asked = (this.asked || 0) + 1; if (this.asked === 1) throw new Error('No network'); return { ...request, headers: { referer: 'https://x.test/' } }; },
+        async back(request, response, data) { return data; },
+        """))
+        let cover = URL(string: "https://x.test/c.jpg")!
+        _ = try await source.popular(page: 1)
+        #expect(source.imageRequest(cover).value(forHTTPHeaderField: "referer") == nil)
+        _ = try await source.popular(page: 1)
+        #expect(source.imageRequest(cover).value(forHTTPHeaderField: "referer") == "https://x.test/")
+    }
 }

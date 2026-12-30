@@ -89,8 +89,9 @@ public final class PaperbackExtension: OnlineSource, @unchecked Sendable {
         let page = try await runtime.invoke(Page.self, function, arguments)
         // The headers of the covers come from the interceptors of the extension, such as a referer.
         if lock.withLock({ coverHeaders }) == nil, let first = page.items.compactMap(\.cover).first {
-            let headers = (try? await runtime.invoke([String: String].self, "__paperback.imageHeaders", [first])) ?? [:]
-            lock.withLock { coverHeaders = headers }
+            // After a fault, the next page asks again.
+            let headers = try? await runtime.invoke([String: String].self, "__paperback.imageHeaders", [first])
+            lock.withLock { coverHeaders = headers ?? coverHeaders }
         }
         return OnlinePage(items: page.items.map { OnlineSeries(id: $0.id, title: $0.title, cover: $0.cover.flatMap { URL(lenient: $0) }) }, hasMore: page.hasMore)
     }
