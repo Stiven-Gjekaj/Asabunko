@@ -229,11 +229,16 @@ final class AidokuSettings: @unchecked Sendable {
         }
     }
 
+    /// The address of the page of a sign-in. It is in the setting, or in the value of another setting.
+    private func loginAddress(_ item: [String: Any]) -> String? {
+        item["url"] as? String ?? (item["urlKey"] as? String).flatMap { string($0) }
+    }
+
     private func loginRow(_ item: [String: Any], id: String, title: String) -> SourceForm.Row {
         let key = Self.key(item)
         let signedIn = !(string(key) ?? "").isEmpty
         let method = item["method"] as? String ?? "basic"
-        var url = item["url"] as? String ?? (item["urlKey"] as? String).flatMap { string($0) }
+        var url = loginAddress(item)
         if method == "oauth", !signedIn, item["pkce"] as? Bool == true, let text = url, var parts = URLComponents(string: text) {
             // The code verifier stays until the sign-in ends, so the challenge of the page matches it.
             let verifier = string(key + ".codeVerifier") ?? Self.codeVerifier()
@@ -268,7 +273,7 @@ final class AidokuSettings: @unchecked Sendable {
               let code = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "code" })?.value,
               let verifier = string(Self.key(item) + ".codeVerifier")
         else { return nil }
-        let query = (item["url"] as? String).flatMap { URLComponents(string: $0)?.queryItems } ?? []
+        let query = loginAddress(item).flatMap { URLComponents(string: $0)?.queryItems } ?? []
         var parameters = ["grant_type": "authorization_code", "code": code, "code_verifier": verifier]
         for name in ["redirect_uri", "client_id"] {
             if let value = query.first(where: { $0.name == name })?.value { parameters[name] = value }

@@ -186,4 +186,16 @@ import Testing
         print("SETTINGS", files.count, "packages,", opened, "with settings,", forms, "forms,", rows, "rows", kinds.sorted { $0.key < $1.key })
         #expect(kinds["unsupported"] == nil)
     }
+
+    @Test func makesTheTokenRequestOfASignInWhoseAddressIsASetting() throws {
+        var w = PostcardWriter()
+        w.string("https://auth.test/authorize?client_id=me&redirect_uri=aidoku%3A%2F%2Fauth")
+        let json = Data(#"[{"type":"login","key":"login","title":"In","method":"oauth","urlKey":"loginURL","pkce":true,"tokenUrl":"https://auth.test/token"}]"#.utf8)
+        let settings = AidokuSettings(json: json, dynamic: nil, defaults: AidokuDefaults(file: nil, initial: ["loginURL": w.data]), languages: ["en"], multiLanguage: false)
+        #expect(try settings.form("root").sections.first?.rows.first?.login?.url?.contains("client_id=me") == true)
+        let request = try #require(settings.tokenRequest(row: "login", callback: URL(string: "aidoku://auth?code=c")!))
+        let fields = String(decoding: request.httpBody ?? Data(), as: UTF8.self).split(separator: "&")
+        #expect(fields.contains("client_id=me"))
+        #expect(fields.contains { $0.hasPrefix("redirect_uri=aidoku") })
+    }
 }
