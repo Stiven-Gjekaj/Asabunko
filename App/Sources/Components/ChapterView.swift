@@ -26,8 +26,9 @@ struct ChapterView: UIViewRepresentable {
         configuration.defaultWebpagePreferences.allowsContentJavaScript = false
         let controller = configuration.userContentController
         controller.add(context.coordinator, contentWorld: .defaultClient, name: "reader")
-        controller.addUserScript(WKUserScript(source: ChapterPage.reports, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: .defaultClient))
-        controller.addUserScript(WKUserScript(source: ChapterPage.tools, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: .defaultClient))
+        for script in [ChapterPage.tools, ChapterPage.reports] {
+            controller.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: .defaultClient))
+        }
         let view = ChapterWebView(frame: .zero, configuration: configuration)
         control?.view = view
         view.onHighlight = { [weak control] in
@@ -73,20 +74,8 @@ struct ChapterView: UIViewRepresentable {
         }
 
         func applyStyle(in view: WKWebView, keepPlace: Bool) {
-            let css = (parent.css + ChapterPage.css).replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "`", with: "\\`")
-            let js = """
-            (function () {
-              const max = document.documentElement.scrollHeight - window.innerHeight;
-              const place = max > 0 ? window.scrollY / max : 0;
-              let style = document.getElementById('asabunko-style');
-              if (!style) { style = document.createElement('style'); style.id = 'asabunko-style'; document.head.appendChild(style); }
-              style.textContent = `\(css)`;
-              const target = \(keepPlace ? "place" : String(parent.start));
-              requestAnimationFrame(function () {
-                window.scrollTo(0, target * (document.documentElement.scrollHeight - window.innerHeight));
-              });
-            })();
-            """
+            let go = keepPlace ? "" : "window.asabunko.goToPart(\(parent.start));"
+            let js = "window.asabunko.applyStyle(\(ChapterControl.json(parent.css + ChapterPage.css))); \(go) true"
             view.evaluateJavaScript(js, in: nil, in: .defaultClient) { [weak self] _ in
                 UIView.animate(withDuration: 0.2) { view.alpha = 1 }
                 if !keepPlace { self?.parent.onReady() }

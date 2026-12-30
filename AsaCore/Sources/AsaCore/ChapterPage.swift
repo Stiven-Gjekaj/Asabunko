@@ -9,13 +9,9 @@ public enum ChapterPage {
       if (!viewport) { viewport = document.createElement('meta'); viewport.name = 'viewport'; (document.head || document.documentElement).appendChild(viewport); }
       viewport.content = 'width=device-width, initial-scale=1, viewport-fit=cover';
       let timer = null;
-      function place() {
-        const max = document.documentElement.scrollHeight - window.innerHeight;
-        return max > 0 ? Math.min(Math.max(window.scrollY / max, 0), 1) : 1;
-      }
       window.addEventListener('scroll', function () {
         if (timer) return;
-        timer = setTimeout(function () { timer = null; window.webkit.messageHandlers.reader.postMessage({ position: place() }); }, 250);
+        timer = setTimeout(function () { timer = null; window.webkit.messageHandlers.reader.postMessage({ position: window.asabunko.place() }); }, 250);
       }, { passive: true });
       document.addEventListener('click', function (event) {
         if (event.target.closest('a')) return;
@@ -50,12 +46,36 @@ public enum ChapterPage {
         const a = locate(f, start), b = locate(f, Math.max(end, start));
         const r = document.createRange(); r.setStart(a.node, a.offset); r.setEnd(b.node, b.offset); return r;
       }
+      // A chapter with vertical lines scrolls from side to side. With "vertical-rl" it starts at the right,
+      // and its scroll goes from 0 down.
+      function axis() {
+        const mode = getComputedStyle(document.body || document.documentElement).writingMode, root = document.documentElement;
+        return /^(vertical|sideways)/.test(mode)
+          ? { sideways: true, sign: mode.endsWith('-rl') ? -1 : 1, max: root.scrollWidth - window.innerWidth, at: Math.abs(window.scrollX) }
+          : { sideways: false, sign: 1, max: root.scrollHeight - window.innerHeight, at: window.scrollY };
+      }
+      // The part of the chapter before the screen, from 0 to 1.
+      function part() { const a = axis(); return a.max > 0 ? Math.min(Math.max(a.at / a.max, 0), 1) : 0; }
+      function goToPart(part) { const a = axis(), to = a.sign * part * Math.max(a.max, 0); window.scrollTo(a.sideways ? to : 0, a.sideways ? 0 : to); }
       function show(r) {
-        const rect = r.getBoundingClientRect();
-        if (rect.top < 60 || rect.bottom > window.innerHeight - 90) window.scrollBy(0, rect.top - window.innerHeight / 3);
+        const rect = r.getBoundingClientRect(), a = axis(), width = window.innerWidth;
+        if (a.sideways) {
+          if (rect.left < 20 || rect.right > width - 20) window.scrollBy(a.sign < 0 ? rect.right - width * 2 / 3 : rect.left - width / 3, 0);
+        } else if (rect.top < 60 || rect.bottom > window.innerHeight - 90) window.scrollBy(0, rect.top - window.innerHeight / 3);
       }
       let sentences = null;
       window.asabunko = {
+        // The place for the library. A chapter that fits the screen is read.
+        place() { return axis().max > 0 ? part() : 1; },
+        goToPart,
+        // Puts the style of the reader into the page. The text keeps its place.
+        applyStyle(css) {
+          const old = part();
+          let style = document.getElementById('asabunko-style');
+          if (!style) { style = document.createElement('style'); style.id = 'asabunko-style'; document.head.appendChild(style); }
+          style.textContent = css;
+          goToPart(old);
+        },
         sentences() {
           const f = flat(); const list = [];
           const pattern = /[^.!?\\u3002\\uff01\\uff1f\\u2026]+[.!?\\u3002\\uff01\\uff1f\\u2026]*["'\\u201d\\u2019\\u300d\\u300f)\\]]*\\s*/g;
@@ -86,8 +106,8 @@ public enum ChapterPage {
         selection() { return String(window.getSelection() || '').trim(); },
         visible() {
           for (const node of textNodes()) {
-            const r = document.createRange(); r.selectNodeContents(node); const rect = r.getBoundingClientRect();
-            if (rect.bottom > 60) return node.nodeValue.trim().slice(0, 80);
+            const r = document.createRange(); r.selectNodeContents(node); const rect = r.getBoundingClientRect(), a = axis();
+            if (a.sideways ? (a.sign < 0 ? rect.left < window.innerWidth : rect.right > 0) : rect.bottom > 60) return node.nodeValue.trim().slice(0, 80);
           }
           return '';
         },

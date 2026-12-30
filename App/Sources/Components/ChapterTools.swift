@@ -14,19 +14,18 @@ import WebKit
         return try? await view.callAsyncJavaScript(script, arguments: [:], contentWorld: .defaultClient)
     }
 
-    private static func quoted(_ text: String) -> String {
-        let data = (try? JSONSerialization.data(withJSONObject: [text])) ?? Data("[\"\"]".utf8)
-        return String(String(decoding: data, as: UTF8.self).dropFirst().dropLast())
+    /// A value as JSON, which is also a value of a script.
+    static func json(_ value: some Encodable) -> String {
+        (try? JSONEncoder().encode(value)).map { String(decoding: $0, as: UTF8.self) } ?? "null"
     }
 
     func sentences() async -> [String] { await call("return window.asabunko.sentences()") as? [String] ?? [] }
     func markSentence(_ index: Int) async { _ = await call("window.asabunko.markSentence(\(index)); return true") }
     func clearSentence() async { _ = await call("window.asabunko.clear('asabunko-speech'); return true") }
     /// Shows the first place of the words in the chapter. It gives false when the chapter does not have them.
-    func find(_ words: String) async -> Bool { await call("return window.asabunko.find(\(Self.quoted(words)))") as? Bool ?? false }
+    func find(_ words: String) async -> Bool { await call("return window.asabunko.find(\(Self.json(words)))") as? Bool ?? false }
     func showMarks(_ texts: [String]) async {
-        let list = String(decoding: (try? JSONSerialization.data(withJSONObject: texts)) ?? Data("[]".utf8), as: UTF8.self)
-        _ = await call("window.asabunko.marks(\(list)); return true")
+        _ = await call("window.asabunko.marks(\(Self.json(texts))); return true")
     }
     /// The words that the user selected, or nil.
     func selection() async -> String? {

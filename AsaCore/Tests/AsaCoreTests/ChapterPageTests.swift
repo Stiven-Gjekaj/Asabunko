@@ -41,4 +41,30 @@ import WebKit
         #expect(try await page.run("return document.getElementById('p50').getBoundingClientRect().top < window.innerHeight") as? Bool == true)
         #expect(try await page.run("return window.asabunko.find('not in the chapter')") as? Bool == false)
     }
+
+    private func place(_ page: Page) async throws -> Double { try #require(try await page.run("return window.asabunko.place()") as? Double) }
+
+    @Test(arguments: ["", "html { writing-mode: vertical-rl; }", "body { writing-mode: vertical-rl; }", "html { writing-mode: vertical-lr; }"])
+    func keepsThePlaceInEachWritingMode(style: String) async throws {
+        let page = await Page(Self.paragraphs(60, style: style))
+        #expect(try await place(page) == 0, "The chapter opens at its start.")
+        _ = try await page.run("window.asabunko.goToPart(0.5)")
+        #expect(abs(try await place(page) - 0.5) < 0.02)
+        #expect((try await page.run("return window.asabunko.visible()") as? String)?.hasPrefix("Line 1.") == false)
+        // Larger text makes the chapter longer, and the place stays at the same part.
+        _ = try await page.run("window.asabunko.applyStyle('body { font-size: 30px }')")
+        #expect(abs(try await place(page) - 0.5) < 0.02)
+        #expect(try await page.run("return window.asabunko.find('Line 50.')") as? Bool == true)
+        let shows = "const r = document.getElementById('p50').getBoundingClientRect(); return r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight"
+        #expect(try await page.run(shows) as? Bool == true)
+        _ = try await page.run("window.asabunko.goToPart(1)")
+        #expect(try await place(page) > 0.98)
+    }
+
+    @Test func aStyleThatMakesAShortChapterLongKeepsItsStart() async throws {
+        let page = await Page(Self.paragraphs(2))
+        #expect(try await place(page) == 1, "The chapter fits the screen.")
+        _ = try await page.run("window.asabunko.applyStyle('p { height: 900px }')")
+        #expect(try await place(page) == 0)
+    }
 }
