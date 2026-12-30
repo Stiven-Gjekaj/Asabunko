@@ -68,6 +68,13 @@ import Testing
         #expect(try Data(contentsOf: ComicImporter.pages(in: book)[0]) == pngData(gray: 0.2))
     }
 
+    @Test func keepsTheOrderOfMoreThan9999Pages() throws {
+        let folder = try temporaryFolder()
+        let names = [999, 1_000, 9_998, 9_999, 10_000].map { ComicImporter.pageName($0, extension: "png") }
+        for name in names { try Data().write(to: folder.appendingPathComponent(name)) }
+        #expect(ComicImporter.pages(in: folder).map(\.lastPathComponent) == ["1000.png", "1001.png", "9999.png", "10000.png", "10001.png"])
+    }
+
     @Test func failsAndLeavesNoFolderWhenTheArchiveHasNoImages() throws {
         let work = try temporaryFolder()
         let archive = work.appendingPathComponent("empty.cbz")

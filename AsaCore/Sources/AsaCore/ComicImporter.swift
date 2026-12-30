@@ -80,8 +80,8 @@ public enum ComicImporter {
     /// The names of the pages in a book folder, in the order of reading.
     public static func pages(in folder: URL) -> [URL] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-        return names.filter { isPage($0) && !$0.hasPrefix(".") && !$0.hasPrefix("cover.") }
-            .sorted()
+        // The name of page 10000 has five digits, so the order of the text is not the order of the pages.
+        return NaturalOrder.sorted(names.filter { isPage($0) && !$0.hasPrefix(".") && !$0.hasPrefix("cover.") })
             .map { folder.appendingPathComponent($0) }
     }
 
