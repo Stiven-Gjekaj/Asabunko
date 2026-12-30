@@ -174,6 +174,11 @@ struct NovelReaderScreen: View {
             Task { await control.go(place) }
             return
         }
+        // The speech goes on in the chapter that shows.
+        if speaker.speaking {
+            speaker.stop()
+            speakNext = true
+        }
         self.place = place
         chapter = index
         app.update(bookID) { $0.read(chapter: index, position: position) }

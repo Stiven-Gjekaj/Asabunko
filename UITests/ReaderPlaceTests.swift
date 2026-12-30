@@ -35,7 +35,7 @@ final class ReaderPlaceTests: XCTestCase {
     private var savedPlace: Double { library.savedBook(id)["position"] as? Double ?? 0 }
 
     func testTheNovelGoesToThePlaceThatTheUserChooses() throws {
-        try library.novel(id, [("One", "<p><a href=\"c1.xhtml#p50\">Go to the note</a></p>" + SeededLibrary.paragraphs("Alpha")), ("Two", SeededLibrary.paragraphs("Beta"))])
+        try library.novel(id, [("One", "<p><a href=\"c1.xhtml#p50\">Go to the note</a></p>" + SeededLibrary.paragraphs("Alpha")), ("Two", SeededLibrary.paragraphs("Beta", 50))])
         let mark: [String: Any] = ["id": UUID().uuidString, "book": id.uuidString, "chapter": 0, "position": 0.8, "text": "Later place", "kind": "bookmark", "created": "2026-01-01T10:00:00Z"]
         try library.write([library.book(id, "Long Novel", format: "novel", count: 2)], extra: ["marks": [mark]])
         app.launch()
@@ -60,5 +60,18 @@ final class ReaderPlaceTests: XCTestCase {
         XCTAssertTrue(shows("Beta 50"))
         XCTAssertEqual(library.savedBook(id)["page"] as? Int, 1)
         XCTAssertGreaterThan(savedPlace, 0.6)
+
+        // The speech goes with the reader into the other chapter. Each paragraph has two sentences.
+        app.buttons["Previous chapter"].tap()
+        XCTAssertTrue(shows("Alpha 1"))
+        app.buttons["Read aloud"].tap()
+        let stop = app.buttons["Stop reading aloud"]
+        XCTAssertTrue(stop.waitForExistence(timeout: 10))
+        XCTAssertEqual((stop.value as? String)?.hasSuffix("of 120"), true, stop.value as? String ?? "")
+        app.buttons["Next chapter"].tap()
+        let second = expectation(for: NSPredicate(format: "value ENDSWITH 'of 100'"), evaluatedWith: stop)
+        wait(for: [second], timeout: 15)
+        XCTAssertTrue(app.staticTexts["Chapter 2 of 2"].exists)
+        stop.tap()
     }
 }
