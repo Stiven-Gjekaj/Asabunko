@@ -54,10 +54,10 @@ public final class PaperbackExtension: OnlineSource, @unchecked Sendable {
 
     struct Section: Decodable { let id: String; let title: String; let type: Int }
 
-    public init(info: SourceInfo, code: String, stateFile: URL?, userAgent: String, fetcher: @escaping Fetcher) async throws {
+    public init(info: SourceInfo, code: String, stateFile: URL?, secrets: PaperbackSecrets? = nil, userAgent: String, fetcher: @escaping Fetcher) async throws {
         self.info = info
         runtime = try JSRuntime(name: "paperback.\(info.id)", fetcher: fetcher)
-        state = PaperbackState(file: stateFile)
+        state = PaperbackState(file: stateFile, secrets: secrets)
         Self.installNatives(runtime, state: state, userAgent: userAgent)
         guard let prelude = Bundle.module.url(forResource: "paperback", withExtension: "js") else { throw JSRuntimeError.script("No paperback.js") }
         try runtime.evaluate(try String(contentsOf: prelude, encoding: .utf8), url: "paperback.js")
@@ -328,26 +328,50 @@ public final class PaperbackExtension: OnlineSource, @unchecked Sendable {
     }
 }
 
+/// The place of the secure state of one extension, as one text. The app gives an entry of the Keychain.
+public struct PaperbackSecrets: Sendable {
+    let read: @Sendable () -> String?
+    let write: @Sendable (String?) -> Void
+
+    public init(read: @escaping @Sendable () -> String?, write: @escaping @Sendable (String?) -> Void) {
+        self.read = read
+        self.write = write
+    }
+}
+
 /// The state of one extension, as JSON text for each key. It stays in a file next to the code of the extension.
+/// The secure state stays in the secrets of the device.
 final class PaperbackState: @unchecked Sendable {
+    /// The file. Its secure values are from an older version, and they stay only until they are in the secrets.
     private struct Stored: Codable { var plain: [String: String] = [:]; var secure: [String: String] = [:] }
     private var stored: Stored
+    private var secure: [String: String]
     private let file: URL?
+    private let secrets: PaperbackSecrets?
     private let lock = NSLock()
 
-    init(file: URL?) {
+    init(file: URL?, secrets: PaperbackSecrets? = nil) {
         self.file = file
+        self.secrets = secrets
         stored = file.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Stored.self, from: $0) } ?? Stored()
+        let kept = secrets?.read().flatMap { try? JSONDecoder().decode([String: String].self, from: Data($0.utf8)) } ?? [:]
+        secure = kept.merging(stored.secure) { _, old in old }
+        if !stored.secure.isEmpty { writeSecure() }
     }
 
     func get(_ key: String, secure: Bool) -> String? {
-        lock.withLock { secure ? stored.secure[key] : stored.plain[key] }
+        lock.withLock { secure ? self.secure[key] : stored.plain[key] }
     }
 
     func set(_ key: String, value: String?, secure: Bool) {
         lock.withLock {
-            if secure { stored.secure[key] = value } else { stored.plain[key] = value }
-            write()
+            if secure {
+                self.secure[key] = value
+                writeSecure()
+            } else {
+                stored.plain[key] = value
+                write()
+            }
         }
     }
 
@@ -356,6 +380,17 @@ final class PaperbackState: @unchecked Sendable {
             stored.plain = [:]
             write()
         }
+    }
+
+    /// Puts the secure state into the secrets. A value of the file goes only when the secrets have it, so that no sign-in is lost.
+    private func writeSecure() {
+        let text = secure.isEmpty ? nil : (try? JSONEncoder().encode(secure)).map { String(decoding: $0, as: UTF8.self) }
+        secrets?.write(text)
+        let moved = secrets != nil && secrets?.read() == text
+        let left = moved ? [:] : secure.filter { stored.secure[$0.key] != nil }
+        guard left != stored.secure else { return }
+        stored.secure = left
+        write()
     }
 
     private func write() {

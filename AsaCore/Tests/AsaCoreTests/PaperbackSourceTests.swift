@@ -29,6 +29,14 @@ private func load(_ code: String, body: String = "", seen: SeenRequests? = nil) 
     }
 }
 
+/// The place of a secret in memory. With `works` false, it refuses each secret.
+private final class SecretBox: @unchecked Sendable {
+    private let works: Bool
+    private(set) var value: String?
+    init(works: Bool = true) { self.works = works }
+    var secrets: PaperbackSecrets { PaperbackSecrets(read: { self.value }, write: { if self.works { self.value = $0 } }) }
+}
+
 @Suite struct PaperbackSourceTests {
     @Test func keepsTheChaptersOfTwoSeriesApart() async throws {
         let source = try await load(bundle(chapters: "[{ chapterId: 'chapter-1', sourceManga, chapNum: 1 }]"))
@@ -117,5 +125,41 @@ private func load(_ code: String, body: String = "", seen: SeenRequests? = nil) 
         #expect(seen.all.isEmpty)
         let form = try await source.formAction(root.id, row: "login", input: .callback(URL(string: start + "&state=" + state)!))
         #expect(form.sections[0].rows[0].value == "t")
+    }
+
+    @Test func keepsTheSecureStateInTheSecretsOfTheDevice() throws {
+        let file = try temporaryFolder().appendingPathComponent("state.json")
+        let box = SecretBox()
+        let state = PaperbackState(file: file, secrets: box.secrets)
+        state.set("name", value: "\"Mina\"", secure: false)
+        state.set("token", value: "\"my-secret\"", secure: true)
+        let text = try String(contentsOf: file, encoding: .utf8)
+        #expect(text.contains("Mina") && !text.contains("my-secret"))
+        let next = PaperbackState(file: file, secrets: box.secrets)
+        #expect(next.get("token", secure: true) == "\"my-secret\"")
+        #expect(next.get("token", secure: false) == nil)
+        next.set("token", value: nil, secure: true)
+        #expect(box.value == nil, "An extension with no secure value keeps no entry.")
+    }
+
+    @Test func movesTheSecureStateOfAnOlderVersion() throws {
+        let file = try temporaryFolder().appendingPathComponent("state.json")
+        let old = Data(#"{"plain":{"name":"1"},"secure":{"token":"\"my-secret\"","other":"2"}}"#.utf8)
+        try old.write(to: file)
+        // The device refuses the secret, so the only copy stays in the file.
+        let broken = SecretBox(works: false)
+        let kept = PaperbackState(file: file, secrets: broken.secrets)
+        #expect(kept.get("token", secure: true) == "\"my-secret\"")
+        kept.set("other", value: nil, secure: true)
+        kept.set("new", value: "3", secure: true)
+        let text = try String(contentsOf: file, encoding: .utf8)
+        #expect(text.contains("my-secret") && !text.contains("other") && !text.contains("new"))
+
+        let box = SecretBox()
+        let moved = PaperbackState(file: file, secrets: box.secrets)
+        #expect(moved.get("token", secure: true) == "\"my-secret\"")
+        #expect(moved.get("name", secure: false) == "1")
+        #expect(try !String(contentsOf: file, encoding: .utf8).contains("my-secret"))
+        #expect(PaperbackState(file: file, secrets: box.secrets).get("token", secure: true) == "\"my-secret\"")
     }
 }

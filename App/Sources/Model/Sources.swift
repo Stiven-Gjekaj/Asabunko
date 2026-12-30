@@ -69,6 +69,9 @@ extension AppModel {
         return pluginsFolder.appendingPathComponent(installed.list.uuidString).appendingPathComponent(safe + ".code")
     }
 
+    /// The name of the entry of a source in the Keychain, for the secure state of a Paperback extension.
+    nonisolated private static func secretName(of installed: InstalledSource) -> String { "paperback." + installed.id }
+
     /// The fetcher of a server with an account: it adds the user name and the password of its line.
     nonisolated static func fetcher(for link: SourceLink) -> Fetcher {
         { request in
@@ -125,6 +128,7 @@ extension AppModel {
     func uninstall(_ installed: InstalledSource) {
         try? FileManager.default.removeItem(at: codeFile(of: installed))
         try? FileManager.default.removeItem(at: codeFile(of: installed).deletingPathExtension().appendingPathExtension("settings.json"))
+        Keychain.setSecret(nil, for: Self.secretName(of: installed))
         LoadedSources.shared.remove(installed.id)
         changeLibrary { $0.installed.removeAll { $0.id == installed.id } }
     }
@@ -159,8 +163,10 @@ extension AppModel {
         case .paperback:
             let file = codeFile(of: installed)
             let code = String(decoding: try Data(contentsOf: file), as: UTF8.self)
+            let name = Self.secretName(of: installed)
             source = try await PaperbackExtension(
                 info: installed.info, code: code, stateFile: file.deletingPathExtension().appendingPathExtension("settings.json"),
+                secrets: PaperbackSecrets(read: { Keychain.secret(name) }, write: { Keychain.setSecret($0, for: name) }),
                 userAgent: Network.userAgent, fetcher: appFetcher
             )
         case .aidoku:
