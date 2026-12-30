@@ -349,14 +349,15 @@ final class AidokuHost: @unchecked Sendable {
         installScript(define: define)
     }
 
+    private func request(_ rid: Int32) -> Request? {
+        if case let .request(request)? = item(rid) { return request }
+        return nil
+    }
+
     private func installNet(define: (String, String, [ValueType], [ValueType], @escaping ([Value]) throws -> [Value]) -> Void) {
         let i32 = Self.i32
         let result = Self.result
         let methods = ["GET", "POST", "PUT", "HEAD", "DELETE", "PATCH", "OPTIONS", "CONNECT", "TRACE"]
-        func request(_ rid: Int32) -> Request? {
-            if case let .request(request)? = item(rid) { return request }
-            return nil
-        }
         define("net", "init", [.i32], [.i32]) { [unowned self] a in
             let method = Int(i32(a[0]))
             guard methods.indices.contains(method) else { return result(-3) }
@@ -401,7 +402,7 @@ final class AidokuHost: @unchecked Sendable {
             }
             return result(failed ? -10 : 0)
         }
-        define("net", "data_len", [.i32], [.i32]) { a in
+        define("net", "data_len", [.i32], [.i32]) { [unowned self] a in
             guard let response = request(i32(a[0]))?.response else { return result(-8) }
             return result(Int32(response.body.count))
         }
@@ -411,7 +412,7 @@ final class AidokuHost: @unchecked Sendable {
             guard count >= 0, count <= response.body.count, write(response.body.prefix(count), at: i32(a[1])) else { return result(-11) }
             return result(0)
         }
-        define("net", "get_status_code", [.i32], [.i32]) { a in
+        define("net", "get_status_code", [.i32], [.i32]) { [unowned self] a in
             guard let response = request(i32(a[0]))?.response else { return result(-8) }
             return result(Int32(response.status))
         }

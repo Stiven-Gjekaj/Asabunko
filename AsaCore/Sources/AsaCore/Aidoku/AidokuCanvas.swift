@@ -117,11 +117,13 @@ extension AidokuHost {
         return path
     }
 
+    private func canvas(_ rid: Int32) -> AidokuCanvas? { if case let .canvas(canvas)? = item(rid) { return canvas }; return nil }
+    private func picture(_ rid: Int32) -> AidokuPicture? { if case let .image(picture)? = item(rid) { return picture }; return nil }
+    private func image(_ rid: Int32) -> CGImage? { picture(rid)?.image }
+
+    /// The closures of the imports hold the host as unowned, because the host holds the imports.
     func installCanvas(define: (String, String, [ValueType], [ValueType], @escaping ([Value]) throws -> [Value]) -> Void) {
         let i32 = Self.i32, f32 = Self.f32, result = Self.result
-        func canvas(_ rid: Int32) -> AidokuCanvas? { if case let .canvas(canvas)? = item(rid) { return canvas }; return nil }
-        func picture(_ rid: Int32) -> AidokuPicture? { if case let .image(picture)? = item(rid) { return picture }; return nil }
-        func image(_ rid: Int32) -> CGImage? { picture(rid)?.image }
         func float(_ value: Value) -> CGFloat { CGFloat(f32(value)) }
 
         define("canvas", "new_context", [.f32, .f32], [.i32]) { [unowned self] a in
@@ -129,13 +131,13 @@ extension AidokuHost {
                   let canvas = AidokuCanvas(width: width, height: height) else { return result(-6) }
             return result(add(.canvas(canvas)))
         }
-        define("canvas", "set_transform", [.i32, .f32, .f32, .f32, .f32, .f32], [.i32]) { a in
+        define("canvas", "set_transform", [.i32, .f32, .f32, .f32, .f32, .f32], [.i32]) { [unowned self] a in
             guard let canvas = canvas(i32(a[0])) else { return result(-1) }
             let transform = CGAffineTransform(translationX: float(a[1]), y: float(a[2])).scaledBy(x: float(a[3]), y: float(a[4])).rotated(by: float(a[5]))
             canvas.setTransform(transform)
             return result(0)
         }
-        define("canvas", "copy_image", [.i32, .i32, .f32, .f32, .f32, .f32, .f32, .f32, .f32, .f32], [.i32]) { a in
+        define("canvas", "copy_image", [.i32, .i32, .f32, .f32, .f32, .f32, .f32, .f32, .f32, .f32], [.i32]) { [unowned self] a in
             guard let canvas = canvas(i32(a[0])) else { return result(-1) }
             guard let picture = image(i32(a[1])) else { return result(-2) }
             let source = CGRect(x: float(a[2]), y: float(a[3]), width: float(a[4]), height: float(a[5])).integral
@@ -143,7 +145,7 @@ extension AidokuHost {
             canvas.draw(part, in: CGRect(x: float(a[6]), y: float(a[7]), width: float(a[8]), height: float(a[9])))
             return result(0)
         }
-        define("canvas", "draw_image", [.i32, .i32, .f32, .f32, .f32, .f32], [.i32]) { a in
+        define("canvas", "draw_image", [.i32, .i32, .f32, .f32, .f32, .f32], [.i32]) { [unowned self] a in
             guard let canvas = canvas(i32(a[0])) else { return result(-1) }
             guard let picture = image(i32(a[1])) else { return result(-2) }
             canvas.draw(picture, in: CGRect(x: float(a[2]), y: float(a[3]), width: float(a[4]), height: float(a[5])))
@@ -235,7 +237,7 @@ extension AidokuHost {
             guard let data = picture.fileData else { return result(-3) }
             return result(add(.bytes(data)))
         }
-        define("canvas", "get_image_width", [.i32], [.f32]) { a in [.f32(Float(image(i32(a[0]))?.width ?? 0).bitPattern)] }
-        define("canvas", "get_image_height", [.i32], [.f32]) { a in [.f32(Float(image(i32(a[0]))?.height ?? 0).bitPattern)] }
+        define("canvas", "get_image_width", [.i32], [.f32]) { [unowned self] a in [.f32(Float(image(i32(a[0]))?.width ?? 0).bitPattern)] }
+        define("canvas", "get_image_height", [.i32], [.f32]) { [unowned self] a in [.f32(Float(image(i32(a[0]))?.height ?? 0).bitPattern)] }
     }
 }

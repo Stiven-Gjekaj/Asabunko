@@ -200,11 +200,11 @@ final class AidokuWebView: @unchecked Sendable {
 }
 
 extension AidokuHost {
+    private func script(_ rid: Int32) -> AidokuScript? { if case let .script(script)? = item(rid) { return script }; return nil }
+    private func web(_ rid: Int32) -> AidokuWebView? { if case let .webView(view)? = item(rid) { return view }; return nil }
+
     func installScript(define: (String, String, [ValueType], [ValueType], @escaping ([Value]) throws -> [Value]) -> Void) {
         let i32 = Self.i32, result = Self.result
-        func script(_ rid: Int32) -> AidokuScript? { if case let .script(script)? = item(rid) { return script }; return nil }
-        func web(_ rid: Int32) -> AidokuWebView? { if case let .webView(view)? = item(rid) { return view }; return nil }
-
         define("js", "context_create", [], [.i32]) { [unowned self] _ in result(add(.script(AidokuScript()))) }
         define("js", "context_eval", [.i32, .i32, .i32], [.i32]) { [unowned self] a in
             guard let script = script(i32(a[0])) else { return result(-2) }
@@ -239,7 +239,7 @@ extension AidokuHost {
             view.loadHTML(string(i32(a[1]), i32(a[2])), base: base)
             return result(0)
         }
-        define("js", "webview_wait_for_load", [.i32], [.i32]) { a in
+        define("js", "webview_wait_for_load", [.i32], [.i32]) { [unowned self] a in
             guard let view = web(i32(a[0])) else { return result(-2) }
             return result(view.waitForLoad() ? 0 : -1)
         }

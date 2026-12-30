@@ -198,4 +198,14 @@ private func fakeSource() throws -> Data {
         #expect(try host.queue.sync { try host.call("result", []) } == Data())
         #expect(throws: AidokuHost.Failure.message("")) { try host.queue.sync { try host.call("error", []) } }
     }
+
+    @Test func leavesTheMemoryWhenNothingUsesIt() throws {
+        weak var left: AidokuHost?
+        try autoreleasepool {
+            let host = try host()
+            _ = try host.queue.sync { try host.invoke("freed", []) }
+            left = host
+        }
+        #expect(left == nil)
+    }
 }
