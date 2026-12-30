@@ -74,4 +74,30 @@ final class ReaderPlaceTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Chapter 2 of 2"].exists)
         stop.tap()
     }
+
+    private func openComic(_ sizes: [CGSize]) throws {
+        try library.comic(id, sizes)
+        try library.write([library.book(id, "Test Comic", format: "comic", count: sizes.count)])
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        open("Test Comic")
+    }
+
+    /// The numbers of the pages on the screen.
+    private var shownPages: [String] {
+        let screen = app.windows.firstMatch.frame
+        return app.images.matching(NSPredicate(format: "label BEGINSWITH 'Page '")).allElementsBoundByIndex
+            .filter { screen.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }.map { String($0.label.dropFirst(5)) }
+    }
+
+    func testTheSliderShowsThePageOfItsNumber() throws {
+        app.launchArguments += ["-reader.fit", "screen", "-reader.crop", "NO"]
+        try openComic(Array(repeating: CGSize(width: 800, height: 1200), count: 30))
+        for place in [0.9, 0.3, 0.7, 0.1, 0.95] {
+            app.sliders["Page"].adjust(toNormalizedSliderPosition: place)
+            sleep(2)
+            let label = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH ' of 30'")).firstMatch.label
+            XCTAssertEqual(shownPages, [label.replacingOccurrences(of: " of 30", with: "")])
+        }
+    }
 }

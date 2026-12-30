@@ -100,9 +100,13 @@ struct PagedReader: UIViewControllerRepresentable {
         coordinator.turning = true
         controller.setViewControllers([next], direction: direction, animated: true) { [weak controller] _ in
             // A second set with no animation clears the pages that UIPageViewController keeps from the animation.
+            // A newer turn can come while this one moves, so the page is the one that the reader is at now.
             DispatchQueue.main.async {
-                controller?.setViewControllers([next], direction: direction, animated: false)
                 coordinator.turning = false
+                let target = Spreads.index(of: coordinator.parent.page, in: coordinator.parent.spreads)
+                let shown = controller?.viewControllers?.first as? PageController
+                guard let page = shown?.spread == target ? shown : coordinator.controller(at: target) else { return }
+                controller?.setViewControllers([page], direction: direction, animated: false)
             }
         }
     }
