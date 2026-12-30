@@ -3,6 +3,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
+@testable import AsaCore
 
 /// A new empty folder for one test.
 func temporaryFolder() throws -> URL {
@@ -56,4 +57,27 @@ func pngData(width: Int = 40, height: Int = 60, gray: CGFloat = 0.5) -> Data {
 func comicInfo(_ fields: [String: String]) -> Data {
     let body = fields.sorted { $0.key < $1.key }.map { "  <\($0.key)>\($0.value)</\($0.key)>" }.joined(separator: "\n")
     return Data("<?xml version=\"1.0\"?>\n<ComicInfo>\n\(body)\n</ComicInfo>\n".utf8)
+}
+
+/// Writes the data to a file, imports it, and gives the result and the folder of the book.
+func importFile(_ name: String, _ data: Data) throws -> (book: ImportedBook, folder: URL) {
+    let work = try temporaryFolder()
+    let file = work.appendingPathComponent(name)
+    try data.write(to: file)
+    let folder = work.appendingPathComponent("book")
+    return (try BookImporter.importBook(from: file, into: folder), folder)
+}
+
+/// Writes a ZIP with the files, imports it, and gives the result and the folder of the book.
+func importZip(_ name: String, _ files: [(String, Data)]) throws -> (book: ImportedBook, folder: URL) {
+    let file = try temporaryFolder().appendingPathComponent(name)
+    try writeArchive(.zip, to: file, files: files)
+    return try importFile(name, Data(contentsOf: file))
+}
+
+/// The text of all chapters of a novel, one after the other.
+func chapterText(_ folder: URL) throws -> String {
+    try Novel.load(from: folder).chapters
+        .map { try String(contentsOf: folder.appendingPathComponent($0.path), encoding: .utf8) }
+        .joined(separator: "\n")
 }

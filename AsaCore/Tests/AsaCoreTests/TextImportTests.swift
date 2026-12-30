@@ -30,6 +30,17 @@ import Testing
         #expect(parts.first?.title == "Part 1")
     }
 
+    @Test(arguments: ["\u{0C}", "\u{00}", "\u{1B}", "\u{FFFE}"])
+    func leavesOutACharacterThatXMLDoesNotPermit(character: String) throws {
+        let (_, folder) = try importFile("n.txt", Data("Page one.\n\(character)Page two.\nPage three.\n".utf8))
+        #expect(try XMLElement.parse(Data(contentsOf: folder.appendingPathComponent("chapters/0001.xhtml"))) != nil)
+        #expect(try chapterText(folder).contains("<p>Page two.</p>\n<p>Page three.</p>"))
+    }
+
+    @Test func escapesASignWithACombiningMark() {
+        #expect(XHTML.escape("a &\u{301} b <\u{301}") == "a &amp;\u{301} b &lt;\u{301}")
+    }
+
     @Test func readsShiftJIS() throws {
         let data = try #require("こんにちは、世界".data(using: .shiftJIS))
         #expect(TextDecoding.decode(data) == "こんにちは、世界")

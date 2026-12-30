@@ -49,19 +49,22 @@ public struct Novel: Codable, Sendable, Equatable {
 
 /// Writes text as simple XHTML, so that each importer of text gives the same kind of chapter.
 public enum XHTML {
+    /// Escapes the signs of XML, and leaves out the characters that XML does not permit, such as a form feed.
+    /// One such character stops the parser, and the reader then shows no more of the chapter.
     public static func escape(_ text: String) -> String {
-        var out = ""
-        out.reserveCapacity(text.count)
-        for ch in text {
-            switch ch {
-            case "&": out += "&amp;"
-            case "<": out += "&lt;"
-            case ">": out += "&gt;"
-            case "\"": out += "&quot;"
-            default: out.append(ch)
+        var out = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars {
+            switch scalar {
+            case "&": out.append(contentsOf: "&amp;".unicodeScalars)
+            case "<": out.append(contentsOf: "&lt;".unicodeScalars)
+            case ">": out.append(contentsOf: "&gt;".unicodeScalars)
+            case "\"": out.append(contentsOf: "&quot;".unicodeScalars)
+            case "\t", "\n", "\r": out.append(scalar)
+            case "\u{0}"..."\u{1F}", "\u{FFFE}", "\u{FFFF}": break
+            default: out.append(scalar)
             }
         }
-        return out
+        return String(out)
     }
 
     public static func document(title: String?, body: String, language: String? = nil) -> String {
