@@ -302,7 +302,7 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
             genres: manga.tags ?? [],
             chapters: list.filter { !$0.locked }.map { chapter in
                 OnlineChapter(
-                    id: chapter.key, title: chapter.displayTitle, number: chapter.chapterNumber.map(Double.init),
+                    id: chapter.key, title: chapter.displayTitle, number: chapter.chapterNumber.flatMap { $0.isFinite ? Double($0) : nil },
                     date: chapter.dateUploaded.map { Date(timeIntervalSince1970: TimeInterval($0)).formatted(.iso8601.year().month().day()) },
                     group: chapter.scanlators?.joined(separator: ", ")
                 )

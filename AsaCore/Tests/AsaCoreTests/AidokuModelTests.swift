@@ -33,4 +33,13 @@ import Testing
         #expect(Aidoku.Chapter(key: "a", chapterNumber: 12.5).displayTitle == "Ch. 12.5")
         #expect(Aidoku.Chapter(key: "a").displayTitle == "a")
     }
+
+    @Test func namesAChapterWhoseNumberIsNotAnInteger() {
+        #expect(Aidoku.Chapter(key: "a", chapterNumber: 1e20).displayTitle == "Ch. 1e+20")
+        #expect(Aidoku.Chapter(key: "a", title: "Rain", chapterNumber: .infinity, volumeNumber: .nan).displayTitle == "Rain")
+    }
+
+    @Test func givesNoNameToAStatusThatItDoesNotKnow() {
+        #expect([0, 1, 4, 5, .max].map { Aidoku.Manga(key: "a", title: "", status: $0).statusName } == [nil, "Ongoing", "Hiatus", nil, nil])
+    }
 }

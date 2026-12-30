@@ -1,0 +1,94 @@
+import Foundation
+import Testing
+import WAT
+@testable import AsaCore
+
+/// Bytes as the text of a data segment in WAT.
+private func wat(_ data: Data) -> String { data.map { String(format: "\\%02x", $0) }.joined() }
+
+/// A result buffer of aidoku-rs: the total length, the capacity, and the postcard data.
+private func buffer(_ write: (inout PostcardWriter) -> Void) -> Data {
+    var w = PostcardWriter()
+    write(&w)
+    var total = Int32(w.data.count + 8).littleEndian
+    return Data(bytes: &total, count: 4) + Data(count: 4) + w.data
+}
+
+/// A list of pages. Each item writes its content, and the list adds the fields that each page has.
+private func pageList(_ contents: [(inout PostcardWriter) -> Void]) -> Data {
+    buffer { w in w.list(contents) { w, write in write(&w); w.u8(0); w.bool(false); w.u8(0) } }
+}
+
+private func urlPage(_ url: String) -> (inout PostcardWriter) -> Void { { $0.unsigned(0); $0.string(url); $0.u8(0) } }
+private func textPage(_ text: String) -> (inout PostcardWriter) -> Void { { $0.unsigned(1); $0.string(text) } }
+private func zipPage(_ url: String, _ path: String) -> (inout PostcardWriter) -> Void { { $0.unsigned(3); $0.string(url); $0.string(path) } }
+
+private func manga(_ key: String = "a", chapters: [Aidoku.Chapter]? = nil) -> Data {
+    buffer { w in
+        var manga = Aidoku.Manga(key: key, title: key)
+        manga.chapters = chapters
+        manga.write(&w)
+    }
+}
+
+/// The exports of a source with fixed details and a fixed list of pages.
+private func fixedPages(_ list: Data) -> String {
+    """
+    (data (i32.const 1024) "\(wat(list))")
+    (data (i32.const 2048) "\(wat(manga()))")
+    (func (export "get_manga_update") (param i32 i32 i32) (result i32) (i32.const 2048))
+    (func (export "get_page_list") (param i32 i32) (result i32) (i32.const 1024))
+    """
+}
+
+private let netImports = """
+(import "net" "init" (func $init (param i32) (result i32)))
+(import "net" "set_url" (func $url (param i32 i32 i32) (result i32)))
+(import "net" "set_body" (func $body (param i32 i32 i32) (result i32)))
+(import "net" "set_timeout" (func $timeout (param i32 f64) (result i32)))
+(import "net" "send" (func $send (param i32) (result i32)))
+(import "env" "sleep" (func $sleep (param i32)))
+"""
+
+private func answer(_ data: Data) -> Fetcher {
+    { request in (data, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!) }
+}
+
+/// A source from the exports of a small module in WAT.
+private func makeSource(_ body: String, imports: String = "", id: String = UUID().uuidString, url: String = "https://site.test",
+                        fetcher: @escaping Fetcher = answer(Data())) throws -> AidokuSource {
+    let module = """
+    (module
+      (import "std" "read_buffer" (func $read (param i32 i32 i32) (result i32)))
+      \(imports)
+      (memory (export "memory") 1)
+      (func (export "start"))
+      (func (export "free_result") (param i32))
+      \(body))
+    """
+    let file = try temporaryFolder().appendingPathComponent("x.aix")
+    let manifest = #"{"info":{"id":"x","name":"X","url":"\#(url)","languages":["en"]}}"#
+    try writeArchive(.zip, to: file, files: [("Payload/main.wasm", Data(try wat2wasm(module))), ("Payload/source.json", Data(manifest.utf8))])
+    let info = SourceInfo(id: id, name: id, language: "en", version: "1", icon: nil, code: URL(string: "https://x.test/a")!, novels: false)
+    return try AidokuSource(info: info, package: file, settings: nil, fetcher: fetcher)
+}
+
+private let chapterOne = OnlineChapter(id: "1", title: "One")
+private let seriesA = OnlineSeries(id: "a", title: "A")
+
+private func pages(of source: AidokuSource, chapter: OnlineChapter = chapterOne) async throws -> [URLRequest] {
+    guard case let .pages(pages) = try await source.content(of: chapter, in: seriesA) else { return [] }
+    return pages
+}
+
+/// A source from a module in WAT, with its network and its settings.
+@Suite struct AidokuSourceTests {
+    @Test func givesNoNumberToAChapterWhoseNumberIsNotFinite() async throws {
+        let list = [Aidoku.Chapter(key: "2", chapterNumber: 2.5), Aidoku.Chapter(key: "1", chapterNumber: .infinity)]
+        let source = try makeSource("""
+        (data (i32.const 2048) "\(wat(manga(chapters: list)))")
+        (func (export "get_manga_update") (param i32 i32 i32) (result i32) (i32.const 2048))
+        """)
+        #expect(try await source.details(of: seriesA).chapters.map(\.number) == [nil, 2.5])
+    }
+}

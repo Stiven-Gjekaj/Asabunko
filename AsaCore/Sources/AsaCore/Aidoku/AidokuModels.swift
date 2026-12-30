@@ -49,7 +49,7 @@ enum Aidoku {
 
         /// The status in words, from the variants of MangaStatus.
         var statusName: String? {
-            ["Ongoing", "Completed", "Cancelled", "Hiatus"].indices.contains(Int(status) - 1) ? ["Ongoing", "Completed", "Cancelled", "Hiatus"][Int(status) - 1] : nil
+            [nil, "Ongoing", "Completed", "Cancelled", "Hiatus"][safe: Int(clamping: status)] ?? nil
         }
     }
 
@@ -89,10 +89,9 @@ enum Aidoku {
 
         /// "Vol. 2 Ch. 12: The Rain", "Ch. 12", or the title of the source.
         var displayTitle: String {
-            func number(_ value: Float) -> String { value == value.rounded() ? String(Int(value)) : String(value) }
             var parts: [String] = []
-            if let volumeNumber { parts.append("Vol. \(number(volumeNumber))") }
-            if let chapterNumber { parts.append("Ch. \(number(chapterNumber))") }
+            if let volumeNumber, volumeNumber.isFinite { parts.append("Vol. \(volumeNumber.plainText)") }
+            if let chapterNumber, chapterNumber.isFinite { parts.append("Ch. \(chapterNumber.plainText)") }
             let head = parts.joined(separator: " ")
             guard let title = title?.nonEmpty else { return head.isEmpty ? key : head }
             return head.isEmpty ? title : "\(head): \(title)"
