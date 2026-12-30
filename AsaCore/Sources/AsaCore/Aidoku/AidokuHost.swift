@@ -231,9 +231,9 @@ final class AidokuHost: @unchecked Sendable {
         defer { _ = try? invoke("free_result", [.i32(UInt32(bitPattern: pointer))]) }
         if mark == -1 {
             let total = int32(at: pointer + 8)
-            throw Failure.message(string(pointer + 12, max(total - 12, 0)))
+            throw Failure.message(string(pointer + 12, max(total, 12) - 12))
         }
-        return read(pointer + 8, max(mark - 8, 0))
+        return read(pointer + 8, max(mark, 8) - 8)
     }
 
     // MARK: The network, which blocks the queue of the source
@@ -291,7 +291,7 @@ final class AidokuHost: @unchecked Sendable {
         define("std", "read_buffer", [.i32, .i32, .i32], [.i32]) { [unowned self] a in
             guard case let .bytes(data)? = item(i32(a[0])) else { return result(-1) }
             let count = Int(i32(a[2]))
-            guard count <= data.count, write(data.prefix(count), at: i32(a[1])) else { return result(-3) }
+            guard count >= 0, count <= data.count, write(data.prefix(count), at: i32(a[1])) else { return result(-3) }
             return result(0)
         }
         define("std", "current_date", [], [.f64]) { _ in [.f64(Date().timeIntervalSince1970.rounded(.down).bitPattern)] }
@@ -389,7 +389,7 @@ final class AidokuHost: @unchecked Sendable {
         define("net", "read_data", [.i32, .i32, .i32], [.i32]) { [unowned self] a in
             guard let response = request(i32(a[0]))?.response else { return result(-8) }
             let count = Int(i32(a[2]))
-            guard count <= response.body.count, write(response.body.prefix(count), at: i32(a[1])) else { return result(-11) }
+            guard count >= 0, count <= response.body.count, write(response.body.prefix(count), at: i32(a[1])) else { return result(-11) }
             return result(0)
         }
         define("net", "get_status_code", [.i32], [.i32]) { a in

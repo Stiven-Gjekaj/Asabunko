@@ -125,7 +125,8 @@ extension AidokuHost {
         func float(_ value: Value) -> CGFloat { CGFloat(f32(value)) }
 
         define("canvas", "new_context", [.f32, .f32], [.i32]) { [unowned self] a in
-            guard let canvas = AidokuCanvas(width: Int(f32(a[0]).rounded()), height: Int(f32(a[1]).rounded())) else { return result(-6) }
+            guard let width = Int(exactly: f32(a[0]).rounded()), let height = Int(exactly: f32(a[1]).rounded()),
+                  let canvas = AidokuCanvas(width: width, height: height) else { return result(-6) }
             return result(add(.canvas(canvas)))
         }
         define("canvas", "set_transform", [.i32, .f32, .f32, .f32, .f32, .f32], [.i32]) { a in

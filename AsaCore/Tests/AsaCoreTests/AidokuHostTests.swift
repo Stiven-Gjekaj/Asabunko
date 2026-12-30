@@ -156,4 +156,46 @@ private func fakeSource() throws -> Data {
         let found = try await source.search(String(popular.items[0].title.prefix(6)), page: 1)
         print("LIVE", id, popular.items.count, "series;", details.series.title, details.chapters.count, "chapters,", pages.count, "pages; search", found.items.count, "; first page", pages.first?.url?.absoluteString.prefix(80) ?? "")
     }
+
+    /// A host for a module with the memory and the start function that each source has.
+    private func host(_ body: String, imports: String = "") throws -> AidokuHost {
+        let module = "(module \(imports) (memory (export \"memory\") 1) (func (export \"start\")) \(body))"
+        return try AidokuHost(name: "small", wasm: Data(try wat2wasm(module)), defaults: AidokuDefaults(file: nil, initial: [:]), fetcher: fixedFetcher([:]))
+    }
+
+    @Test(arguments: ["nan", "inf", "1e20", "-1", "0"]) func refusesACanvasWithABadSize(width: String) throws {
+        let host = try host("(func (export \"draw\") (result i32) (call $context (f32.const \(width)) (f32.const 4)))",
+                            imports: #"(import "canvas" "new_context" (func $context (param f32 f32) (result i32)))"#)
+        #expect(try host.queue.sync { AidokuHost.i32(try host.invoke("draw", [])[0]) } == -6)
+    }
+
+    @Test func refusesToReadANegativeNumberOfBytes() throws {
+        let host = try host("""
+        (func (export "buffer") (param i32) (result i32) (call $buffer (local.get 0) (i32.const 64) (i32.const -1)))
+        (func (export "data") (param i32) (result i32) (call $data (local.get 0) (i32.const 64) (i32.const -1)))
+        """, imports: """
+        (import "std" "read_buffer" (func $buffer (param i32 i32 i32) (result i32)))
+        (import "net" "read_data" (func $data (param i32 i32 i32) (result i32)))
+        """)
+        let request = AidokuHost.Request()
+        request.response = (200, nil, [:], Data([1, 2]))
+        let codes = try host.queue.sync {
+            try [("buffer", AidokuHost.Item.bytes(Data([1, 2]))), ("data", .request(request))].map { name, item in
+                AidokuHost.i32(try host.invoke(name, [.i32(UInt32(bitPattern: host.add(item)))])[0])
+            }
+        }
+        #expect(codes == [-3, -11])
+    }
+
+    /// The length of a result is a number that the source writes.
+    @Test func readsAResultWithABadLength() throws {
+        let host = try host(#"""
+        (data (i32.const 64) "\00\00\00\80")
+        (data (i32.const 128) "\ff\ff\ff\ff\00\00\00\00\00\00\00\80")
+        (func (export "result") (result i32) (i32.const 64))
+        (func (export "error") (result i32) (i32.const 128))
+        """#)
+        #expect(try host.queue.sync { try host.call("result", []) } == Data())
+        #expect(throws: AidokuHost.Failure.message("")) { try host.queue.sync { try host.call("error", []) } }
+    }
 }
