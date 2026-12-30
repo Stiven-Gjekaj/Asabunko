@@ -152,6 +152,18 @@ private let site: [String: (Int, String, String)] = [
         #expect(list.first?.code.absoluteString == "https://raw.test/AllNovelFull%5Breadnovelfull%5D.js")
     }
 
+    @Test func encodesTheWordsOfASearchInTheEncodingOfTheSite() async throws {
+        let code = """
+        const urlencode = require('urlencode');
+        exports.default = { id: 'g', name: 'G', site: 'https://g.test/', version: '1', async popularNovels() { return []; },
+          async searchNovels(term) { return [urlencode.encode(term, 'gbk'), urlencode.decode('%C4%E3a%BA%C3', 'gbk'), urlencode.encode(term), urlencode.decode('%E4%BD%A0', 'utf-8')].map((path) => ({ name: 'x', path })); },
+          async parseNovel(path) { return { path, name: 'N', chapters: [] }; }, async parseChapter() { return ''; } };
+        """
+        let info = SourceInfo(id: "g", name: "G", language: "Chinese", version: "1", icon: nil, code: URL(string: "https://x.test/g.js")!, novels: true)
+        let source = try await LNReaderPlugin(info: info, code: code, fetcher: fixedFetcher([:]))
+        #expect(try await source.search("你好", page: 1).items.map(\.id) == ["%C4%E3%BA%C3", "你a好", "%E4%BD%A0%E5%A5%BD", "你"])
+    }
+
     /// Reads a real plugin from the web. It runs only with ASABUNKO_LIVE=1, because it needs the network.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ASABUNKO_LIVE"] == "1"))
     func readsARealPlugin() async throws {

@@ -21,6 +21,12 @@ extension JSRuntime {
         }
     }
 
+    /// The bytes of a text, with a question mark for a character that the encoding does not have.
+    static func encode(_ text: String, label: String) -> Data {
+        let native = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(encoding(of: label)))
+        return text.data(using: native, allowLossyConversion: true) ?? Data()
+    }
+
     static func decode(_ data: Data, label: String) -> String {
         let encoding = encoding(of: label)
         switch encoding {

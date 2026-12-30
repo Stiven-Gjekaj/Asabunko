@@ -186,6 +186,9 @@ public final class JSRuntime: @unchecked Sendable {
             guard let self else { return "" }
             return Self.decode(self.data(of: bytes), label: label)
         }
+        let encode: @convention(block) (String, String) -> Any = { [weak self] text, label in
+            self?.arrayBuffer(Self.encode(text, label: label)) ?? NSNull()
+        }
         let timer: @convention(block) (Int, Double) -> Void = { [weak self] id, ms in
             self?.queue.asyncAfter(deadline: .now() + ms / 1000) {
                 self?.context.objectForKeyedSubscript("__timerFire").call(withArguments: [id])
@@ -198,6 +201,7 @@ public final class JSRuntime: @unchecked Sendable {
         }
         native.setObject(fetch, forKeyedSubscript: "fetch" as NSString)
         native.setObject(decode, forKeyedSubscript: "decode" as NSString)
+        native.setObject(encode, forKeyedSubscript: "encode" as NSString)
         native.setObject(timer, forKeyedSubscript: "timer" as NSString)
         native.setObject(log, forKeyedSubscript: "log" as NSString)
         context.setObject(native, forKeyedSubscript: "__native" as NSString)

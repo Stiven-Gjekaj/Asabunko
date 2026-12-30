@@ -1,5 +1,5 @@
 // The web functions that the JavaScript sources expect, on top of the native functions of
-// JSRuntime.swift: __native.fetch, __native.decode, __native.timer, and __native.log.
+// JSRuntime.swift: __native.fetch, __native.decode, __native.encode, __native.timer, and __native.log.
 (function () {
   'use strict';
   const native = globalThis.__native;

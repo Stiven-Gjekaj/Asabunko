@@ -66,6 +66,21 @@
     return Response.toObject(Response.decode(payload.slice(5, 5 + length)), { longs: String, enums: String, bytes: String });
   };
 
+  // The module urlencode. With an encoding such as gbk, each byte of the text gets a percent sign.
+  const isUTF8 = (charset) => !charset || /^utf-?8$/i.test(charset);
+  const urlencode = {
+    encode(text, charset) {
+      if (isUTF8(charset)) return encodeURIComponent(text);
+      const bytes = new Uint8Array(__native.encode(String(text), String(charset)));
+      return Array.from(bytes, (b) => '%' + b.toString(16).padStart(2, '0').toUpperCase()).join('');
+    },
+    decode(text, charset) {
+      if (isUTF8(charset)) return decodeURIComponent(text);
+      const bytes = (String(text).match(/%[0-9a-f]{2}|[^]/gi) || []).map((part) => part.length === 3 ? parseInt(part.slice(1), 16) : part.charCodeAt(0));
+      return new TextDecoder(charset).decode(new Uint8Array(bytes));
+    },
+  };
+
   const isUrlAbsolute = (url) => {
     if (!url) return false;
     if (url.indexOf('//') === 0) return true;
@@ -87,7 +102,7 @@
       'cheerio': lib.cheerio,
       'htmlparser2': lib.htmlparser2,
       'dayjs': lib.dayjs,
-      'urlencode': { encode: (s) => encodeURIComponent(s), decode: (s) => decodeURIComponent(s) },
+      'urlencode': urlencode,
       '@libs/novelStatus': { NovelStatus },
       '@libs/fetch': { fetchApi, fetchText, fetchProto, fetchFile },
       '@libs/isAbsoluteUrl': { isUrlAbsolute },
