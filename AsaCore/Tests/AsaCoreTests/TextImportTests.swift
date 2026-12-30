@@ -57,6 +57,11 @@ import Testing
         #expect(TextDecoding.decode(data) == "Hello")
     }
 
+    @Test func readsTheEntitiesOfTheTitleOfAnHTMLFile() throws {
+        let html = Data("<html><head><title>Tom &amp; Jerry\n  &#233;t caf&eacute;</title></head><body>x</body></html>".utf8)
+        #expect(try importFile("p.html", html).book.title == "Tom & Jerry ét café")
+    }
+
     @Test func keepsAnHTMLFileAsOneChapter() throws {
         let work = try temporaryFolder()
         let file = work.appendingPathComponent("page.html")

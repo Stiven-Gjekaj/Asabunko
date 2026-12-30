@@ -18,7 +18,7 @@ public enum TextImporter {
         try data.write(to: folder.appendingPathComponent("chapter.html"))
         let html = TextDecoding.decodeMarkup(data)
         let found = html.range(of: "<title[^>]*>[\\s\\S]*?</title>", options: [.regularExpression, .caseInsensitive])
-            .map { String(html[$0]).replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression) }?.nonEmpty
+            .map { EPUBImporter.stripTags(String(html[$0])) }?.nonEmpty
         let novel = Novel(title: found ?? ComicImporter.title(fromFileName: url.lastPathComponent),
                           chapters: [.init(title: nil, path: "chapter.html")])
         try novel.save(to: folder)

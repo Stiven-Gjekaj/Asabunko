@@ -74,6 +74,15 @@ import Testing
         #expect(MOBIImporter.decodeText(data, encoding: 1252).hasPrefix(words))
     }
 
+    @Test func readsTheEntitiesOfTheTitles() throws {
+        let html = Data("<html><body><h1>Tom &amp; Jerry</h1><p>x</p></body></html>".utf8)
+        let (book, folder) = try importFile("a.mobi", mobiFile(text: html, images: [], author: "A &amp; B", title: "Caf&eacute;"))
+        #expect(book.title == "Café")
+        #expect(book.author == "A & B")
+        #expect(try Novel.load(from: folder).chapters.map(\.title) == ["Tom & Jerry"])
+        #expect(try chapterText(folder).contains("<title>Tom &amp; Jerry</title>"))
+    }
+
     @Test func refusesABookWithDRM() throws {
         let file = try temporaryFolder().appendingPathComponent("locked.azw")
         try mobiFile(text: Data("<p>x</p>".utf8), images: [], author: nil, title: nil, encryption: 2).write(to: file)

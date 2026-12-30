@@ -98,7 +98,7 @@ public enum MOBIImporter {
         html = replace(#"filepos\s*=\s*["']?\d+["']?"#, in: html) { _ in "href=\"#\"" }
         let body = MOBIImporter.body(of: html)
         let pieces = replace(#"<mbp:pagebreak\s*/?>"#, in: body) { _ in "\u{1}" }.components(separatedBy: "\u{1}").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !strippedText($0).isEmpty || $0.contains("<img") }
+            .filter { !EPUBImporter.stripTags($0).isEmpty || $0.contains("<img") }
         guard !pieces.isEmpty else { throw Failure.noText }
         let parts = pieces.map { piece in document(title: heading(in: "<body>" + piece), body: piece, styles: []) }
         return Book(
@@ -147,7 +147,7 @@ public enum MOBIImporter {
         var parts: [String] = []
         for piece in pieces {
             let html = links(decodeText(piece, encoding: header.encoding), images: images, styles: styleNames)
-            guard !strippedText(MOBIImporter.body(of: html)).isEmpty || html.contains("<img") || html.contains("<svg") else { continue }
+            guard !EPUBImporter.stripTags(MOBIImporter.body(of: html)).isEmpty || html.contains("<img") || html.contains("<svg") else { continue }
             parts.append(html)
         }
         guard !parts.isEmpty else { throw Failure.noText }
@@ -345,7 +345,7 @@ public enum MOBIImporter {
             guard let match = pattern.firstMatch(in: html, range: NSRange(html.startIndex..., in: html)),
                   let range = Range(match.range(at: 1), in: html)
             else { continue }
-            let text = strippedText(String(html[range]))
+            let text = EPUBImporter.stripTags(String(html[range]))
             if pattern === paragraphPattern && text.count > 80 { return nil }
             if !text.isEmpty { return String(text.prefix(120)) }
         }
@@ -355,12 +355,6 @@ public enum MOBIImporter {
     private static let headingPattern = try! NSRegularExpression(pattern: #"<h[1-3][^>]*>(.*?)</h[1-3]>"#, options: [.caseInsensitive, .dotMatchesLineSeparators])
     private static let titlePattern = try! NSRegularExpression(pattern: #"<title[^>]*>(.*?)</title>"#, options: [.caseInsensitive, .dotMatchesLineSeparators])
     private static let paragraphPattern = try! NSRegularExpression(pattern: #"<body[^>]*>\s*(?:<div[^>]*>\s*)*<p[^>]*>(.*?)</p>"#, options: [.caseInsensitive, .dotMatchesLineSeparators])
-
-    static func strippedText(_ html: String) -> String {
-        let noTags = html.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
-            .replacingOccurrences(of: "&nbsp;", with: " ").replacingOccurrences(of: "&#160;", with: " ")
-        return noTags.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-    }
 
     static func document(title: String?, body: String, styles: [String]) -> String {
         """
@@ -480,7 +474,7 @@ struct Header {
         guard start + 12 <= record.count, record.subdata(in: start..<(start + 4)) == Data("EXTH".utf8) else { return exth }
         let count = Int(record.u32(start + 8))
         var at = start + 12
-        func text(_ data: Data) -> String? { MOBIImporter.decodeText(data, encoding: encoding).trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty }
+        func text(_ data: Data) -> String? { XHTML.unescape(MOBIImporter.decodeText(data, encoding: encoding)).nonEmpty }
         for _ in 0..<count {
             guard at + 8 <= record.count else { break }
             let type = Int(record.u32(at)), size = Int(record.u32(at + 4))
