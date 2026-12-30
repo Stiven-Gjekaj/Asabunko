@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// The list of Aidoku sources, such as index.min.json of Aidoku Community.
@@ -160,6 +161,7 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
 
     /// `package` is the .aix file. `settings` is the file of the values of the settings.
     public init(info: SourceInfo, package file: URL, settings: URL?, fetcher: @escaping Fetcher) throws {
+        _ = Self.removesOldPages
         let package = try AidokuPackage(file)
         self.info = info
         self.fetcher = fetcher
@@ -360,7 +362,7 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
         if case let .text(text)? = pages.first { return .html(Self.html(fromMarkdown: text)) }
         let requests = pages.compactMap { if case let .request(request, _) = $0 { request } else { nil } }
         if !processes, requests.count == pages.count { return .pages(requests) }
-        return .pages(try await processed(try await unzipped(pages), process: processes))
+        return .pages(try await processed(try await unzipped(pages), in: drawnFolder(series: series.id, chapter: chapter.id), process: processes))
     }
 
     /// Changes each page of a ZIP into its file. The pages of one ZIP need one download.
@@ -397,16 +399,46 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
         case missing
     }
 
-    /// The folder of the pages that the host drew.
-    private var drawnFolder: URL {
-        FileManager.default.temporaryDirectory.appendingPathComponent("aidoku-pages", isDirectory: true)
-            .appendingPathComponent(info.id.replacingOccurrences(of: "/", with: "_"), isDirectory: true)
+    /// The pages of the sources that are files and not requests.
+    private static let allPages = FileManager.default.temporaryDirectory.appendingPathComponent("aidoku-pages", isDirectory: true)
+
+    /// The first source of a run of the app removes the pages of the last run. No reader shows them then.
+    private static let removesOldPages: Void = { try? FileManager.default.removeItem(at: allPages) }()
+
+    /// The folder of the pages of one chapter that are files.
+    private func drawnFolder(series: String, chapter: String) -> URL {
+        Self.allPages.appendingPathComponent(info.id.replacingOccurrences(of: "/", with: "_"), isDirectory: true)
+            .appendingPathComponent(Self.hash(Data("\(series)\n\(chapter)".utf8)), isDirectory: true)
+    }
+
+    private static func hash(_ data: Data) -> String {
+        SHA256.hash(data: data).prefix(16).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Writes a page into the folder of its chapter. The same page gets the same name each time, and a page that
+    /// changed gets a new name, because the reader keeps the images by their URL.
+    private static func write(_ page: Data, index: Int, in folder: URL) throws -> URLRequest {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appendingPathComponent("\(index)-\(hash(page)).png")
+        try page.write(to: file, options: .atomic)
+        return URLRequest(url: file)
+    }
+
+    /// Removes the pages of the older chapters of the source. The last four chapters stay, and also each chapter of
+    /// the last hour, because a reader can show a chapter while the downloads get many others.
+    private static func removeOldChapters(besides folder: URL) {
+        let manager = FileManager.default
+        try? manager.setAttributes([.modificationDate: Date()], ofItemAtPath: folder.path)
+        let chapters = (try? manager.contentsOfDirectory(at: folder.deletingLastPathComponent(), includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        let dated = chapters.map { ($0, (try? $0.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast) }
+        for (chapter, date) in dated.sorted(by: { $0.1 > $1.1 }).dropFirst(4) where date.timeIntervalSinceNow < -60 * 60 {
+            try? manager.removeItem(at: chapter)
+        }
     }
 
     /// Downloads the images of a source that changes its pages, and gives each image to `process_page_image`,
     /// which can put the parts of a page in order again. The reader gets the result as files.
-    private func processed(_ pages: [PreparedPage], process: Bool) async throws -> [URLRequest] {
-        try FileManager.default.createDirectory(at: drawnFolder, withIntermediateDirectories: true)
+    private func processed(_ pages: [PreparedPage], in folder: URL, process: Bool) async throws -> [URLRequest] {
         let fetcher = fetcher
         // The downloads run at the same time. The drawing runs on the queue of the source.
         let downloads = await withTaskGroup(of: (Int, Data?, HTTPURLResponse?).self) { group in
@@ -422,17 +454,13 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
             return all
         }
         let host = host
-        let folder = drawnFolder
-        let stamp = UUID().uuidString
         return try await run {
             var requests: [URLRequest] = []
             var missing = 0
             for (index, page) in pages.enumerated() {
-                let file = folder.appendingPathComponent("\(stamp)-\(index).png")
                 switch page {
                 case let .file(png):
-                    try png.write(to: file)
-                    requests.append(URLRequest(url: file))
+                    requests.append(try Self.write(png, index: index, in: folder))
                 case let .request(request, context):
                     guard let (data, response) = downloads[index] else {
                         requests.append(request)
@@ -466,8 +494,7 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
                         requests.append(request)
                         continue
                     }
-                    try png.write(to: file)
-                    requests.append(URLRequest(url: file))
+                    requests.append(try Self.write(png, index: index, in: folder))
                 case .text, .zip, .missing:
                     // This file does not exist. The reader shows a page that did not load, and a download fails.
                     requests.append(URLRequest(url: folder.appendingPathComponent("missing-\(index)")))
@@ -475,6 +502,7 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
                 }
             }
             guard missing < pages.count else { throw Self.noPages }
+            Self.removeOldChapters(besides: folder)
             return requests
         }
     }

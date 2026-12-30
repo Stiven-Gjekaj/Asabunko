@@ -206,4 +206,38 @@ private func pages(of source: AidokuSource, chapter: OnlineChapter = chapterOne)
         let image = try #require(AidokuImages.decode(try Data(contentsOf: note)))
         #expect(image.width > 0 && image.height >= image.width)
     }
+
+    /// A source that draws the one page of each chapter.
+    private func drawingSource(id: String) throws -> AidokuSource {
+        try makeSource("""
+        (data (i32.const 1024) "\\0e\\00\\00\\00\\00\\00\\00\\00\\01\\02\\00\\00\\00\\00")
+        (data (i32.const 2048) "\(wat(manga()))")
+        (func (export "get_manga_update") (param i32 i32 i32) (result i32) (i32.const 2048))
+        (func (export "get_page_list") (param i32 i32) (result i32)
+          (i32.store8 (i32.const 1034) (i32.mul (call $image (call $context (f32.const 4) (f32.const 4))) (i32.const 2)))
+          (i32.const 1024))
+        """, imports: """
+        (import "canvas" "new_context" (func $context (param f32 f32) (result i32)))
+        (import "canvas" "get_image" (func $image (param i32) (result i32)))
+        """, id: id)
+    }
+
+    @Test func removesTheDrawnPagesOfOldChapters() async throws {
+        let manager = FileManager.default
+        let source = try drawingSource(id: "drawn-" + UUID().uuidString)
+        var files: [URL] = []
+        for number in 1...6 {
+            files.append(try #require(try await pages(of: source, chapter: OnlineChapter(id: "\(number)", title: "")).first?.url))
+        }
+        defer { try? manager.removeItem(at: files[0].deletingLastPathComponent().deletingLastPathComponent()) }
+        #expect(try await pages(of: source, chapter: OnlineChapter(id: "6", title: "")).first?.url == files[5], "The same page has the same file.")
+        #expect(files.allSatisfy { manager.fileExists(atPath: $0.path) }, "The reader can still show a chapter of the last hour.")
+        for (index, file) in files.enumerated() {
+            let date = Date(timeIntervalSinceNow: TimeInterval(-2 * 60 * 60 + index))
+            try manager.setAttributes([.modificationDate: date], ofItemAtPath: file.deletingLastPathComponent().path)
+        }
+        files.append(try #require(try await pages(of: source, chapter: OnlineChapter(id: "7", title: "")).first?.url))
+        #expect(files.map { manager.fileExists(atPath: $0.path) } == [false, false, false, true, true, true, true])
+        #expect(try manager.contentsOfDirectory(atPath: files[6].deletingLastPathComponent().deletingLastPathComponent().path).count == 4)
+    }
 }
