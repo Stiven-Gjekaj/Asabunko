@@ -240,4 +240,42 @@ private func pages(of source: AidokuSource, chapter: OnlineChapter = chapterOne)
         #expect(files.map { manager.fileExists(atPath: $0.path) } == [false, false, false, true, true, true, true])
         #expect(try manager.contentsOfDirectory(atPath: files[6].deletingLastPathComponent().deletingLastPathComponent().path).count == 4)
     }
+
+    /// A source whose page 1 waits for the network, whose page 2 sleeps, and whose other pages answer at once.
+    private func slowSource(_ fetcher: @escaping Fetcher) throws -> AidokuSource {
+        try makeSource("""
+        (data (i32.const 1024) "\(wat(buffer { w in w.unsigned(0); w.bool(false) }))")
+        (data (i32.const 3000) "https://x.test/img")
+        (func (export "get_search_manga_list") (param i32) (param $page i32) (param i32) (result i32)
+          (local $r i32)
+          (if (i32.eq (local.get $page) (i32.const 1)) (then
+            (local.set $r (call $init (i32.const 0)))
+            (drop (call $url (local.get $r) (i32.const 3000) (i32.const 18)))
+            (drop (call $send (local.get $r)))
+            (drop (call $send (local.get $r)))))
+          (if (i32.eq (local.get $page) (i32.const 2)) (then (call $sleep (i32.const 8))))
+          (i32.const 1024))
+        """, imports: netImports, fetcher: fetcher)
+    }
+
+    @Test(arguments: [1, 2]) func endsACallThatTheUserLeft(page: Int) async throws {
+        let asked = Counter()
+        let source = try slowSource { request in
+            asked.add(1)
+            try await Task.sleep(for: .seconds(8))
+            return try await answer(Data())(request)
+        }
+        let left = Task { try await source.search("old", page: page) }
+        try await Task.sleep(for: .milliseconds(200))
+        let queued = Task { try await source.search("queued", page: 1) }
+        try await Task.sleep(for: .milliseconds(50))
+        queued.cancel()
+        left.cancel()
+        let start = ContinuousClock.now
+        _ = try await source.search("new", page: 3)
+        #expect(ContinuousClock.now - start < .seconds(3), "The next call does not wait for the call that the user left.")
+        await #expect(throws: CancellationError.self) { try await left.value }
+        await #expect(throws: CancellationError.self) { try await queued.value }
+        #expect(asked.values.count == (page == 1 ? 1 : 0), "A call that the user left asks the network for nothing more.")
+    }
 }

@@ -241,9 +241,15 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
 
     public var canShowLatest: Bool { host.exports.contains("get_manga_list") && latestListing != nil }
 
+    /// Runs the body on the queue of the source. When the user leaves the call, the queue is free for the next one.
     private func run<T: Sendable>(_ body: @escaping @Sendable () throws -> T) async throws -> T {
-        try await withCheckedThrowingContinuation { continuation in
-            host.queue.async { continuation.resume(with: Result { try body() }) }
+        let call = AidokuCall()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                host.queue.async { [host] in continuation.resume(with: Result { try host.perform(call, body) }) }
+            }
+        } onCancel: {
+            call.cancel()
         }
     }
 

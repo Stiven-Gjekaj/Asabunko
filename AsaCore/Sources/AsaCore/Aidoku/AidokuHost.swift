@@ -104,6 +104,8 @@ final class AidokuHost: @unchecked Sendable {
     private var instance: Instance!
     private(set) var exports: Set<String> = []
     private var printed: [String] = []
+    /// The call that runs now. Only the queue uses it.
+    private var current = AidokuCall()
 
     init(name: String, wasm: Data, defaults: AidokuDefaults, fetcher: @escaping Fetcher) throws {
         self.queue = DispatchQueue(label: "io.github.stivengjekaj.asabunko.aidoku.\(name)")
@@ -208,6 +210,16 @@ final class AidokuHost: @unchecked Sendable {
 
     // MARK: Calls of exports
 
+    /// Does the work of a call. The caller is on the queue. A call that the user left gives no result.
+    func perform<T>(_ call: AidokuCall, _ body: () throws -> T) throws -> T {
+        guard !call.isCancelled else { throw CancellationError() }
+        current = call
+        defer { current = AidokuCall() }
+        let result = Result { try body() }
+        guard !call.isCancelled else { throw CancellationError() }
+        return try result.get()
+    }
+
     /// Calls an export with the arguments. The caller is on the queue.
     func invoke(_ name: String, _ arguments: [Value]) throws -> [Value] {
         guard let function = instance.exports[function: name] else { throw Failure.missing(name) }
@@ -245,6 +257,7 @@ final class AidokuHost: @unchecked Sendable {
     }
 
     func call(_ name: String, _ arguments: [Any]) throws -> Data {
+        guard !current.isCancelled else { throw CancellationError() }
         var made: [Int32] = []
         defer { for rid in made { destroy(rid) } }
         let values = values(arguments, made: &made)
@@ -263,14 +276,17 @@ final class AidokuHost: @unchecked Sendable {
 
     func send(_ request: Request) -> Int32 {
         guard let urlRequest = request.urlRequest else { return -4 }
+        guard !current.isCancelled else { return -10 }
         let semaphore = DispatchSemaphore(value: 0)
         let box = ResultBox()
         let fetcher = fetcher
-        Task.detached {
+        let task = Task.detached {
             do { box.value = .success(try await fetcher(urlRequest)) } catch { box.value = .failure(error) }
             semaphore.signal()
         }
-        semaphore.wait()
+        current.wait(for: semaphore, stop: { task.cancel() })
+        // The task can still write its result when the user left the call.
+        guard !current.isCancelled else { return -10 }
         guard case let .success((data, response))? = box.value else { return -10 }
         var headers: [String: String] = [:]
         for (key, value) in response.allHeaderFields { headers["\(key)"] = "\(value)" }
@@ -298,7 +314,10 @@ final class AidokuHost: @unchecked Sendable {
             #endif
             return []
         }
-        define("env", "sleep", [.i32], []) { a in Thread.sleep(forTimeInterval: Double(min(max(i32(a[0]), 0), 10))); return [] }
+        define("env", "sleep", [.i32], []) { [unowned self] a in
+            current.wait(for: DispatchSemaphore(value: 0), until: .now() + Double(min(max(i32(a[0]), 0), 10)))
+            return []
+        }
         define("env", "send_partial_result", [.i32], []) { _ in [] }
 
         // std
