@@ -104,7 +104,7 @@ public enum EPUBImporter {
 
         var chapters: [Novel.Chapter] = []
         for itemref in spine?.children("itemref") ?? [] {
-            guard let id = itemref["idref"], let item = manifest[id], item.type.contains("html") else { continue }
+            guard let id = itemref["idref"], let item = manifest[id], isChapter(item.type) else { continue }
             let path = resolve(item.href)
             chapters.append(Novel.Chapter(title: titles[path], path: "content/" + path))
         }
@@ -120,6 +120,11 @@ public enum EPUBImporter {
             rightToLeft: spine?["page-progression-direction"] == "rtl", chapters: chapters
         )
         return (novel, coverHref.map(resolve))
+    }
+
+    /// EPUB 2 permits the old type of a chapter too.
+    private static func isChapter(_ type: String) -> Bool {
+        type.contains("html") || type == "text/x-oeb1-document"
     }
 
     /// "OEBPS/text/../images/a.png" gives "OEBPS/images/a.png".

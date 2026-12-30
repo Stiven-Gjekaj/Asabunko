@@ -35,6 +35,11 @@ private func chapter(_ text: String) -> Data {
         #expect(try Novel.load(from: folder).chapters.map(\.title) == ["First"])
     }
 
+    @Test func readsAChapterWithTheOldTypeOfEPUB2() throws {
+        let files = epub(opf: opf(type: "text/x-oeb1-document"), extra: [("a.xhtml", chapter("a"))], opfPath: "content.opf")
+        #expect(try importZip("a.epub", files).book.pageCount == 1)
+    }
+
     @Test func readsTheSpineTheTitlesOfTheNavAndTheCover() throws {
         let work = try temporaryFolder()
         let file = work.appendingPathComponent("book.epub")
