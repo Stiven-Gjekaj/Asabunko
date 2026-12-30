@@ -8,8 +8,8 @@ struct ChapterView: UIViewRepresentable {
     let file: URL
     let folder: URL
     let css: String
-    /// The place to go to when the chapter opens, from 0 to 1.
-    let start: Double
+    /// The place to go to when the chapter opens.
+    let place: ChapterPlace
     let onPosition: (Double) -> Void
     let onTap: () -> Void
     /// A link to another file of the book.
@@ -74,7 +74,7 @@ struct ChapterView: UIViewRepresentable {
         }
 
         func applyStyle(in view: WKWebView, keepPlace: Bool) {
-            let go = keepPlace ? "" : "window.asabunko.goToPart(\(parent.start));"
+            let go = keepPlace ? "" : "window.asabunko.go(\(ChapterControl.json(parent.place)));"
             let js = "window.asabunko.applyStyle(\(ChapterControl.json(parent.css + ChapterPage.css))); \(go) true"
             view.evaluateJavaScript(js, in: nil, in: .defaultClient) { [weak self] _ in
                 UIView.animate(withDuration: 0.2) { view.alpha = 1 }

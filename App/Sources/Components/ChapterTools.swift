@@ -1,3 +1,4 @@
+import AsaCore
 import AVFoundation
 import SwiftUI
 import WebKit
@@ -22,8 +23,8 @@ import WebKit
     func sentences() async -> [String] { await call("return window.asabunko.sentences()") as? [String] ?? [] }
     func markSentence(_ index: Int) async { _ = await call("window.asabunko.markSentence(\(index)); return true") }
     func clearSentence() async { _ = await call("window.asabunko.clear('asabunko-speech'); return true") }
-    /// Shows the first place of the words in the chapter. It gives false when the chapter does not have them.
-    func find(_ words: String) async -> Bool { await call("return window.asabunko.find(\(Self.json(words)))") as? Bool ?? false }
+    /// Moves the page to a place of its chapter.
+    func go(_ place: ChapterPlace) async { _ = await call("window.asabunko.go(\(Self.json(place))); return true") }
     func showMarks(_ texts: [String]) async {
         _ = await call("window.asabunko.marks(\(Self.json(texts))); return true")
     }

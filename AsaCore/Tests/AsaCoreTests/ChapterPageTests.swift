@@ -48,7 +48,7 @@ import WebKit
     func keepsThePlaceInEachWritingMode(style: String) async throws {
         let page = await Page(Self.paragraphs(60, style: style))
         #expect(try await place(page) == 0, "The chapter opens at its start.")
-        _ = try await page.run("window.asabunko.goToPart(0.5)")
+        _ = try await page.run("window.asabunko.go({ part: 0.5 })")
         #expect(abs(try await place(page) - 0.5) < 0.02)
         #expect((try await page.run("return window.asabunko.visible()") as? String)?.hasPrefix("Line 1.") == false)
         // Larger text makes the chapter longer, and the place stays at the same part.
@@ -57,7 +57,7 @@ import WebKit
         #expect(try await page.run("return window.asabunko.find('Line 50.')") as? Bool == true)
         let shows = "const r = document.getElementById('p50').getBoundingClientRect(); return r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight"
         #expect(try await page.run(shows) as? Bool == true)
-        _ = try await page.run("window.asabunko.goToPart(1)")
+        _ = try await page.run("window.asabunko.go({ part: 1 })")
         #expect(try await place(page) > 0.98)
     }
 
@@ -66,5 +66,21 @@ import WebKit
         #expect(try await place(page) == 1, "The chapter fits the screen.")
         _ = try await page.run("window.asabunko.applyStyle('p { height: 900px }')")
         #expect(try await place(page) == 0)
+    }
+
+    private func go(_ place: ChapterPlace, in page: Page) async throws {
+        _ = try await page.run("window.asabunko.go(\(String(decoding: JSONEncoder().encode(place), as: UTF8.self)))")
+    }
+
+    @Test func goesToAPartOrToWords() async throws {
+        let page = await Page(Self.paragraphs(60))
+        try await go(.part(0.8), in: page)
+        #expect(abs(try await place(page) - 0.8) < 0.02)
+        try await go(.words("not in the chapter"), in: page)
+        #expect(abs(try await place(page) - 0.8) < 0.02, "With no place to go to, the page stays.")
+        try await go(.words("not in the chapter", part: 0.3), in: page)
+        #expect(abs(try await place(page) - 0.3) < 0.02)
+        try await go(.words("Line 5.", part: 0.9), in: page)
+        #expect(try await place(page) < 0.2, "The words win over the part.")
     }
 }

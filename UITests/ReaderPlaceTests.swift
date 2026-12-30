@@ -1,0 +1,57 @@
+import XCTest
+
+/// The place that a reader shows and the place that the library keeps.
+final class ReaderPlaceTests: XCTestCase {
+    private var app: XCUIApplication!
+    private var library: SeededLibrary!
+    private let id = UUID()
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        library = try SeededLibrary()
+        app = XCUIApplication()
+        app.launchEnvironment["ASABUNKO_ROOT"] = library.root.path
+        app.launchArguments += ["-reading.private", "NO"]
+    }
+
+    private func open(_ title: String) {
+        let tile = app.button(containing: title)
+        XCTAssertTrue(tile.waitForExistence(timeout: 20))
+        tile.tap()
+        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 15))
+    }
+
+    /// True when the paragraph is on the screen, below the top bar.
+    private func shows(_ paragraph: String) -> Bool {
+        let text = app.webViews.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", paragraph + ".")).firstMatch
+        guard text.waitForExistence(timeout: 10) else { return false }
+        for _ in 0..<10 {
+            if text.frame.maxY > 60, text.frame.minY < app.frame.height { return true }
+            usleep(300_000)
+        }
+        return false
+    }
+
+    private var savedPlace: Double { library.savedBook(id)["position"] as? Double ?? 0 }
+
+    func testTheNovelGoesToThePlaceThatTheUserChooses() throws {
+        try library.novel(id, [("One", SeededLibrary.paragraphs("Alpha")), ("Two", SeededLibrary.paragraphs("Beta"))])
+        let mark: [String: Any] = ["id": UUID().uuidString, "book": id.uuidString, "chapter": 0, "position": 0.8, "text": "Later place", "kind": "bookmark", "created": "2026-01-01T10:00:00Z"]
+        try library.write([library.book(id, "Long Novel", format: "novel", count: 2)], extra: ["marks": [mark]])
+        app.launch()
+        open("Long Novel")
+        XCTAssertTrue(shows("Alpha 1"))
+
+        // A bookmark in the chapter that shows moves the page.
+        app.buttons["Marks"].tap()
+        app.buttons["Bookmark: Later place"].tap()
+        XCTAssertTrue(shows("Alpha 48"))
+        XCTAssertEqual(savedPlace, 0.8, accuracy: 0.03)
+
+        // The open chapter in the list goes to its start, and the library keeps this place.
+        app.buttons["Chapters"].tap()
+        app.buttons["One"].firstMatch.tap()
+        XCTAssertTrue(shows("Alpha 1"))
+        XCTAssertEqual(savedPlace, 0, accuracy: 0.03)
+    }
+}

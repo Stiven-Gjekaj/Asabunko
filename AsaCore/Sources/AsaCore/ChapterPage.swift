@@ -1,3 +1,14 @@
+/// A place in a chapter. The page goes to the words when the chapter has them, and else to the part.
+/// With no part, the page then stays where it is.
+public struct ChapterPlace: Encodable, Equatable, Sendable {
+    /// The part of the chapter before the screen, from 0 to 1.
+    public var part: Double?
+    public var words: String?
+
+    public static func part(_ part: Double) -> Self { Self(part: part) }
+    public static func words(_ words: String, part: Double? = nil) -> Self { Self(part: part, words: words) }
+}
+
 /// The scripts and the style that the app puts into the page of a chapter. They run in the world of the app,
 /// so the scripts of the book do not see them.
 public enum ChapterPage {
@@ -67,7 +78,11 @@ public enum ChapterPage {
       window.asabunko = {
         // The place for the library. A chapter that fits the screen is read.
         place() { return axis().max > 0 ? part() : 1; },
-        goToPart,
+        // Goes to a ChapterPlace.
+        go(place) {
+          if (place.words && this.find(place.words)) return;
+          if (place.part != null) goToPart(place.part);
+        },
         // Puts the style of the reader into the page. The text keeps its place.
         applyStyle(css) {
           const old = part();

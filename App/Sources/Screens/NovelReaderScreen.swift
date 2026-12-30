@@ -14,8 +14,8 @@ struct NovelReaderScreen: View {
     @AppStorage(TextStyle.justifyKey) private var justify = false
     @State private var novel: Novel?
     @State private var chapter = 0
-    @State private var start = 0.0
-    @State private var position = 0.0
+    /// The place where the chapter opens, and then the place that the page reports.
+    @State private var place = ChapterPlace.part(0)
     @State private var ends = 0
     @State private var bars = true
     @State private var showChapters = false
@@ -24,12 +24,12 @@ struct NovelReaderScreen: View {
     /// The file of the chapter that shows. A chapter of an online novel downloads first.
     @State private var file: URL?
     @State private var fault: String?
+    /// True when the page of the chapter loaded and is at its place.
+    @State private var pageReady = false
     @StateObject private var speaker = Speaker()
     @State private var control = ChapterControl()
     /// True while the speech goes on into the next chapter.
     @State private var speakNext = false
-    /// Words to show when the chapter opens, from a search or a highlight.
-    @State private var pendingFind: String?
     @State private var showSearch = false
     @State private var showMarks = false
     @State private var searchWords = ""
@@ -37,6 +37,7 @@ struct NovelReaderScreen: View {
     @State private var missing = 0
 
     private var book: Book? { app.book(bookID) }
+    private var position: Double { place.part ?? 0 }
     private var folder: URL? { book.map(app.folder(of:)) }
     private var style: TextStyle { TextStyle(family: family, size: size, lineHeight: lineHeight, margin: margin, justify: justify) }
 
@@ -56,18 +57,20 @@ struct NovelReaderScreen: View {
                     file: file,
                     folder: folder,
                     css: style.css(dark: colorScheme == .dark),
-                    start: start,
-                    onPosition: { value in
+                    place: place,
+                    onPosition: { [shown = chapter] value in
+                        // The page of the last chapter can report its place after the reader left it.
+                        guard shown == chapter else { return }
                         // The end of a chapter gives a light tap of the device, one time.
                         if value >= 0.995, position < 0.995 { ends += 1 }
-                        position = value
+                        place = .part(value)
                         app.update(bookID) { $0.read(chapter: chapter, position: value) }
                         if value >= 0.995, !bars { withAnimation { bars = true } }
                     },
                     onTap: { withAnimation(.easeOut(duration: 0.2)) { bars.toggle() } },
                     onLink: { url in open(url, in: novel, folder: folder) },
                     control: control,
-                    onReady: { Task { await ready() } }
+                    onReady: { [shown = chapter] in Task { await ready(shown) } }
                 )
                 .ignoresSafeArea()
                 .sensoryFeedback(.impact(weight: .light), trigger: ends)
@@ -85,11 +88,9 @@ struct NovelReaderScreen: View {
             guard let book else { return }
             novel = app.novel(of: book)
             chapter = min(book.page, max((novel?.chapters.count ?? 1) - 1, 0))
-            start = book.position
-            position = book.position
+            place = .part(book.position)
             await loadChapter()
         }
-        .onChange(of: chapter) { Task { await loadChapter() } }
         .onAppear {
             speaker.onSentence = { index in Task { await control.markSentence(index) } }
             speaker.onEnd = {
@@ -115,6 +116,7 @@ struct NovelReaderScreen: View {
         guard let book, let novel, novel.chapters.indices.contains(chapter) else { return }
         fault = nil
         file = nil
+        pageReady = false
         let index = chapter
         do {
             let url = try await app.chapterFile(of: book, index: index)
@@ -125,13 +127,11 @@ struct NovelReaderScreen: View {
         }
     }
 
-    /// The chapter shows: its marks show, a word of a search shows, and the speech goes on.
-    private func ready() async {
+    /// The chapter shows at its place. Its marks show, and the speech goes on.
+    private func ready(_ index: Int) async {
+        guard index == chapter else { return }
+        pageReady = true
         await showSavedMarks()
-        if let words = pendingFind {
-            pendingFind = nil
-            _ = await control.find(words)
-        }
         if speakNext {
             speakNext = false
             await startSpeech()
@@ -164,12 +164,18 @@ struct NovelReaderScreen: View {
         }
     }
 
-    private func go(to index: Int, at place: Double = 0) {
+    /// The one way to a place of the book. In the chapter that shows, the page moves and reports its new place,
+    /// so that the saved place is always the place that shows. Another chapter opens at the place.
+    private func go(to index: Int, at place: ChapterPlace = .part(0)) {
         guard let novel, novel.chapters.indices.contains(index) else { return }
-        start = place
-        position = place
+        if index == chapter, pageReady {
+            Task { await control.go(place) }
+            return
+        }
+        self.place = place
         chapter = index
-        app.update(bookID) { $0.read(chapter: index, position: place) }
+        app.update(bookID) { $0.read(chapter: index, position: position) }
+        Task { await loadChapter() }
     }
 
     private func open(_ url: URL, in novel: Novel, folder: URL) {
@@ -324,9 +330,8 @@ struct NovelReaderScreen: View {
                 Section {
                     ForEach(results) { result in
                         Button {
-                            pendingFind = searchWords.trimmingCharacters(in: .whitespaces)
                             showSearch = false
-                            if result.chapter == chapter { Task { await ready() } } else { go(to: result.chapter) }
+                            go(to: result.chapter, at: .words(searchWords.trimmingCharacters(in: .whitespaces)))
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(title(of: result.chapter)).font(Karla.font(15, .bold)).foregroundStyle(Palette.textPrimary)
@@ -361,8 +366,7 @@ struct NovelReaderScreen: View {
                     ForEach(app.library.marks(of: bookID)) { mark in
                         Button {
                             showMarks = false
-                            if mark.kind == .highlight { pendingFind = mark.text }
-                            if mark.chapter == chapter && mark.kind == .highlight { Task { await ready() } } else { go(to: mark.chapter, at: mark.position) }
+                            go(to: mark.chapter, at: mark.kind == .highlight ? .words(mark.text, part: mark.position) : .part(mark.position))
                         } label: {
                             HStack(alignment: .top, spacing: 10) {
                                 Image(systemName: mark.kind == .highlight ? "highlighter" : "bookmark.fill").foregroundStyle(Palette.accent)
