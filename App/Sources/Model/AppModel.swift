@@ -19,6 +19,10 @@ final class AppModel {
     private(set) var sourceSetup: (done: Int, total: Int)?
     /// The update of the sources after the last save of the source list.
     @ObservationIgnored private var setUpTask: Task<Void, Never>?
+    /// The look of this day for new versions of the sources.
+    @ObservationIgnored private var updateTask: Task<Void, Never>?
+    /// The key of the time of the last look for new versions, in seconds.
+    private static let lookedKey = "sources.looked"
     /// A book that a screen must open, such as the book of a notification that the user tapped.
     var openRequest: Book.ID?
 
@@ -234,10 +238,10 @@ final class AppModel {
         // Each save brings each list up to date. It stops the work of the save before it and waits for its end,
         // so a source does not install two times.
         let links = library.sources
-        let previous = setUpTask
-        previous?.cancel()
+        let previous = [setUpTask, updateTask]
+        for task in previous { task?.cancel() }
         setUpTask = Task {
-            await previous?.value
+            for task in previous { await task?.value }
             await setUp(links)
         }
         return library.sources
@@ -278,6 +282,31 @@ final class AppModel {
         // A book of a line that the user removed and added again finds its source.
         changeLibrary { $0.relinkOrphans() }
         if !failed.isEmpty { fault = String(localized: "Asabunko could not read \(failed.joined(separator: ", ")).") }
+    }
+
+    /// Gives the installed sources the versions of their lists, one time a day. It installs no other source, and it
+    /// removes none. The app does it by itself, so a list that does not answer shows no fault.
+    func updateSourcesSoon() {
+        let now = Date.now.timeIntervalSince1970
+        let looked = UserDefaults.standard.double(forKey: Self.lookedKey)
+        let lists = Set(library.installed.map(\.list))
+        let links = library.sources.filter { lists.contains($0.id) && $0.kind != nil }
+        guard !links.isEmpty, updateTask == nil, !(0..<24 * 3600).contains(now - looked) else { return }
+        let setUp = setUpTask
+        updateTask = Task {
+            defer { updateTask = nil }
+            await setUp?.value
+            // The kind of the network is known some moments after the start.
+            for _ in 0..<10 where !mayDownloadNow && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(500)) }
+            guard mayDownloadNow else { return }
+            for link in links where !Task.isCancelled {
+                guard let infos = try? await sources(in: link) else { continue }
+                let mine = library.installed.filter { $0.list == link.id }.map(\.info)
+                await installAll([], updates: SourceLanguages.sync(infos, installed: mine, adult: false).update, from: link)
+                // With no network, the next start asks again.
+                UserDefaults.standard.set(now, forKey: Self.lookedKey)
+            }
+        }
     }
 
     /// Installs and updates some sources at the same time, and counts them. A source that does not install stays out,

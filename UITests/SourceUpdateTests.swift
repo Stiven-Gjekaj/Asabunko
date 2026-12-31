@@ -15,7 +15,7 @@ final class SourceUpdateTests: XCTestCase {
         root = FileManager.default.temporaryDirectory.appendingPathComponent("asabunko-ui-\(UUID().uuidString)")
         app = XCUIApplication()
         app.launchEnvironment["ASABUNKO_ROOT"] = root.path
-        app.launch()
+        launch(lookedNow: true)
     }
 
     override func tearDownWithError() throws {
@@ -30,7 +30,7 @@ final class SourceUpdateTests: XCTestCase {
         func text(_ value: String) -> String { (Data([UInt8(value.utf8.count)]) + Data(value.utf8)).base64EncodedString() }
         let signIn = ["login": text("logged_in"), "login.username": text("mina@site.test"), "login.password": text("old-tea")]
         try JSONSerialization.data(withJSONObject: signIn).write(to: settingsFile())
-        app.launch()
+        launch(lookedNow: true)
         openSources()
 
         let start = try downloads()
@@ -61,7 +61,39 @@ final class SourceUpdateTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Aidoku Sunrise"].firstMatch.waitForExistence(timeout: 15), "The old code runs.")
     }
 
+    func testTheFirstStartOfADayUpdatesOnlyTheInstalledSources() throws {
+        app.saveSourceLine(server + "/aidoku/index.min.json\n" + server + "/paperback/versioning.json")
+        app.waitForInstalled(2)
+        app.button(containing: "Quiet Paper").swipeLeft()
+        app.buttons["Remove"].tap()
+        app.waitForInstalled(1)
+        app.terminate()
+
+        let start = try downloads()
+        try control("aidoku?version=2")
+        launch(lookedNow: true)
+        openSources()
+        sleep(3)
+        XCTAssertEqual(try downloads(), start, "The app looks one time a day.")
+        app.terminate()
+
+        launch(lookedNow: false)
+        XCTAssertEqual(try waitForDownloads(start + 1), start + 1)
+        openSources()
+        app.button(containing: "Test Aidoku").tap()
+        XCTAssertTrue(element("Aidoku Sunrise 2").waitForExistence(timeout: 15))
+        app.goBack()
+        app.waitForInstalled(1)
+        XCTAssertFalse(app.button(containing: "Quiet Paper").exists, "A source that the user removed does not come back.")
+    }
+
     // MARK: Steps
+
+    /// Starts the app. The argument takes the place of the time of the last look for new versions.
+    private func launch(lookedNow: Bool) {
+        app.launchArguments = ["-sources.looked", lookedNow ? "\(Date().timeIntervalSince1970)" : "0"]
+        app.launch()
+    }
 
     private func openSources() {
         app.tab("Settings").tap()

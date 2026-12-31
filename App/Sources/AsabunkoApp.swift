@@ -31,6 +31,7 @@ struct AsabunkoApp: App {
                 .onChange(of: phase) { _, new in
                     if new != .active { app.flush() }
                     if new == .background { ChapterChecks.schedule() }
+                    if new == .active { app.updateSourcesSoon() }
                 }
                 .background(FrameMeterHook())
                 .task {
