@@ -129,6 +129,17 @@ import Testing
     @Test func refusesAPageThatIsNotAFeed() {
         #expect(throws: OPDSError.notAFeed) { try OPDS.parse(Data("<html><body>Login</body></html>".utf8), base: base) }
     }
+
+    @Test func downloadsTheBookAndNotItsSample() throws {
+        func link(_ kind: String) -> String { #"<link rel="http://opds-spec.org/acquisition\#(kind)" type="application/epub+zip" href="/book\#(kind).epub"/>"# }
+        func download(_ kinds: String...) throws -> String? {
+            let feed = #"<feed xmlns="http://www.w3.org/2005/Atom"><title>A</title><entry><title>T</title><id>1</id>\#(kinds.map(link).joined())</entry></feed>"#
+            return try #require(try OPDS.parse(Data(feed.utf8), base: URL(string: "https://x.test/")!).publications.first).download?.url.path
+        }
+        #expect(try download("/sample", "/buy", "/open-access") == "/book/open-access.epub")
+        #expect(try download("/borrow", "") == "/book.epub")
+        #expect(try download("/sample") == nil)
+    }
 }
 
 @Suite struct OPDSEntityTests {

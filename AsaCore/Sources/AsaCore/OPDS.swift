@@ -178,6 +178,17 @@ public enum OPDS {
         return origin + (directory.hasSuffix("/") ? directory : directory + "/") + href
     }
 
+    /// Puts the links that give the full book for free before the links to buy or to borrow it.
+    /// A sample is not the book, so it is not here.
+    private static func acquisitions(_ links: [(relations: String, acquisition: OPDSPublication.Acquisition)]) -> [OPDSPublication.Acquisition] {
+        func has(_ link: (relations: String, acquisition: OPDSPublication.Acquisition), _ kinds: [String]) -> Bool {
+            kinds.contains { link.relations.contains("acquisition/" + $0) }
+        }
+        let books = links.filter { !has($0, ["sample", "preview"]) }
+        let paid = ["buy", "borrow", "subscribe"]
+        return (books.filter { !has($0, paid) } + books.filter { has($0, paid) }).map(\.acquisition)
+    }
+
     // MARK: OPDS 1.2
 
     static func parseAtom(_ data: Data, base: URL) throws -> OPDSFeed {
@@ -201,12 +212,12 @@ public enum OPDS {
         for entry in root.children("entry") {
             let title = entry.child("title")?.allText.nonEmpty ?? "Untitled"
             let links = entry.children("link")
-            var acquisitions: [OPDSPublication.Acquisition] = []
+            var found: [(relations: String, acquisition: OPDSPublication.Acquisition)] = []
             var image: URL?, thumbnail: URL?, stream: OPDSPublication.Stream?, navigation: URL?
             for link in links {
                 let rel = link["rel"] ?? "", type = link["type"] ?? ""
                 if rel.contains("opds-spec.org/acquisition"), let url = resolve(link["href"]) {
-                    acquisitions.append(.init(url: url, type: type))
+                    found.append((rel, .init(url: url, type: type)))
                 } else if rel == "http://opds-spec.org/image" {
                     image = resolve(link["href"])
                 } else if rel == "http://opds-spec.org/image/thumbnail" {
@@ -218,6 +229,7 @@ public enum OPDS {
                     navigation = navigation ?? resolve(link["href"])
                 }
             }
+            let acquisitions = acquisitions(found)
             if acquisitions.isEmpty && stream == nil, let navigation {
                 feed.navigation.append(OPDSLink(title: title, url: navigation, summary: entry.child("content")?.allText.nonEmpty ?? entry.child("summary")?.allText.nonEmpty))
                 continue
@@ -252,13 +264,14 @@ public enum OPDS {
                 let title = metadata["title"] as? String ?? "Untitled"
                 let authors: [Any] = (metadata["author"] as? [Any]) ?? (metadata["author"].map { [$0] } ?? [])
                 let author = authors.compactMap { ($0 as? String) ?? (($0 as? [String: Any])?["name"] as? String) }.joined(separator: ", ").nonEmpty
-                var acquisitions: [OPDSPublication.Acquisition] = []
+                var found: [(relations: String, acquisition: OPDSPublication.Acquisition)] = []
                 for link in links(item["links"]) {
                     let rel = (link["rel"] as? String) ?? ((link["rel"] as? [String])?.joined(separator: " ")) ?? ""
                     if rel.contains("acquisition"), let url = resolve(link["href"]) {
-                        acquisitions.append(.init(url: url, type: link["type"] as? String ?? ""))
+                        found.append((rel, .init(url: url, type: link["type"] as? String ?? "")))
                     }
                 }
+                let acquisitions = acquisitions(found)
                 let image = links(item["images"]).first.flatMap { resolve($0["href"]) }
                 return OPDSPublication(
                     id: metadata["identifier"] as? String ?? title, title: title, author: author,
