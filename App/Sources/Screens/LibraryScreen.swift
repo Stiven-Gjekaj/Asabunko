@@ -382,6 +382,9 @@ struct LibraryScreen: View {
 private struct ContinueCard: View {
     let book: Book
     let cover: URL
+    /// The card grows with the text. Its width stays in a narrow screen.
+    @ScaledMetric private var textWidth = 150.0
+    @ScaledMetric private var height = 117.0
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -396,9 +399,9 @@ private struct ContinueCard: View {
                 Spacer(minLength: 0)
                 ProgressLine(value: book.progress)
             }
-            .frame(width: 150, alignment: .leading)
+            .frame(width: min(max(textWidth, 150), 230), alignment: .leading)
         }
-        .frame(height: 117)
+        .frame(height: max(height, 117))
         .padding(12)
         .background(Palette.surface, in: RoundedRectangle(cornerRadius: corner, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous).stroke(Palette.outline, lineWidth: 0.5))

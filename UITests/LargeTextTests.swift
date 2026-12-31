@@ -42,4 +42,20 @@ final class LargeTextTests: XCTestCase {
     func testDiscover() throws { try read("Discover") }
     func testSearch() throws { try read("Search") }
     func testSettings() throws { try read("Settings") }
+
+    func testTheCardOfContinueReadingGrowsWithTheText() throws {
+        let library = try SeededLibrary(), id = UUID()
+        try library.comic(id, [CGSize(width: 600, height: 900), CGSize(width: 600, height: 900)])
+        try library.write([library.book(id, "Harbor Lights of the North", format: "comic", count: 2, extra: ["lastRead": "2026-01-02T10:00:00Z", "listed": false])])
+        app.launchEnvironment["ASABUNKO_ROOT"] = library.root.path
+        app.launch()
+        let card = app.button(containing: "Harbor Lights")
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "Continue reading at the largest text size"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        XCTAssertGreaterThan(card.frame.height, 300, "Three lines of the title and two lines of the page fit.")
+        XCTAssertLessThanOrEqual(card.frame.width, app.windows.firstMatch.frame.width - 32)
+    }
 }
