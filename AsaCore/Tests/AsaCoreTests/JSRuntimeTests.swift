@@ -174,4 +174,11 @@ final class SeenRequests: @unchecked Sendable {
         for _ in 0..<100 where ended.all.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
         #expect(ended.all.count == 1)
     }
+
+    @Test func givesTheScriptAFaultOfTheNetworkThatHasNoText() async throws {
+        struct Silent: Error, LocalizedError { var errorDescription: String? { "" } }
+        let runtime = try JSRuntime(name: "test") { _ in throw Silent() }
+        try runtime.evaluate("globalThis.work = async () => { try { return String((await fetch('https://a.test/')).status); } catch (e) { return 'fault'; } };")
+        #expect(try await runtime.invoke(String.self, "work") == "fault")
+    }
 }

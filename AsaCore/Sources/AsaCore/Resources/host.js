@@ -197,7 +197,7 @@
     pending.delete(id);
     if (!p) return;
     p.done();
-    if (error) { p.reject(new TypeError(error)); return; }
+    if (error !== null) { p.reject(new TypeError(error)); return; }
     const response = new Response(body, { status, url, headers });
     response.setCookies = cookies || [];
     p.resolve(response);
