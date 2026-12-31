@@ -254,8 +254,10 @@ public struct Tracker: Sendable {
 
     /// The number of chapters that the tracker gets for a place in a book: the chapters before the open one,
     /// or all chapters of a finished book. The number does not go down, because a tracker counts the chapters read.
-    public static func progress(page: Int, pageCount: Int, finished: Bool, sent: Int) -> Int? {
-        let read = finished ? pageCount : max(page, 0)
+    /// The place in a comic file or a PDF is a page, so these books give no number.
+    public static func progress(of book: Book, sent: Int) -> Int? {
+        guard book.hasChapters else { return nil }
+        let read = book.finished ? book.pageCount : max(book.page, 0)
         return read > sent ? read : nil
     }
 }

@@ -241,10 +241,24 @@ private func body(_ request: URLRequest) -> String { String(decoding: request.ht
     }
 
     @Test func sendsOnlyANumberThatGoesUp() {
-        #expect(Tracker.progress(page: 3, pageCount: 10, finished: false, sent: 0) == 3, "The open chapter is not read yet.")
-        #expect(Tracker.progress(page: 3, pageCount: 10, finished: false, sent: 3) == nil)
-        #expect(Tracker.progress(page: 1, pageCount: 10, finished: false, sent: 3) == nil, "A step back does not go to the tracker.")
-        #expect(Tracker.progress(page: 9, pageCount: 10, finished: true, sent: 3) == 10)
+        #expect(progress(page: 3, sent: 0) == 3, "The open chapter is not read yet.")
+        #expect(progress(page: 3, sent: 3) == nil)
+        #expect(progress(page: 1, sent: 3) == nil, "A step back does not go to the tracker.")
+        #expect(progress(page: 9, finished: true, sent: 3) == 10)
+    }
+
+    @Test(arguments: [BookFormat.comic, .pdf])
+    func sendsNoPageAsAChapter(format: BookFormat) {
+        #expect(progress(format, page: 9, sent: 0) == nil)
+        #expect(progress(format, page: 9, finished: true, sent: 0) == nil)
+    }
+
+    /// The number of a book with ten chapters or pages.
+    private func progress(_ format: BookFormat = .series, page: Int, finished: Bool = false, sent: Int) -> Int? {
+        var book = Book(title: "A", format: format, fileName: "a", pageCount: 10)
+        book.page = page
+        book.finished = finished
+        return Tracker.progress(of: book, sent: sent)
     }
 
     @Test func keepsTheLinksOfABook() throws {

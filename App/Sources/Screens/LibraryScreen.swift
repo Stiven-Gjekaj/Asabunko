@@ -329,7 +329,10 @@ struct LibraryScreen: View {
                 }
             } label: { Label("Categories", systemImage: "tag") }
         }
-        Button { tracking = book } label: { Label("Track", systemImage: "chart.line.uptrend.xyaxis") }
+        // A tracker counts chapters. A file of pages shows the row only to remove a link of an older version.
+        if book.hasChapters || !book.tracking.isEmpty {
+            Button { tracking = book } label: { Label("Track", systemImage: "chart.line.uptrend.xyaxis") }
+        }
         if book.origin == nil && BookExport.canShare(book.format, folder: app.folder(of: book)) {
             Button { share(book) } label: { Label("Share the file", systemImage: "square.and.arrow.up") }
         }

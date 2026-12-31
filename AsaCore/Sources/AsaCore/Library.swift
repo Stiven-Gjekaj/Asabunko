@@ -139,10 +139,13 @@ public struct Book: Codable, Sendable, Identifiable, Equatable {
         tracking = try c.decodeIfPresent([TrackLink].self, forKey: .tracking) ?? []
     }
 
+    /// True when the place in the book is a chapter, and not a page of a file.
+    public var hasChapters: Bool { format == .novel || format == .series }
+
     /// The part of the book that the user read, from 0 to 1.
     public var progress: Double {
         if finished { return 1 }
-        if format == .novel || format == .series {
+        if hasChapters {
             guard pageCount > 0 else { return 0 }
             return min((Double(min(max(page, 0), pageCount - 1)) + min(max(position, 0), 1)) / Double(pageCount), 1)
         }

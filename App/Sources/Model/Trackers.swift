@@ -32,7 +32,7 @@ extension AppModel {
         guard let book = book(id), !book.tracking.isEmpty else { return }
         for link in book.tracking {
             guard TrackerAccounts.token(link.kind) != nil,
-                  let chapters = Tracker.progress(page: book.page, pageCount: book.pageCount, finished: book.finished, sent: link.sent)
+                  let chapters = Tracker.progress(of: book, sent: link.sent)
             else { continue }
             Task { await TrackerAccounts.queue.add(chapters, to: link) { await send($0, to: link) } }
         }
