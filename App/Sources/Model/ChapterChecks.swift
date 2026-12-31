@@ -65,7 +65,8 @@ final class NetworkKind: @unchecked Sendable {
     static let shared = NetworkKind()
     private let monitor = NWPathMonitor()
     private let lock = NSLock()
-    private var wifi = true
+    /// False until the system tells the kind of the network, so that no chapter downloads on another network at the start.
+    private var wifi = false
 
     private init() {
         monitor.pathUpdateHandler = { [weak self] path in

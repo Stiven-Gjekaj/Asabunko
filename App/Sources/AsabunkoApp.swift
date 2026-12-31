@@ -8,6 +8,8 @@ struct AsabunkoApp: App {
     @Environment(\.scenePhase) private var phase
 
     init() {
+        // The kind of the network is known some moments after the first use.
+        _ = NetworkKind.shared
         let title = [NSAttributedString.Key.font: Karla.uiFont(17, .bold)]
         UINavigationBar.appearance().titleTextAttributes = title
         UINavigationBar.appearance().largeTitleTextAttributes = [.font: Karla.uiFont(32, .bold)]
