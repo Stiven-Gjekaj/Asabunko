@@ -46,7 +46,7 @@ public actor NovelSearch {
     private func text(_ index: Int) -> String? {
         if let text = texts[index] { return text }
         guard let data = try? Data(contentsOf: folder.appendingPathComponent(chapters[index].path)) else { return nil }
-        let text = ChapterText.plain(TextDecoding.decode(data))
+        let text = ChapterText.plain(TextDecoding.decodeMarkup(data))
         texts[index] = text
         return text
     }

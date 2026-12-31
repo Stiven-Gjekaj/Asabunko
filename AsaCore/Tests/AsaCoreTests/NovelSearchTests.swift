@@ -24,6 +24,16 @@ import Testing
         #expect(try await search.find("lantern", limit: 1).matches.count == 1)
     }
 
+    @Test func readsTheEncodingThatTheChapterNames() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("search-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let greek = try #require(TextDecoding.encoding(named: "iso-8859-7"))
+        let html = "<html><head><meta charset=\"iso-8859-7\"></head><body><p>\u{3A4}\u{3BF} \u{3C6}\u{3B1}\u{3BD}\u{3AC}\u{3C1}\u{3B9}</p></body></html>"
+        try #require(html.data(using: greek)).write(to: folder.appendingPathComponent("a.html"))
+        let search = NovelSearch(folder: folder, chapters: [.init(title: nil, path: "a.html")])
+        #expect(try await search.find("\u{3C6}\u{3B1}\u{3BD}\u{3AC}\u{3C1}\u{3B9}").matches.count == 1)
+    }
+
     @Test func stopsWhenANewLetterCancelsIt() async throws {
         let search = try novel(["<p>Lantern</p>"])
         let task = Task {
