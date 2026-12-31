@@ -21,7 +21,7 @@ struct SourcesHomeScreen: View {
                     .accessibilityElement(children: .combine)
                 }
             } footer: {
-                Text("Paste the URLs of your catalogs and source lists. Asabunko installs the sources of each list in the languages of this device. Search and Discover use all installed sources.")
+                Text("Paste the URLs of your catalogs and source lists. Asabunko installs the English sources of each list, and the sources for all languages. Search and Discover use all installed sources.")
             }
             if !app.library.installed.isEmpty {
                 Section {
