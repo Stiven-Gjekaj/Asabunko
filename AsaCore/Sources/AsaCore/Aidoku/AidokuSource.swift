@@ -480,14 +480,7 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
                     w.option(request.url?.absoluteString) { $0.string($1) }
                     Aidoku.writeMap(request.allHTTPHeaderFields ?? [:], &w)
                     w.signed(Int(rid))
-                    var arguments: [Any] = [w.data]
-                    if let context {
-                        var m = PostcardWriter()
-                        Aidoku.writeMap(context, &m)
-                        arguments.append(m.data)
-                    } else {
-                        arguments.append(Int32(-1))
-                    }
+                    let arguments: [Any] = [w.data, Self.argument(context)]
                     defer { host.destroy(rid) }
                     // A page that the source cannot process shows as the site gives it.
                     guard let answer = try? host.call("process_page_image", arguments) else {
@@ -514,18 +507,18 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
         }
     }
 
+    /// The context of a page as an argument of a call. A page with no context gives -1.
+    private static func argument(_ context: [String: String]?) -> Any {
+        guard let context else { return Int32(-1) }
+        var w = PostcardWriter()
+        Aidoku.writeMap(context, &w)
+        return w.data
+    }
+
     private func imageRequest(url: String, context: [String: String]?) throws -> URLRequest? {
         var w = PostcardWriter()
         w.string(url)
-        var arguments: [Any] = [w.data]
-        if let context {
-            var m = PostcardWriter()
-            Aidoku.writeMap(context, &m)
-            arguments.append(m.data)
-        } else {
-            arguments.append(Int32(-1))
-        }
-        let data = try host.call("get_image_request", arguments)
+        let data = try host.call("get_image_request", [w.data, Self.argument(context)])
         var r = PostcardReader(data)
         let rid = Int32(truncatingIfNeeded: try r.signed())
         defer { host.destroy(rid) }
