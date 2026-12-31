@@ -131,8 +131,12 @@ private func redBlue() -> CGImage {
                 let script = "document.getElementById('x').textContent"
                 let view = AidokuWebView()
                 view.loadHTML("<p id=x>one</p>", base: nil)
-                Thread.sleep(forTimeInterval: 2)
-                guard view.evaluate(script, async: false) == "one" else { return continuation.resume(returning: "The first page did not load.") }
+                // The first web view of a slow computer needs some time.
+                let end = Date().addingTimeInterval(40)
+                while view.evaluate(script, async: false) != "one" {
+                    guard Date() < end else { return continuation.resume(returning: "The first page did not load.") }
+                    Thread.sleep(forTimeInterval: 0.2)
+                }
                 view.loadHTML("<p id=x>two</p>" + String(repeating: "<i></i>", count: 200_000), base: nil)
                 _ = view.waitForLoad()
                 continuation.resume(returning: view.evaluate(script, async: false))
