@@ -23,9 +23,10 @@ public struct SuwayomiServer: Sendable {
         }
     }
 
-    private struct Reply<T: Decodable>: Decodable {
+    private struct Reply<T: Decodable>: Decodable { let data: T? }
+
+    private struct Problems: Decodable {
         struct Problem: Decodable { let message: String }
-        let data: T?
         let errors: [Problem]?
     }
 
@@ -39,9 +40,9 @@ public struct SuwayomiServer: Sendable {
         guard (200..<300).contains(response.statusCode) else {
             throw Failure.graphQL(response.statusCode == 401 ? "The user name or the password is not correct." : "HTTP \(response.statusCode)")
         }
-        let reply = try JSONDecoder().decode(Reply<T>.self, from: data)
-        if let problem = reply.errors?.first { throw Failure.graphQL(problem.message) }
-        guard let value = reply.data else { throw Failure.graphQL("No data") }
+        // An answer with an error has data that is not complete, so the app reads the errors first.
+        if let problem = try JSONDecoder().decode(Problems.self, from: data).errors?.first { throw Failure.graphQL(problem.message) }
+        guard let value = try JSONDecoder().decode(Reply<T>.self, from: data).data else { throw Failure.graphQL("No data") }
         return value
     }
 

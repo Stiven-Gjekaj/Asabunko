@@ -115,6 +115,11 @@ private func graphQL(_ answers: [String: String], seen: SeenRequests) -> Fetcher
         }
     }
 
+    @Test func givesTheMessageOfTheServer() async {
+        let source = source(["fetchManga": #"{"errors":[{"message":"HTTP error 403"}],"data":{"fetchManga":null,"fetchChapters":null}}"#])
+        await #expect(throws: SuwayomiServer.Failure.graphQL("HTTP error 403")) { _ = try await source.details(of: OnlineSeries(id: "7", title: "A")) }
+    }
+
     @Test func givesTheAccountOnlyToTheServer() {
         let source = source([:])
         func account(_ address: String) -> String? { source.imageRequest(URL(string: address)!).value(forHTTPHeaderField: "Authorization") }
