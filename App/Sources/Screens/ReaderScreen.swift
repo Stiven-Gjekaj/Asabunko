@@ -90,7 +90,7 @@ struct PageReader: View {
             case nil:
                 ProgressView()
             case let .pdf(document):
-                PDFReader(document: document, mode: pdfMode, page: $page) { toggleBars() }
+                PDFReader(document: document, mode: mode, page: $page) { toggleBars() }
                     .ignoresSafeArea()
             case let .images(pages) where pages.isEmpty:
                 Text("This chapter has no pages.").font(Karla.font(16)).foregroundStyle(Palette.textSecondary)
@@ -148,14 +148,6 @@ struct PageReader: View {
 
     private func toggleBars() {
         withAnimation(.easeOut(duration: 0.2)) { bars.toggle() }
-    }
-
-    private var pdfMode: PDFReader.ReadingModeKind {
-        switch mode {
-        case .leftToRight: .leftToRight
-        case .rightToLeft: .rightToLeft
-        case .vertical: .vertical
-        }
     }
 
     private func tap(_ zone: TapZone) {

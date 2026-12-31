@@ -1,15 +1,13 @@
+import AsaCore
 import PDFKit
 import SwiftUI
 
 /// A PDF page by page, from the left or from the right, or in one vertical column.
 struct PDFReader: UIViewRepresentable {
     let document: PDFDocument
-    let mode: ReadingModeKind
+    let mode: ReadingMode
     @Binding var page: Int
     let onTap: () -> Void
-
-    /// The three modes of the reader, in the words of PDFKit.
-    enum ReadingModeKind: Equatable { case leftToRight, rightToLeft, vertical }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -43,7 +41,7 @@ struct PDFReader: UIViewRepresentable {
         }
     }
 
-    private func apply(_ mode: ReadingModeKind, to view: PDFView) {
+    private func apply(_ mode: ReadingMode, to view: PDFView) {
         switch mode {
         case .vertical:
             view.usePageViewController(false)
