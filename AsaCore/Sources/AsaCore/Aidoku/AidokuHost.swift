@@ -264,8 +264,6 @@ final class AidokuHost: @unchecked Sendable {
         }
     }
 
-    /// Calls an export that gives a result buffer, and gives the postcard payload.
-    /// Each argument that is Data goes into the store of the host for the call, and is destroyed after it.
     /// The values of the arguments of a call. Data goes in as a resource, which `made` keeps until the call ends.
     private func values(_ arguments: [Any], made: inout [Int32]) -> [Value] {
         arguments.map { argument in
@@ -289,6 +287,8 @@ final class AidokuHost: @unchecked Sendable {
         _ = try invoke(name, values(arguments, made: &made))
     }
 
+    /// Calls an export that gives a result buffer, and gives the postcard payload.
+    /// Each argument that is Data goes into the store of the host for the call, and is destroyed after it.
     func call(_ name: String, _ arguments: [Any]) throws -> Data {
         guard !current.isCancelled else { throw CancellationError() }
         var made: [Int32] = []
