@@ -233,7 +233,8 @@ public struct Tracker: Sendable {
         let (data, response) = try await fetcher(request)
         let answer = (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
         guard (200..<300).contains(response.statusCode) else {
-            let message = (answer["message"] as? String) ?? (answer["error"] as? String) ?? "HTTP \(response.statusCode)"
+            let message = (answer["message"] as? String) ?? (answer["error"] as? String)
+                ?? ((answer["errors"] as? [[String: Any]])?.first?["message"] as? String) ?? "HTTP \(response.statusCode)"
             throw response.statusCode == 401 ? TrackerError.notSignedIn : TrackerError.refused(message)
         }
         return answer

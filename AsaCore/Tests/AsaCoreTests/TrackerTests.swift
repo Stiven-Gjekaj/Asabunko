@@ -196,6 +196,12 @@ private func body(_ request: URLRequest) -> String { String(decoding: request.ht
         }
     }
 
+    @Test func givesTheMessageOfARefusalOfAniList() async {
+        let site = FakeSite { _ in (429, ["data": NSNull(), "errors": [["message": "Too Many Requests.", "status": 429]]]) }
+        let tracker = Tracker(kind: .anilist, clientID: "1", token: "t", fetcher: site.fetcher)
+        await #expect(throws: TrackerError.refused("Too Many Requests.")) { _ = try await tracker.search("tea") }
+    }
+
     @Test @MainActor func sendsTheNumbersOfOneEntryOneAfterTheOther() async {
         let queue = ProgressQueue()
         let link = TrackLink(kind: .anilist, id: 7, title: "S"), other = TrackLink(kind: .myanimelist, id: 7, title: "S")
