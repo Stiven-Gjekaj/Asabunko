@@ -59,19 +59,14 @@ import Testing
         }
     }
 
-    @Test(arguments: [("Chapter 10.5", "Chapter 10.5"), ("Akira_Vol.1", "Akira Vol.1")])
-    func keepsTheDotInTheNameOfAFolder(name: String, title: String) throws {
+    @Test(arguments: [("Chapter 10.5", "Chapter 10.5"), ("Akira_Vol.1", "Akira Vol.1"), ("_Vol_1_", "Vol 1"), ("___", "___")])
+    func givesTheFullNameOfAFolderAsItsTitle(name: String, title: String) throws {
         let work = try temporaryFolder()
         let source = work.appendingPathComponent(name, isDirectory: true)
         try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
         try pngData(gray: 0.2).write(to: source.appendingPathComponent("1.png"))
         let comic = try ComicImporter.importComic(from: source, into: work.appendingPathComponent("book"))
         #expect(comic.title == title)
-    }
-
-    @Test(arguments: [("_Vol_1_", "Vol 1"), ("___", "___")])
-    func aFolderHasNoSpacesAroundItsTitle(name: String, title: String) {
-        #expect(ComicImporter.title(fromFolderName: name) == title)
     }
 
     @Test func importsAFolderOfImagesWithChapters() throws {

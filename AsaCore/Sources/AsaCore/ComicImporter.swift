@@ -72,7 +72,7 @@ public enum ComicImporter {
                 try manager.moveItem(at: page.file, to: folder.appendingPathComponent(name))
             }
             try manager.removeItem(at: staging)
-            let title = info?.displayTitle ?? (isFolder ? title(fromFolderName: url.lastPathComponent) : title(fromFileName: url.lastPathComponent))
+            let title = info?.displayTitle ?? title(fromFileName: url.lastPathComponent, isFolder: isFolder)
             return ImportedComic(title: title, pageCount: order.count, info: info)
         } catch {
             try? manager.removeItem(at: folder)
@@ -108,18 +108,10 @@ public enum ComicImporter {
     }
 
     /// "My_Comic_v01.cbz" gives "My Comic v01".
-    public static func title(fromFileName name: String) -> String {
-        spaced((name as NSString).deletingPathExtension) ?? name
-    }
-
-    /// "Chapter_10.5" gives "Chapter 10.5". A folder has no file extension, so the part after the last dot stays.
-    static func title(fromFolderName name: String) -> String {
-        spaced(name) ?? name
-    }
-
-    /// The name with a space for each "_", or nil when the name has no other characters.
-    private static func spaced(_ name: String) -> String? {
-        name.replacingOccurrences(of: "_", with: " ").nonEmpty
+    /// A folder has no file extension, so "Chapter_10.5" gives "Chapter 10.5".
+    public static func title(fromFileName name: String, isFolder: Bool = false) -> String {
+        let base = isFolder ? name : (name as NSString).deletingPathExtension
+        return base.replacingOccurrences(of: "_", with: " ").nonEmpty ?? name
     }
 
     private static func imageFiles(in folder: URL) -> [(String, URL)] {
