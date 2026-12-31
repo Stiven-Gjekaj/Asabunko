@@ -23,9 +23,9 @@ is the morning and "bunko" is a small paperback library in Japanese.
 | File | Use |
 | --- | --- |
 | `logo-full.svg` | The full logo with the word "asabunko", on a transparent background. It is the source of the other files. The banner of the README on a dark page. |
-| `logo-full-light.svg` | The full logo on a black card. The banner of the README on a light page. |
+| `logo-full-light.svg` | The full logo with a black word and a thin black line around the mark, on a transparent background. The banner of the README on a light page. |
 | `logo-full.png` | The full logo as an image. |
-| `logo-full-light.png` | The full logo on a black card, as an image. |
+| `logo-full-light.png` | The logo for a light page, as an image. |
 | `icon-512.png` | The icon of the SideStore source. |
 | `render.swift` | Makes the other files, the app icon, and the mark of the empty shelf. |
 | `logo-square.png` | An older square logo with no word. It is not in use, and the script does not make it. |
@@ -33,8 +33,8 @@ is the morning and "bunko" is a small paperback library in Japanese.
 To change a color, open `logo-full.svg` in a text editor. The `<style>` block at
 the top has one line for each part, for example `#sun`, `#clouds`, `#label`, and
 `#wordmark`. Change the `fill` of that line. To show the background, write a
-color in place of `none` in the `#background` line. The word is cream, so give
-it a dark color for a light page.
+color in place of `none` in the `#background` line. The script makes the
+word black in the files for a light page.
 
 Then make the files again in this folder. The script needs macOS:
 
