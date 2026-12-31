@@ -673,10 +673,15 @@ struct OnlineSeriesScreen: View {
     private func ask(_ asked: [SearchHit]) async {
         await withTaskGroup(of: (String, Result<OnlineDetails, Error>).self) { group in
             for hit in asked {
-                guard let installed = app.library.installed.first(where: { $0.id == hit.source }) else { continue }
+                guard let installed = app.library.installed.first(where: { $0.id == hit.source }) else {
+                    faults[hit.source] = ChapterFault.sourceGone.localizedDescription
+                    continue
+                }
                 group.addTask { (hit.source, await Self.details(of: hit, in: installed, app: app)) }
             }
             for await (id, result) in group {
+                // The screen went away. It asks again when it comes back.
+                if Task.isCancelled { return }
                 switch result {
                 case let .success(details):
                     answers[id] = details
