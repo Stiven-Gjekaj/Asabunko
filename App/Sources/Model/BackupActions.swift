@@ -32,11 +32,12 @@ extension AppModel {
         backup.plan { FileManager.default.fileExists(atPath: folder(of: $0).path) }
     }
 
-    /// Puts the backup in the place of the library. The code of each installed source downloads again.
+    /// Puts the backup in the place of the library. A book that is not in the backup leaves the device with its files. The code of each installed source downloads again.
     /// It gives the titles of the books from files that are not on this device.
     /// The books to import again, and the sources that did not install, such as with no network.
     func restore(_ backup: Backup) async -> (skipped: [String], sources: [String]) {
         let plan = plan(of: backup)
+        let removed = plan.removed(from: library)
         for book in library.books { downloads.cancel(book.id) }
         for (id, novel) in plan.chapters {
             let origin = plan.library.books.first { $0.id == id }?.origin
@@ -45,6 +46,7 @@ extension AppModel {
         // A restore is the way out of a library file that did not load.
         unlockLibrary()
         changeLibrary { $0 = plan.library }
+        for book in removed { removeFolder(of: book.id) }
         var failed: [String] = []
         for installed in plan.library.installed {
             guard let link = plan.library.sources.first(where: { $0.id == installed.list }), link.kind != .suwayomi else { continue }

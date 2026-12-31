@@ -52,6 +52,12 @@ public struct Backup: Codable, Sendable, Equatable {
         public var chapters: [UUID: Novel]
         /// The books from files whose files are not on this device.
         public var skipped: [String]
+
+        /// The books of the library of this device that the restore removes.
+        public func removed(from current: Library) -> [Book] {
+            let kept = Set(library.books.map(\.id))
+            return current.books.filter { !kept.contains($0.id) }
+        }
     }
 
     /// The backup takes the place of the library. A book from a file stays only when `hasFiles` says

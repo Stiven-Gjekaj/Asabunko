@@ -45,6 +45,16 @@ import Testing
         #expect(throws: Backup.Failure.notABackup) { try Backup.decode(file) }
     }
 
+    @Test func namesTheBooksOfTheDeviceThatTheRestoreRemoves() {
+        let library = library()
+        let new = Book(title: "New", fileName: "n.cbz", pageCount: 1)
+        var current = library
+        current.books.append(new)
+        let plan = Backup(library: library, chapters: [:], app: "Asabunko").plan { _ in true }
+        #expect(plan.removed(from: current) == [new])
+        #expect(plan.removed(from: library).isEmpty)
+    }
+
     /// Writes the novel and a page of each of its chapters into a folder.
     private func device(_ novel: Novel) throws -> URL {
         let folder = try temporaryFolder()
