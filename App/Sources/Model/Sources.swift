@@ -305,6 +305,8 @@ extension AppModel {
         guard case let .html(html) = content else { throw ChapterFault.notText }
         let heading = chapter.title.map { "<h2>\(XHTML.escape($0))</h2>\n" } ?? ""
         let page = "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>\(XHTML.escape(chapter.title ?? ""))</title></head><body>\n\(heading)\(html)\n</body></html>"
+        // The user can remove the downloads while the source answers. Then no file comes back.
+        try Task.checkCancellation()
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(page.utf8).write(to: file, options: .atomic)
         return file

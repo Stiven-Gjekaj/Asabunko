@@ -123,6 +123,8 @@ extension AppModel {
         let content = try await source.content(of: OnlineChapter(id: remote, title: chapter.title ?? ""), in: OnlineSeries(id: origin.series, title: book.title))
         guard case let .pages(requests) = content else { throw ChapterFault.notPages }
         try await ChapterDownload.download(requests, chapter: chapter, in: folder, fetcher: appFetcher, progress: progress)
+        // The user can stop the download when its last page is here already. Then the pages leave the device too.
+        if Task.isCancelled { ChapterDownload.remove(chapter, in: folder) }
     }
 
     /// Removes the downloaded pages of each chapter of a book.
