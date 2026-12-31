@@ -111,13 +111,17 @@ extension AppModel {
     /// Downloads the code of a source and keeps it on the device.
     func install(_ info: SourceInfo, from link: SourceLink) async throws {
         let installed = InstalledSource(list: link.id, info: info)
+        // The user can remove the line while the code downloads. A source with no line cannot run.
+        func lineIsHere() -> Bool { library.sources.contains { $0.id == link.id } }
         // A source of a server runs on the server, so it has no code on the device.
         if link.kind != .suwayomi {
             let code = try await Network.data(for: URLRequest(url: info.code))
+            guard lineIsHere() else { return }
             let file = codeFile(of: installed)
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try code.write(to: file, options: .atomic)
         }
+        guard lineIsHere() else { return }
         LoadedSources.shared.remove(installed.id)
         changeLibrary { library in
             library.installed.removeAll { $0.id == installed.id }

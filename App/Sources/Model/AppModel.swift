@@ -229,9 +229,11 @@ final class AppModel {
         // The sources of a line that the user removed go too.
         for installed in library.installed where !kept.contains(installed.list) { uninstall(installed) }
         save()
-        // Each save brings each list up to date. A save waits for the save before it, so a source does not install two times.
+        // Each save brings each list up to date. It stops the work of the save before it and waits for its end,
+        // so a source does not install two times.
         let links = library.sources
         let previous = setUpTask
+        previous?.cancel()
         setUpTask = Task {
             await previous?.value
             await setUp(links)
@@ -245,6 +247,7 @@ final class AppModel {
     func setUp(_ links: [SourceLink]) async {
         var failed: [String] = []
         for var link in links {
+            if Task.isCancelled { return }
             if link.kind == nil {
                 guard let kind = try? await detect(link) else {
                     failed.append(link.shortAddress)
@@ -261,12 +264,14 @@ final class AppModel {
                 failed.append(link.name ?? link.shortAddress)
                 continue
             }
+            if Task.isCancelled { return }
             let adult = UserDefaults.standard.bool(forKey: "browse.adult")
             let mine = library.installed.filter { $0.list == link.id }
             let plan = SourceLanguages.sync(infos, installed: Set(mine.map(\.info.id)), adult: adult)
             for installed in mine where plan.remove.contains(installed.info.id) { uninstall(installed) }
             await installAll(plan.install, from: link)
         }
+        if Task.isCancelled { return }
         // A book of a line that the user removed and added again finds its source.
         changeLibrary { $0.relinkOrphans() }
         if !failed.isEmpty { fault = String(localized: "Asabunko could not read \(failed.joined(separator: ", ")).") }
@@ -279,7 +284,7 @@ final class AppModel {
         defer { sourceSetup = nil }
         let total = infos.count
         // Four installs run at the same time.
-        for start in stride(from: 0, to: total, by: 4) {
+        for start in stride(from: 0, to: total, by: 4) where !Task.isCancelled {
             let part = Array(infos[start..<min(start + 4, total)])
             await withTaskGroup(of: Void.self) { group in
                 for info in part {
