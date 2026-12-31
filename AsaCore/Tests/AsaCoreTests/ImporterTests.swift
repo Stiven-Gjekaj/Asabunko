@@ -69,6 +69,11 @@ import Testing
         #expect(comic.title == title)
     }
 
+    @Test(arguments: [("_Vol_1_", "Vol 1"), ("___", "___")])
+    func aFolderHasNoSpacesAroundItsTitle(name: String, title: String) {
+        #expect(ComicImporter.title(fromFolderName: name) == title)
+    }
+
     @Test func importsAFolderOfImagesWithChapters() throws {
         let work = try temporaryFolder()
         let source = work.appendingPathComponent("Webtoon", isDirectory: true)

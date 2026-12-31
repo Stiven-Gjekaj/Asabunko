@@ -109,12 +109,17 @@ public enum ComicImporter {
 
     /// "My_Comic_v01.cbz" gives "My Comic v01".
     public static func title(fromFileName name: String) -> String {
-        title(fromFolderName: (name as NSString).deletingPathExtension).nonEmpty ?? name
+        spaced((name as NSString).deletingPathExtension) ?? name
     }
 
     /// "Chapter_10.5" gives "Chapter 10.5". A folder has no file extension, so the part after the last dot stays.
     static func title(fromFolderName name: String) -> String {
-        name.replacingOccurrences(of: "_", with: " ")
+        spaced(name) ?? name
+    }
+
+    /// The name with a space for each "_", or nil when the name has no other characters.
+    private static func spaced(_ name: String) -> String? {
+        name.replacingOccurrences(of: "_", with: " ").nonEmpty
     }
 
     private static func imageFiles(in folder: URL) -> [(String, URL)] {
