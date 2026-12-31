@@ -1,22 +1,49 @@
-// Makes the app icon from the mark of the banner: the mark fills the width of the square, so that
-// no bar shows at the sides. The few rows that go out at the top and the bottom are cut.
+// Makes all the images of the logo from one vector, logo-full.svg.
+// Change logo-full.svg only. Then run this script in this folder: swift render.swift
 import AppKit
-let src = NSImage(contentsOfFile: (CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "logo-full.png"))!
-var rect = CGRect(origin: .zero, size: src.size)
-let cg = src.cgImage(forProposedRect: &rect, context: nil, hints: nil)!
-// The solid pixels of the mark are at x 319...917 and y 164...801 from the top.
-let mark = cg.cropping(to: CGRect(x: 319, y: 164, width: 599, height: 638))!
-func render(_ size: Int) -> CGImage {
+
+let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+let catalog = root.appendingPathComponent("../../App/Resources/Assets.xcassets").standardized
+let logo = try! String(contentsOf: root.appendingPathComponent("logo-full.svg"), encoding: .utf8)
+
+/// Replaces the one part of the text that agrees with the pattern. It stops when there is not one part only.
+func replace(_ pattern: String, in text: String, with new: String) -> String {
+    let regex = try! NSRegularExpression(pattern: pattern, options: [.anchorsMatchLines])
+    let range = NSRange(text.startIndex..., in: text)
+    precondition(regex.numberOfMatches(in: text, range: range) == 1, "Not one match for \(pattern)")
+    return regex.stringByReplacingMatches(in: text, range: range, withTemplate: NSRegularExpression.escapedTemplate(for: new))
+}
+
+/// The logo on a black card with round corners, for a light page.
+let light = replace("<rect id=\"background\"[^>]*/>",
+                    in: replace("^ *#background \\{.*\\n", in: logo, with: "    #card { fill: #000000; }\n"),
+                    with: "<rect id=\"card\" width=\"1254\" height=\"1254\" rx=\"150\"/>")
+
+/// The square of the app icon: the mark fills the width, so that no bar shows at the sides.
+/// The word and a few rows of the mark at the top and the bottom are outside. The mark has no round
+/// clip here, because iOS rounds the corners itself, and two shapes leave a thin black edge.
+let icon = replace(" clip-path=\"url\\(#squircle\\)\"",
+                   in: replace("viewBox=\"[^\"]*\"", in: logo, with: "viewBox=\"319 183.5 599 599\""), with: "")
+
+/// Writes the vector as a square PNG. An opaque PNG has a black background and no alpha channel,
+/// because iOS does not take an app icon that has one.
+func write(_ svg: String, _ size: Int, opaque: Bool, to path: URL) {
+    let alpha: CGImageAlphaInfo = opaque ? .noneSkipLast : .premultipliedLast
     let ctx = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
-                        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-    ctx.interpolationQuality = .high
-    ctx.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1))
-    ctx.fill(CGRect(x: 0, y: 0, width: size, height: size))
-    let scale = CGFloat(size) / CGFloat(mark.width)
-    let height = CGFloat(mark.height) * scale
-    ctx.draw(mark, in: CGRect(x: 0, y: (CGFloat(size) - height) / 2, width: CGFloat(size), height: height))
-    return ctx.makeImage()!
+                        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: alpha.rawValue)!
+    let square = CGRect(x: 0, y: 0, width: size, height: size)
+    if opaque {
+        ctx.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1))
+        ctx.fill(square)
+    }
+    NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
+    NSImage(data: Data(svg.utf8))!.draw(in: square)
+    try! NSBitmapImageRep(cgImage: ctx.makeImage()!).representation(using: .png, properties: [:])!.write(to: path)
 }
-for (size, name) in [(1024, "icon-1024.png"), (512, "icon-512.png")] {
-    try! NSBitmapImageRep(cgImage: render(size)).representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: name))
-}
+
+try! light.write(to: root.appendingPathComponent("logo-full-light.svg"), atomically: true, encoding: .utf8)
+write(logo, 1254, opaque: false, to: root.appendingPathComponent("logo-full.png"))
+write(light, 1254, opaque: false, to: root.appendingPathComponent("logo-full-light.png"))
+write(icon, 512, opaque: true, to: root.appendingPathComponent("icon-512.png"))
+write(icon, 1024, opaque: true, to: catalog.appendingPathComponent("AppIcon.appiconset/icon-1024.png"))
+write(icon, 600, opaque: true, to: catalog.appendingPathComponent("Mark.imageset/mark.png"))
