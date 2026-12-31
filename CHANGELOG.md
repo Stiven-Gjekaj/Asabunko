@@ -11,6 +11,38 @@ the decisions.
 A tag such as `v0.1.0` builds the unsigned IPA and attaches it to a release on
 GitHub as `Asabunko.ipa`.
 
+## 3.3.0 (2026-12-31)
+
+Installed sources get their new versions, and there are repairs that came from
+the work on Moekoma. All 86 UI tests that can run without the web pass, on an
+iPhone 17 simulator with iOS 27.3. The tests that need real sources from the
+web did not run.
+
+### Sources
+
+- An installed source gets the new version of its list when you save the
+  source list, and one time a day when the app opens. The list shows the
+  installed version, and a button "Update" when there is a different one. The
+  settings and the sign-in stay. If the new version does not load, the old one
+  stays.
+- One wrong entry in a list of Aidoku sources or LNReader plugins does not stop
+  the others.
+- An Aidoku source sends its requests at the same time, and its pages use less
+  memory at one time.
+- A browser check shows again when a site asks for it after a passed check.
+- A password with a percent sign works in the source list, and a line can start
+  with a capital letter.
+- A page that did not load shows a button to try again.
+
+### Books, library, and privacy
+
+- A book that came from a file loads nothing from a server.
+- More TAR, EPUB, MOBI, XML, and TXT files open correctly.
+- A chapter that a source gives two times keeps its place in the order.
+- Your place stays correct when the app stops during a check for new chapters,
+  a restore of a backup, or a move to another source.
+- A file that you share can have a very long title.
+
 ## 3.2.1 (2026-12-31)
 
 Five repairs, and a new drawing of the logo. All 77 UI tests that can run
