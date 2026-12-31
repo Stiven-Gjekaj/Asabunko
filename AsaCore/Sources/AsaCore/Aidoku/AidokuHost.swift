@@ -192,10 +192,11 @@ final class AidokuHost: @unchecked Sendable {
 
     static func result(_ value: Int32) -> [Value] { [.i32(UInt32(bitPattern: value))] }
 
-    private var memory: Memory { instance.exports[memory: "memory"]! }
+    /// Nil when the module has no memory, and while the module starts.
+    private var memory: Memory? { instance?.exports[memory: "memory"] }
 
     func read(_ pointer: Int32, _ count: Int32) -> Data {
-        guard count > 0, pointer >= 0, Int(pointer) + Int(count) <= memory.byteCount else { return Data() }
+        guard let memory, count > 0, pointer >= 0, Int(pointer) + Int(count) <= memory.byteCount else { return Data() }
         return memory.withUnsafeMutableBufferPointer(offset: UInt(pointer), count: Int(count)) { Data($0) }
     }
 
@@ -205,7 +206,7 @@ final class AidokuHost: @unchecked Sendable {
 
     @discardableResult
     func write(_ data: Data, at pointer: Int32) -> Bool {
-        guard pointer >= 0, Int(pointer) + data.count <= memory.byteCount else { return false }
+        guard let memory, pointer >= 0, Int(pointer) + data.count <= memory.byteCount else { return false }
         memory.withUnsafeMutableBufferPointer(offset: UInt(pointer), count: data.count) { buffer in
             data.copyBytes(to: buffer)
         }
@@ -295,6 +296,8 @@ final class AidokuHost: @unchecked Sendable {
         let values = values(arguments, made: &made)
         let pointer = Self.i32(try invoke(name, values).first ?? .i32(0))
         if pointer < 0 { throw Failure.code(pointer) }
+        // The head of a result has 8 bytes. An address at the end of the 32 bits has no room for it.
+        guard pointer <= Int32.max - 12 else { return Data() }
         let mark = int32(at: pointer)
         defer { _ = try? invoke("free_result", [.i32(UInt32(bitPattern: pointer))]) }
         if mark == -1 {

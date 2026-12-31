@@ -199,6 +199,19 @@ private func fakeSource() throws -> Data {
         #expect(throws: AidokuHost.Failure.message("")) { try host.queue.sync { try host.call("error", []) } }
     }
 
+    /// The address of a result is a number that the source gives.
+    @Test func readsAResultWithABadAddress() throws {
+        let host = try host(#"(func (export "result") (result i32) (i32.const 0x7ffffffe))"#)
+        #expect(try host.queue.sync { try host.call("result", []) } == Data())
+    }
+
+    @Test func runsAModuleWithNoMemory() throws {
+        let module = """
+        (module (import "env" "print" (func $print (param i32 i32))) (func (export "start") (call $print (i32.const 0) (i32.const 4))))
+        """
+        _ = try AidokuHost(name: "bare", wasm: Data(try wat2wasm(module)), defaults: AidokuDefaults(file: nil, initial: [:]), fetcher: fixedFetcher([:]))
+    }
+
     @Test func leavesTheMemoryWhenNothingUsesIt() throws {
         weak var left: AidokuHost?
         try autoreleasepool {
