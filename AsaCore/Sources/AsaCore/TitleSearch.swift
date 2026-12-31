@@ -3,9 +3,11 @@ import Foundation
 /// Finds one title in many sources. Two sources can write the same title in a different form.
 public enum TitleMatch {
     /// The title with only its letters and digits, in lowercase and with no accents.
+    /// A title that has none of them, such as "★★★", keeps its signs.
     public static func key(_ title: String) -> String {
         let folded = title.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
-        return String(folded.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.map(Character.init))
+        let letters = String(folded.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.map(Character.init))
+        return letters.isEmpty ? folded.trimmingCharacters(in: .whitespacesAndNewlines) : letters
     }
 
     /// How well a title agrees with a search: 3 for the same title, 2 when it starts with the search,

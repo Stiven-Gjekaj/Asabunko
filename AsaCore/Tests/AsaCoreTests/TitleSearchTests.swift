@@ -27,6 +27,13 @@ import Testing
         #expect(groups[1].cover == nil)
     }
 
+    @Test func aTitleOfSymbolsShows() {
+        var results = SearchResults(query: "★★★")
+        results.add([OnlineSeries(id: "1", title: "★★★"), OnlineSeries(id: "2", title: "☆"), OnlineSeries(id: "3", title: " ")], from: "A")
+        #expect(results.sorted.map(\.title) == ["★★★", "☆"])
+        #expect(TitleMatch.score("★★★", query: "★★★") == 3)
+    }
+
     @Test func moreSourcesComeFirstWhenTheScoreIsTheSame() {
         var results = SearchResults(query: "moon")
         results.add([OnlineSeries(id: "1", title: "Moon One"), OnlineSeries(id: "2", title: "Moon Two")], from: "A")
