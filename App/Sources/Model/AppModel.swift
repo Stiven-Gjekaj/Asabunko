@@ -367,6 +367,9 @@ final class AppModel {
 
     // MARK: Store
 
+    /// Writes one library after the other, so that an older one does not take the place of a newer one.
+    private static let libraryWrites = DispatchQueue(label: "library", qos: .userInitiated)
+
     /// Writes the library a short time after the last change, off the main thread. A page turn changes
     /// the library, so many changes become one write.
     private func save() {
@@ -377,7 +380,9 @@ final class AppModel {
         saveTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled else { return }
-            let result = await Task.detached(priority: .utility) { Result { try LibraryStore.save(snapshot, to: file) } }.value
+            let result = await withCheckedContinuation { done in
+                Self.libraryWrites.async { done.resume(returning: Result { try LibraryStore.save(snapshot, to: file) }) }
+            }
             if case let .failure(error) = result { self?.fault = "The library was not saved: \(error.localizedDescription)" }
             self?.updateShelf()
         }
@@ -389,7 +394,7 @@ final class AppModel {
         task.cancel()
         saveTask = nil
         do {
-            try LibraryStore.save(library, to: libraryFile)
+            try Self.libraryWrites.sync { try LibraryStore.save(library, to: libraryFile) }
         } catch {
             fault = "The library was not saved: \(error.localizedDescription)"
         }
