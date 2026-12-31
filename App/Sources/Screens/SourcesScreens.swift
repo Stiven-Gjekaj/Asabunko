@@ -254,30 +254,48 @@ struct OPDSFeedScreen: View {
     @Environment(AppModel.self) private var app
     let url: URL
     let title: String
-    @State private var feed: OPDSFeed?
-    @State private var fault: String?
-    @State private var loadingMore = false
+    @State private var catalog = OPDSFeedScreen.pages()
     @State private var query = ""
-    @State private var results: OPDSFeed?
+    @State private var results = OPDSFeedScreen.pages()
+    /// True from the search until the user clears the field.
+    @State private var searched = false
+
+    private typealias Pages = PageLoader<OPDSFeed, URL>
+
+    private var feed: OPDSFeed? { catalog.content }
+    /// The pages on the screen: the results of a search, or the catalog.
+    private var shown: Pages { searched ? results : catalog }
+
+    private static func pages() -> Pages {
+        Pages { feed, more in
+            feed.publications += more.publications
+            feed.navigation += more.navigation
+            return true
+        }
+    }
 
     var body: some View {
         ScrollView {
-            if let fault {
-                ContentUnavailableView("The catalog did not open", systemImage: "wifi.exclamationmark", description: Text(fault))
-                    .padding(.top, 60)
-            } else if let shown = results ?? feed {
-                content(shown).padding(.horizontal, gutter).padding(.bottom, 32)
-            } else {
-                ProgressView().padding(.top, 80)
+            VStack(alignment: .leading, spacing: 24) {
+                if shown.refreshFailed { PageFault(pages: shown, title: "The catalog did not open") }
+                if let feed = shown.content { content(feed) }
+                PageEnd(pages: shown, title: shown.content == nil ? "The catalog did not open" : "The source did not answer") {
+                    Task { await shown.loadMore { try await fetch($0) } }
+                }
+                .padding(.top, shown.content == nil ? 60 : 0)
             }
+            .padding(.top, 8)
+            .padding(.horizontal, gutter)
+            .padding(.bottom, 32)
         }
         .asaScreen()
-        .navigationTitle(results == nil ? (feed?.title ?? title) : String(localized: "Results"))
+        .navigationTitle(searched ? String(localized: "Results") : feed?.title ?? title)
         .navigationBarTitleDisplayMode(.inline)
-        .modifier(SearchModifier(enabled: feed?.search != nil, query: $query, onSubmit: search, onClear: { results = nil }))
-        .task { await load() }
-        .refreshable { await load() }
-        .onChange(of: BrowserChecks.shared.passes) { if fault != nil { Task { await load() } } }
+        .modifier(SearchModifier(enabled: feed?.search != nil, query: $query, onSubmit: { Task { await search() } }, onClear: { searched = false; results.clear() }))
+        // The task runs at each return to the screen, and the pages that loaded stay.
+        .task { if feed == nil && !catalog.loading { await load() } }
+        .refreshable { if searched { await search() } else { await load() } }
+        .onChange(of: BrowserChecks.shared.passes) { Task { await shown.tryAgain() } }
     }
 
     @ViewBuilder
@@ -295,14 +313,7 @@ struct OPDSFeedScreen: View {
             if feed.navigation.isEmpty && feed.publications.isEmpty && feed.groups.isEmpty {
                 ContentUnavailableView("Nothing here", systemImage: "tray", description: Text("This page of the catalog is empty."))
             }
-            if feed.next != nil {
-                Button(loadingMore ? "Loading" : "Load more") { Task { await loadMore() } }
-                    .buttonStyle(PillButtonStyle())
-                    .frame(maxWidth: .infinity)
-                    .disabled(loadingMore)
-            }
         }
-        .padding(.top, 8)
     }
 
     private func links(_ links: [OPDSLink]) -> some View {
@@ -343,50 +354,36 @@ struct OPDSFeedScreen: View {
         )
     }
 
-    private func fetch(_ url: URL) async throws -> OPDSFeed {
-        try OPDS.parse(try await Network.data(for: AppModel.request(url, source: source)), base: url)
+    private func fetch(_ url: URL) async throws -> Pages.Page {
+        let feed = try OPDS.parse(try await Network.data(for: AppModel.request(url, source: source)), base: url)
+        return .init(feed, next: feed.next)
     }
 
     private func load() async {
-        do {
-            feed = try await fetch(url)
-            fault = nil
-            if url == source.url { app.learn(source.id, kind: .opds, name: feed?.title) }
-        } catch OPDSError.notAFeed {
-            fault = String(localized: "The address does not give an OPDS feed. Check the URL of the catalog.")
-        } catch {
-            fault = error.localizedDescription
+        await catalog.load(keep: true) {
+            let page = try await fetch(url)
+            if url == source.url { app.learn(source.id, kind: .opds, name: page.content.title) }
+            return page
         }
     }
 
-    private func loadMore() async {
-        guard let next = (results ?? feed)?.next else { return }
-        loadingMore = true
-        defer { loadingMore = false }
-        guard let page = try? await fetch(next) else { return }
-        if results != nil {
-            results?.publications += page.publications
-            results?.next = page.next
-        } else {
-            feed?.publications += page.publications
-            feed?.navigation += page.navigation
-            feed?.next = page.next
-        }
-    }
-
-    private func search() {
+    private func search() async {
         guard let search = feed?.search, !query.isEmpty else { return }
-        Task {
-            var template: String?
-            switch search {
-            case let .template(text): template = text
-            case let .description(url):
-                template = (try? await Network.data(for: AppModel.request(url, source: source))).flatMap(OPDS.openSearchTemplate)
+        let words = query
+        searched = true
+        await results.load {
+            let template: String? = switch search {
+            case let .template(text): text
+            case let .description(url): OPDS.openSearchTemplate(try await Network.data(for: AppModel.request(url, source: source)))
             }
-            guard let template, let url = OPDS.searchURL(template: template, query: query) else { return }
-            results = try? await fetch(url)
+            guard let template, let url = OPDS.searchURL(template: template, query: words) else { throw OPDSError.notAFeed }
+            return try await fetch(url)
         }
     }
+}
+
+extension OPDSError: @retroactive LocalizedError {
+    public var errorDescription: String? { String(localized: "The address does not give an OPDS feed. Check the URL of the catalog.") }
 }
 
 /// The search field, only when the page can search.
