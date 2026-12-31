@@ -388,6 +388,7 @@ class Handler(BaseHTTPRequestHandler):
         rules = [r for r in RULES if r["match"] in self.path]
         time.sleep(max([r["seconds"] for r in rules], default=0))
         if any(r["fail"] for r in rules):
+            self.rfile.read(int(self.headers.get("Content-Length", "0")))
             self.reply(b"broken", "text/plain", 500)
             return True
         return False
@@ -416,6 +417,8 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self):
+        if self.broken():
+            return
         path = self.path.split("?")[0]
         # AniList has one GraphQL endpoint: a search of titles, and a change of the list with a token.
         if path == "/trackers/anilist/graphql":
