@@ -18,6 +18,12 @@ import Testing
         #expect(first.contains("<p>The sun came up.</p>\n<p>She read.</p>"))
     }
 
+    @Test func keepsEachLineAsAParagraphWhenBlankLinesEndTheChapter() throws {
+        let (_, folder) = try importFile("novel.txt", Data("Chapter 1\n\nThe sun came up.\nShe read.\nHe slept.\n\n\nChapter 2\n\nNoon.\nLunch.\n".utf8))
+        let page = try String(contentsOf: folder.appendingPathComponent("chapters/0001.xhtml"), encoding: .utf8)
+        #expect(page.contains("<p>The sun came up.</p>\n<p>She read.</p>\n<p>He slept.</p>"))
+    }
+
     @Test func aTableOfContentsDoesNotMakeEmptyChapters() {
         let parts = TextImporter.split("Contents\nCHAPTER 1\nChapter 2\nPart 2\n\nChapter 1\nText one.\nPart 2\nChapter 2\nText two.\n")
         // "Part 2" has no text of its own, and the last one stays as a heading.
