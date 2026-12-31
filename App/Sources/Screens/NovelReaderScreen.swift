@@ -111,7 +111,13 @@ struct NovelReaderScreen: View {
                 Task { await showSavedMarks() }
             }
         }
-        .onDisappear { speaker.stop() }
+        .onDisappear {
+            speaker.stop()
+            // The closures keep the state of the reader in memory, and the state keeps the closures.
+            speaker.onSentence = nil
+            speaker.onEnd = nil
+            control.onHighlight = nil
+        }
         .sheet(isPresented: $showSearch) { searchSheet }
         .sheet(isPresented: $showMarks) { marksSheet }
         .sheet(isPresented: $showChapters) { ChapterListSheet(chapters: novel?.chapters ?? [], current: chapter, name: title(of:), onOpen: { go(to: $0) }) }
