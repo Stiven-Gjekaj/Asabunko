@@ -133,8 +133,8 @@ public protocol OnlineSource: AnyObject, Sendable {
     func settingOptions() async -> [SourceOption]
     /// The value of each setting now.
     func settingValues() async -> [String: OptionValue]
-    /// Keeps a new value of a setting.
-    func setSetting(_ id: String, _ value: OptionValue) async
+    /// Keeps a new value of a setting. Gives a fault when the server of the source does not take it.
+    func setSetting(_ id: String, _ value: OptionValue) async throws
     /// True when the settings of the source are a form, and not a list of options.
     func hasSettingsForm() async -> Bool
     /// The root settings form, made again for each visit. Nil when the source has no form.

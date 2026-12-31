@@ -269,8 +269,10 @@ public final class SuwayomiSource: OnlineSource, @unchecked Sendable {
         let source: Source
     }
 
-    private func preferences() async -> [Preference] {
-        (try? await server.query(Preferences.self, """
+    private func preferences() async -> [Preference] { (try? await loadPreferences()) ?? [] }
+
+    private func loadPreferences() async throws -> [Preference] {
+        try await server.query(Preferences.self, """
         query ($id: LongString!) { source(id: $id) { preferences {
           __typename
           ... on SwitchPreference { key title visible on: currentValue onDefault: default }
@@ -279,12 +281,14 @@ public final class SuwayomiSource: OnlineSource, @unchecked Sendable {
           ... on ListPreference { key title visible choice: currentValue choiceDefault: default entries entryValues }
           ... on MultiSelectListPreference { key title visible choices: currentValue choicesDefault: default entries entryValues }
         } } }
-        """, ["id": info.id]))?.source.preferences ?? []
+        """, ["id": info.id]).source.preferences
     }
 
     /// The settings of the source. The ID of a setting is the position of its preference, which the server needs to change it.
-    public func settingOptions() async -> [SourceOption] {
-        (await preferences()).enumerated().compactMap { index, preference in
+    public func settingOptions() async -> [SourceOption] { options(await preferences()) }
+
+    private func options(_ preferences: [Preference]) -> [SourceOption] {
+        preferences.enumerated().compactMap { index, preference in
             guard preference.visible != false else { return nil }
             let id = String(index), title = preference.title ?? preference.key ?? ""
             let choices = zip(preference.entries ?? [], preference.entryValues ?? []).map { SourceOption.Choice(label: $0, value: $1) }
@@ -319,8 +323,8 @@ public final class SuwayomiSource: OnlineSource, @unchecked Sendable {
         return values
     }
 
-    public func setSetting(_ id: String, _ value: OptionValue) async {
-        guard let position = Int(id), let option = (await settingOptions()).first(where: { $0.id == id }) else { return }
+    public func setSetting(_ id: String, _ value: OptionValue) async throws {
+        guard let position = Int(id), let option = options(try await loadPreferences()).first(where: { $0.id == id }) else { return }
         var change: [String: Any] = ["position": position]
         switch value {
         case let .toggle(on): change[option.raw == "CheckBoxPreference" ? "checkBoxState" : "switchState"] = on
@@ -330,7 +334,7 @@ public final class SuwayomiSource: OnlineSource, @unchecked Sendable {
         case .sort, .range: return
         }
         struct Changed: Decodable { struct Payload: Decodable { let clientMutationId: String? }; let updateSourcePreference: Payload? }
-        _ = try? await server.query(Changed.self, """
+        _ = try await server.query(Changed.self, """
         mutation ($input: UpdateSourcePreferenceInput!) { updateSourcePreference(input: $input) { clientMutationId } }
         """, ["input": ["source": info.id, "change": change]])
     }

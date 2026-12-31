@@ -98,7 +98,7 @@ private func graphQL(_ answers: [String: String], seen: SeenRequests) -> Fetcher
         #expect(options.map(\.id) == ["0", "2"], "A hidden preference does not show.")
         #expect(options[0].initial == .toggle(true))
         #expect(await source.settingValues()["2"] == .select("b"))
-        await source.setSetting("2", .select("a"))
+        try await source.setSetting("2", .select("a"))
         let body = try #require(seen.all.last?.httpBody)
         let input = try #require(((try JSONSerialization.jsonObject(with: body) as? [String: Any])?["variables"] as? [String: Any])?["input"] as? [String: Any])
         #expect(input["source"] as? String == info.id)
@@ -131,5 +131,13 @@ private func graphQL(_ answers: [String: String], seen: SeenRequests) -> Fetcher
         #expect(account("https://home.test:4567/a.png") == "Basic x")
         #expect(account("http://home.test:4567/a.png") == nil)
         #expect(account("https://home.test:9999/a.png") == nil)
+    }
+
+    @Test func givesAFaultWhenTheServerDoesNotTakeASetting() async throws {
+        let preferences = #"{"data":{"source":{"preferences":[{"__typename":"SwitchPreference","key":"hd","title":"HD","visible":true,"on":false,"onDefault":false}]}}}"#
+        let refused = source(["preferences {": preferences, "updateSourcePreference": #"{"errors":[{"message":"No"}]}"#])
+        await #expect(throws: SuwayomiServer.Failure.graphQL("No")) { try await refused.setSetting("0", .toggle(true)) }
+        let broken = source(["preferences {": #"{"errors":[{"message":"Down"}]}"#])
+        await #expect(throws: SuwayomiServer.Failure.graphQL("Down")) { try await broken.setSetting("0", .toggle(true)) }
     }
 }
