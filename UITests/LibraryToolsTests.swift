@@ -21,7 +21,7 @@ final class LibraryToolsTests: XCTestCase {
     /// A comic of two pages with the title in its file name.
     private func comic(_ name: String) throws -> URL {
         let url = folder.appendingPathComponent(name.replacingOccurrences(of: " ", with: "_") + ".cbz")
-        try StoredZip.write((1...2).map { ("\($0).jpg", Self.page($0)) }, to: url)
+        try StoredZip.write((1...2).map { ("\($0).jpg", TestPage.jpeg($0)) }, to: url)
         return url
     }
 
@@ -166,14 +166,5 @@ final class LibraryToolsTests: XCTestCase {
         app.goBack()
         app.tapAfterScroll(app.buttons["Move books to another source"], opens: app.button(containing: "Aidoku Sunrise"))
         XCTAssertTrue(app.button(containing: "Quiet Paper").waitForExistence(timeout: 5), "The book reads from the new source.")
-    }
-
-    private static func page(_ number: Int) -> Data {
-        let size = CGSize(width: 600, height: 900)
-        let image = UIGraphicsImageRenderer(size: size).image { context in
-            UIColor(hue: CGFloat(number) / 5, saturation: 0.3, brightness: 0.9, alpha: 1).setFill()
-            context.fill(CGRect(origin: .zero, size: size))
-        }
-        return image.jpegData(compressionQuality: 0.7)!
     }
 }

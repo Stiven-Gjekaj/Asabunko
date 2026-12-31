@@ -11,7 +11,7 @@ final class WidgetTests: XCTestCase {
         app.launchEnvironment["ASABUNKO_ROOT"] = folder.appendingPathComponent("library").path
         app.launch()
         let file = folder.appendingPathComponent("Widget_Harbor.cbz")
-        try StoredZip.write((1...3).map { ("\($0).jpg", Self.page($0)) }, to: file)
+        try StoredZip.write((1...3).map { ("\($0).jpg", TestPage.jpeg($0)) }, to: file)
         app.open(file)
         let book = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Widget Harbor'")).firstMatch
         XCTAssertTrue(book.waitForExistence(timeout: 30))
@@ -45,15 +45,6 @@ final class WidgetTests: XCTestCase {
         attachment.name = "Widget"
         attachment.lifetime = .keepAlways
         add(attachment)
-    }
-
-    private static func page(_ number: Int) -> Data {
-        let size = CGSize(width: 600, height: 900)
-        let image = UIGraphicsImageRenderer(size: size).image { context in
-            UIColor(hue: CGFloat(number) / 6, saturation: 0.35, brightness: 0.9, alpha: 1).setFill()
-            context.fill(CGRect(origin: .zero, size: size))
-        }
-        return image.jpegData(compressionQuality: 0.7)!
     }
 
     /// The save that waits updates the widget too. The app goes to the background before that save.

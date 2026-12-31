@@ -56,7 +56,7 @@ final class AccessibilityChecks: XCTestCase {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("asabunko-a11y-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let comic = folder.appendingPathComponent("Audit_Comic.cbz")
-        try StoredZip.write((1...3).map { ("\($0).jpg", Self.page($0)) }, to: comic)
+        try StoredZip.write((1...3).map { ("\($0).jpg", TestPage.jpeg($0)) }, to: comic)
         app.open(comic)
         let book = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Audit Comic'")).firstMatch
         XCTAssertTrue(book.waitForExistence(timeout: 30))
@@ -74,14 +74,5 @@ final class AccessibilityChecks: XCTestCase {
         XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 10))
         sleep(2)
         try auditScreen("Novel reader")
-    }
-
-    private static func page(_ number: Int) -> Data {
-        let size = CGSize(width: 600, height: 900)
-        let image = UIGraphicsImageRenderer(size: size).image { context in
-            UIColor(hue: CGFloat(number) / 6, saturation: 0.35, brightness: 0.9, alpha: 1).setFill()
-            context.fill(CGRect(origin: .zero, size: size))
-        }
-        return image.jpegData(compressionQuality: 0.7)!
     }
 }

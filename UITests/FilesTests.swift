@@ -16,7 +16,7 @@ final class FilesTests: XCTestCase {
     }
 
     func testSharesABookToFilesAndOpensItFromFiles() throws {
-        try shareAndImport(named: "Paper Lantern", as: "cbz") { _ in (1...3).map { ("\($0).jpg", Self.page($0)) } }
+        try shareAndImport(named: "Paper Lantern", as: "cbz") { _ in (1...3).map { ("\($0).jpg", TestPage.jpeg($0)) } }
     }
 
     func testSharesAnEPUBToFilesAndOpensItFromFiles() throws {
@@ -94,14 +94,5 @@ final class FilesTests: XCTestCase {
             """),
             ("a.xhtml", "<html xmlns=\"http://www.w3.org/1999/xhtml\"><body><p>The moon is paper.</p></body></html>"),
         ].map { ($0.0, Data($0.1.utf8)) }
-    }
-
-    private static func page(_ number: Int) -> Data {
-        let size = CGSize(width: 600, height: 900)
-        let image = UIGraphicsImageRenderer(size: size).image { context in
-            UIColor(hue: CGFloat(number) / 5, saturation: 0.4, brightness: 0.9, alpha: 1).setFill()
-            context.fill(CGRect(origin: .zero, size: size))
-        }
-        return image.jpegData(compressionQuality: 0.7)!
     }
 }

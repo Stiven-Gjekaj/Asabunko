@@ -22,7 +22,7 @@ final class ReaderToolsTests: XCTestCase {
 
     func testShowsTwoPagesInLandscapeAndChangesTheFitAndTheTaps() throws {
         let book = folder.appendingPathComponent("Wide_Bay.cbz")
-        try StoredZip.write((1...6).map { ("\($0).jpg", Self.page($0)) }, to: book)
+        try StoredZip.write((1...6).map { ("\($0).jpg", TestPage.jpeg($0)) }, to: book)
         XCTAssertTrue(app.staticTexts["Your shelf is empty"].waitForExistence(timeout: 10))
         app.open(book)
         let tile = app.button(containing: "Wide Bay")
@@ -103,14 +103,5 @@ final class ReaderToolsTests: XCTestCase {
         app.buttons["Add a bookmark here"].tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Bookmark:'")).firstMatch.waitForExistence(timeout: 5))
         shot("3 Marks")
-    }
-
-    private static func page(_ number: Int) -> Data {
-        let size = CGSize(width: 600, height: 900)
-        let image = UIGraphicsImageRenderer(size: size).image { context in
-            UIColor(hue: CGFloat(number) / 7, saturation: 0.3, brightness: 0.9, alpha: 1).setFill()
-            context.fill(CGRect(origin: .zero, size: size))
-        }
-        return image.jpegData(compressionQuality: 0.7)!
     }
 }

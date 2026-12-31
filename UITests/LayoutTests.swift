@@ -12,7 +12,7 @@ final class LayoutTests: XCTestCase {
         app.launchEnvironment["ASABUNKO_ROOT"] = folder.appendingPathComponent("library").path
         app.launch()
         let file = folder.appendingPathComponent("Wide_Harbor.cbz")
-        try StoredZip.write((1...4).map { ("\($0).jpg", Self.page($0)) }, to: file)
+        try StoredZip.write((1...4).map { ("\($0).jpg", TestPage.jpeg($0)) }, to: file)
         app.open(file)
         let book = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Wide Harbor'")).firstMatch
         XCTAssertTrue(book.waitForExistence(timeout: 30))
@@ -34,14 +34,5 @@ final class LayoutTests: XCTestCase {
         XCTAssertEqual(cover.frame.midX, screen.midX, accuracy: 4, "The cover is at the middle of the wide screen.")
         XCTAssertGreaterThan(screen.width, screen.height, "The window turned to landscape.")
         XCUIDevice.shared.orientation = .portrait
-    }
-
-    private static func page(_ number: Int) -> Data {
-        let size = CGSize(width: 600, height: 900)
-        let image = UIGraphicsImageRenderer(size: size).image { context in
-            UIColor(hue: CGFloat(number) / 6, saturation: 0.35, brightness: 0.9, alpha: 1).setFill()
-            context.fill(CGRect(origin: .zero, size: size))
-        }
-        return image.jpegData(compressionQuality: 0.7)!
     }
 }
