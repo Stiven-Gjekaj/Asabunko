@@ -322,10 +322,7 @@ struct OnlineSeriesScreen: View {
     private var fault: String? { faults[chosen.source] }
     @State private var source: OnlineSource?
 
-    private var book: Book? {
-        guard let installed else { return nil }
-        return app.library.book(from: BookOrigin(list: installed.list, source: installed.info.id, series: series.id))
-    }
+    private var book: Book? { book(of: chosen) }
 
     /// The book of this title in the library when it reads from another source than the chosen one.
     private var bookOfOtherSource: (book: Book, source: String)? {
@@ -567,7 +564,7 @@ struct OnlineSeriesScreen: View {
     /// Puts the place of the user at the start of the next chapter, so that the chapters up to this one are read.
     private func markRead(upTo index: Int, details: OnlineDetails) async {
         guard let book = await add(details, listed: book?.listed ?? false) else { return }
-        let position = app.novel(of: book)?.chapters.firstIndex { $0.remote == details.chapters[index].id } ?? index
+        guard let position = place(of: index, details, in: book) else { return }
         app.update(book.id) { book in
             if position + 1 < book.pageCount { book.read(chapter: position + 1, position: 0) } else { book.read(chapter: position, position: 1) }
         }
@@ -652,7 +649,6 @@ struct OnlineSeriesScreen: View {
         source = nil
         guard let installed else { return }
         source = try? await app.load(installed)
-        if let book { _ = try? await app.refresh(book) }
     }
 
     /// Asks each source for the title at the same time. The source of a book in the library wins,
@@ -680,7 +676,10 @@ struct OnlineSeriesScreen: View {
             }
             for await (id, result) in group {
                 switch result {
-                case let .success(details): answers[id] = details
+                case let .success(details):
+                    answers[id] = details
+                    // The book of the title gets the new chapters of the same answer.
+                    if let hit = asked.first(where: { $0.source == id }), let book = book(of: hit) { _ = try? app.merge(details, into: book) }
                 case let .failure(error): faults[id] = error.localizedDescription
                 }
             }
@@ -707,9 +706,11 @@ struct OnlineSeriesScreen: View {
         await ask(extra)
     }
 
-    private func hasBook(_ hit: SearchHit) -> Bool {
-        guard let installed = app.library.installed.first(where: { $0.id == hit.source }) else { return false }
-        return app.library.book(from: BookOrigin(list: installed.list, source: installed.info.id, series: hit.series.id)) != nil
+    private func hasBook(_ hit: SearchHit) -> Bool { book(of: hit) != nil }
+
+    private func book(of hit: SearchHit) -> Book? {
+        guard let installed = app.library.installed.first(where: { $0.id == hit.source }) else { return nil }
+        return app.library.book(from: BookOrigin(list: installed.list, source: installed.info.id, series: hit.series.id))
     }
 
     @discardableResult
@@ -735,11 +736,20 @@ struct OnlineSeriesScreen: View {
         }
     }
 
+    /// The place of a chapter in the book. A book that does not have the chapter yet gets the chapters of the page first.
+    private func place(of index: Int, _ details: OnlineDetails, in book: Book) -> Int? {
+        func find() -> Int? { app.novel(of: book)?.chapters.firstIndex { $0.remote == details.chapters[index].id } }
+        if let place = find() { return place }
+        _ = try? app.merge(details, into: book)
+        if let place = find() { return place }
+        app.fault = ChapterFault.missing.localizedDescription
+        return nil
+    }
+
     /// A chapter opens in the reader. The series goes into the library first, so that the place stays.
     private func open(chapter index: Int, details: OnlineDetails) async {
         guard let book = await add(details, listed: false) else { return }
-        // The chapter of the source is at the same place in the book, because the book has all of them in order.
-        let position = app.novel(of: book)?.chapters.firstIndex { $0.remote == details.chapters[index].id } ?? index
+        guard let position = place(of: index, details, in: book) else { return }
         app.update(book.id) { $0.read(chapter: position, position: 0) }
         reading = app.book(book.id)
     }
