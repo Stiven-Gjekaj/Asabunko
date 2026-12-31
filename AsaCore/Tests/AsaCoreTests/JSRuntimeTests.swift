@@ -73,6 +73,36 @@ final class SeenRequests: @unchecked Sendable {
         #expect(try await runtime.invoke(String.self, "work") == "later")
     }
 
+    @Test func runsAnIntervalUntilTheSourceClearsIt() async throws {
+        let runtime = try JSRuntime(name: "test", fetcher: fixedFetcher([:]))
+        try runtime.evaluate("""
+        globalThis.work = () => new Promise((resolve) => {
+          let ticks = 0;
+          const id = setInterval(() => {
+            ticks += 1;
+            if (ticks === 3) { clearInterval(id); setTimeout(() => resolve('ticks: ' + ticks), 100); }
+          }, 10);
+        });
+        """)
+        #expect(try await runtime.invoke(String.self, "work") == "ticks: 3")
+    }
+
+    @Test func anIntervalGoesOnAfterAnError() async throws {
+        let runtime = try JSRuntime(name: "test", fetcher: fixedFetcher([:]))
+        try runtime.evaluate("""
+        globalThis.work = () => new Promise((resolve) => {
+          let ticks = 0;
+          const id = setInterval(() => {
+            ticks += 1;
+            if (ticks === 1) throw new Error('first');
+            clearInterval(id);
+            resolve('ticks: ' + ticks);
+          }, 10);
+        });
+        """)
+        #expect(try await runtime.invoke(String.self, "work") == "ticks: 2")
+    }
+
     @Test func givesTheMessageOfAnError() async throws {
         let runtime = try JSRuntime(name: "test", fetcher: fixedFetcher([:]))
         try runtime.evaluate("globalThis.work = async () => { throw new Error('No novel here'); };")

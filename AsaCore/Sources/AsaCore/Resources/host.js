@@ -16,9 +16,14 @@
   globalThis.clearTimeout = function (id) { timers.delete(id); };
   globalThis.setInterval = function (fn, ms, ...args) {
     const id = nextTimer++;
-    const tick = () => { if (!timers.has(id)) return; fn(...args); timers.set(id, tick); native.timer(id, Math.max(10, Number(ms) || 0)); };
+    const wait = Math.max(10, Number(ms) || 0);
+    // __timerFire removes the timer first. It comes back before the call, so the function can clear it.
+    const tick = () => {
+      timers.set(id, tick);
+      try { fn(...args); } finally { if (timers.has(id)) native.timer(id, wait); }
+    };
     timers.set(id, tick);
-    native.timer(id, Math.max(10, Number(ms) || 0));
+    native.timer(id, wait);
     return id;
   };
   globalThis.clearInterval = globalThis.clearTimeout;
