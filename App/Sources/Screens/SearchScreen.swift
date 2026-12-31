@@ -25,6 +25,7 @@ final class SearchModel {
             return
         }
         let sources = app.library.installed
+        let novels = Set(sources.filter(\.info.novels).map(\.id))
         asked = sources.count
         answered = 0
         searching = true
@@ -32,7 +33,7 @@ final class SearchModel {
         task = Task { [weak self] in
             await app.search(next, in: sources) { id, items in
                 guard let self, !Task.isCancelled, self.query == next else { return }
-                self.results.add(items, from: id)
+                self.results.add(items, from: id, novels: novels.contains(id))
                 self.answered += 1
             }
             guard let self, !Task.isCancelled else { return }
@@ -227,9 +228,7 @@ struct SearchScreen: View {
     private var shown: [SearchGroup] {
         let groups = model.results.sorted
         guard kind != .all else { return groups }
-        return groups.filter { group in
-            app.library.installed.first { $0.id == group.hits[0].source }?.info.novels == (kind == .novels)
-        }
+        return groups.filter { $0.novels == (kind == .novels) }
     }
 
     private func name(_ source: String) -> String {

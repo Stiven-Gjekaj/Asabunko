@@ -27,6 +27,16 @@ import Testing
         #expect(groups[1].cover == nil)
     }
 
+    @Test func aComicAndANovelWithTheSameTitleAreTwoGroups() {
+        var results = SearchResults(query: "sunrise")
+        results.add([OnlineSeries(id: "a", title: "Sunrise")], from: "A")
+        results.add([OnlineSeries(id: "b", title: "Sunrise")], from: "B", novels: true)
+        results.add([OnlineSeries(id: "c", title: "sunrise")], from: "C", novels: true)
+        #expect(results.sorted.first { $0.novels }?.hits.map(\.source) == ["B", "C"])
+        #expect(results.sorted.first { !$0.novels }?.hits.map(\.source) == ["A"])
+        #expect(Set(results.sorted.map(\.id)).count == 2)
+    }
+
     @Test func aTitleOfSymbolsShows() {
         var results = SearchResults(query: "★★★")
         results.add([OnlineSeries(id: "1", title: "★★★"), OnlineSeries(id: "2", title: "☆"), OnlineSeries(id: "3", title: " ")], from: "A")

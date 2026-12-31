@@ -37,8 +37,10 @@ public struct SearchHit: Sendable, Hashable {
 
 /// One title of a search, with each source that has it.
 public struct SearchGroup: Sendable, Hashable, Identifiable {
-    public var id: String { key }
+    public var id: String { (novels ? "novel " : "comic ") + key }
     public var key: String
+    /// True for a novel. A comic and a novel with the same title are two groups.
+    public var novels: Bool
     /// The title as the first source writes it.
     public var title: String
     /// The first cover that a source gives.
@@ -56,20 +58,21 @@ public struct SearchResults: Sendable {
         self.query = query
     }
 
-    /// Adds the series of one source. A series with the same title as a series of another source goes into its group.
-    public mutating func add(_ items: [OnlineSeries], from source: String) {
+    /// Adds the series of one source. A series with the same title as a series of another source of its kind goes into its group.
+    public mutating func add(_ items: [OnlineSeries], from source: String, novels: Bool = false) {
         for series in items {
             let key = TitleMatch.key(series.title)
             guard !key.isEmpty else { continue }
             let hit = SearchHit(source: source, series: series)
-            if let at = index[key] {
+            let group = SearchGroup(key: key, novels: novels, title: series.title, cover: series.cover == nil ? nil : hit, hits: [hit])
+            if let at = index[group.id] {
                 // One source can give the same title two times. The group keeps the first.
                 guard !groups[at].hits.contains(where: { $0.source == source }) else { continue }
                 groups[at].hits.append(hit)
                 if groups[at].cover == nil, series.cover != nil { groups[at].cover = hit }
             } else {
-                index[key] = groups.count
-                groups.append(SearchGroup(key: key, title: series.title, cover: series.cover == nil ? nil : hit, hits: [hit]))
+                index[group.id] = groups.count
+                groups.append(group)
             }
         }
     }
