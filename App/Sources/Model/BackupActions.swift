@@ -63,6 +63,7 @@ extension AppModel {
     /// Four books ask their sources at the same time, so a large library does not take minutes.
     /// With `readListOnly`, only the books of the read list ask, as in a check in the background.
     func refreshAll(readListOnly: Bool = false) async -> (added: Int, failed: Int, found: [(book: Book, added: Int)]) {
+        downloadWaitingChapters()
         var added = 0, failed = 0
         var found: [(book: Book, added: Int)] = []
         let books = library.books.filter { $0.origin != nil && (!readListOnly || $0.listed) }
@@ -93,6 +94,14 @@ extension AppModel {
         flush()
         await ChapterChecks.notify(result.found)
         ChapterChecks.schedule()
+    }
+
+    /// Downloads the new chapters of the books that download by themselves. With no Wi-Fi, they wait for the next check.
+    func downloadWaitingChapters() {
+        guard mayDownloadNow, library.updates.contains(where: { $0.waits == true }) else { return }
+        var waiting: [Book.ID: Set<Int>] = [:]
+        changeLibrary { waiting = $0.takeWaitingChapters() }
+        for (id, chapters) in waiting where book(id)?.autoDownload == true { downloadChapters(id, only: chapters) }
     }
 
     /// False when the user allows downloads only on Wi-Fi and the device is on another network.

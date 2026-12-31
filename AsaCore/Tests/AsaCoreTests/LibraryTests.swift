@@ -100,6 +100,18 @@ import Testing
         #expect(library.shownUpdates.first?.title == "Ch. 2.5", "A new chapter of the new source comes into the updates.")
     }
 
+    @Test func givesTheChaptersThatWaitForWiFiOneTime() throws {
+        let book = Book(title: "A", format: .series, fileName: "a", pageCount: 5)
+        var library = Library(books: [book])
+        library.record([(index: 1, title: nil)], of: book.id)
+        library.record([(index: 2, title: nil), (index: 3, title: nil)], of: book.id, waits: true)
+        library.moveChapters(of: book.id, to: [0, 1, 2, 4])
+        library = try JSONDecoder().decode(Library.self, from: JSONEncoder().encode(library))
+        #expect(library.takeWaitingChapters() == [book.id: [2, 4]])
+        #expect(library.takeWaitingChapters().isEmpty)
+        #expect(library.updates.count == 3)
+    }
+
     @Test func theReadListHoldsOnlyListedBooksTheNewestFirst() {
         let old = Book(title: "Old", fileName: "o", pageCount: 1, added: Date(timeIntervalSince1970: 100))
         let new = Book(title: "New", fileName: "n", pageCount: 1, added: Date(timeIntervalSince1970: 200))

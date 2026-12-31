@@ -244,9 +244,11 @@ public struct ChapterUpdate: Codable, Sendable, Equatable, Identifiable {
     public var chapter: Int
     public var title: String?
     public var found: Date
+    /// True when the chapter waits for Wi-Fi to download by itself.
+    public var waits: Bool?
 
-    public init(id: UUID = UUID(), book: UUID, chapter: Int, title: String?, found: Date) {
-        self.id = id; self.book = book; self.chapter = chapter; self.title = title; self.found = found
+    public init(id: UUID = UUID(), book: UUID, chapter: Int, title: String?, found: Date, waits: Bool? = nil) {
+        self.id = id; self.book = book; self.chapter = chapter; self.title = title; self.found = found; self.waits = waits
     }
 }
 
@@ -333,12 +335,22 @@ public struct Library: Codable, Sendable, Equatable {
     }
 
     /// Keeps the new chapters of a book at the top of the updates. A chapter that is in the list already does not come two times.
-    public mutating func record(_ chapters: [(index: Int, title: String?)], of book: UUID, at date: Date = .now) {
+    public mutating func record(_ chapters: [(index: Int, title: String?)], of book: UUID, waits: Bool? = nil, at date: Date = .now) {
         let known = Set(updates.filter { $0.book == book }.map(\.chapter))
         // The last chapter comes first, as in the list of the source.
         let new = chapters.filter { !known.contains($0.index) }.sorted { $0.index > $1.index }
-            .map { ChapterUpdate(book: book, chapter: $0.index, title: $0.title, found: date) }
+            .map { ChapterUpdate(book: book, chapter: $0.index, title: $0.title, found: date, waits: waits) }
         updates = Array((new + updates).prefix(Self.updateLimit))
+    }
+
+    /// Gives the chapters that wait for Wi-Fi, by book. They do not wait after that.
+    public mutating func takeWaitingChapters() -> [UUID: Set<Int>] {
+        var waiting: [UUID: Set<Int>] = [:]
+        for index in updates.indices where updates[index].waits == true {
+            waiting[updates[index].book, default: []].insert(updates[index].chapter)
+            updates[index].waits = nil
+        }
+        return waiting
     }
 
     /// Moves each place in a book to the new place of its chapter, after new chapters came between the old ones.

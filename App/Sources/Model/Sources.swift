@@ -304,8 +304,9 @@ extension AppModel {
             update(book.id) { $0.pageCount = novel.chapters.count; $0.finished = false }
             // The new chapters go into the updates.
             let new = merged.added.map { (index: $0, title: novel.chapters[$0].title) }
-            changeLibrary { $0.record(new, of: book.id) }
-            if self.book(book.id)?.autoDownload == true, mayDownloadNow { downloadChapters(book.id, only: Set(merged.added)) }
+            let waits: Bool? = self.book(book.id)?.autoDownload == true ? true : nil
+            changeLibrary { $0.record(new, of: book.id, waits: waits) }
+            downloadWaitingChapters()
         }
         return merged.added.count
     }
