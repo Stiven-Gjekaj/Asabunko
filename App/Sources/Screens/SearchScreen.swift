@@ -173,7 +173,7 @@ struct SearchScreen: View {
                     EmptyArt(covers: [], title: "Nothing found", text: "No source found \"\(model.query)\".")
                 }
             } else if !groups.isEmpty {
-                Text("\(groups.count) title\(groups.count == 1 ? "" : "s") for \"\(model.query)\"")
+                Text("\(groups.count) titles for \"\(model.query)\"")
                     .font(Karla.font(14)).foregroundStyle(Palette.textSecondary)
                 LazyVGrid(columns: columns, spacing: 22) {
                     ForEach(groups) { group in

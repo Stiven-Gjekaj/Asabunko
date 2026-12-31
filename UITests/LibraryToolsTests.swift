@@ -138,8 +138,8 @@ final class LibraryToolsTests: XCTestCase {
         app.tab("Settings").tap()
         // The Settings tab still shows the Sources page from the start of the test.
         if app.navigationBars["Sources"].exists { app.goBack() }
-        app.tapAfterScroll(app.buttons["Storage"], opens: app.staticTexts["1 chapters on the device"])
-        XCTAssertTrue(app.staticTexts["1 chapters on the device"].waitForExistence(timeout: 10), "The storage shows the book with its download.")
+        app.tapAfterScroll(app.buttons["Storage"], opens: app.staticTexts["1 chapter on the device"])
+        XCTAssertTrue(app.staticTexts["1 chapter on the device"].waitForExistence(timeout: 10), "The storage shows the book with its download.")
         shot("3 Storage")
         app.buttons["Remove all downloads"].tap()
         app.buttons["Remove all"].firstMatch.tap()

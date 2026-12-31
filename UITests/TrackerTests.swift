@@ -39,7 +39,7 @@ final class TrackerTests: XCTestCase {
         app.tab("Library").tap()
         app.button(containing: "Aidoku Sunrise").press(forDuration: 1.2)
         app.buttons["Track"].tap()
-        let hit = app.button(containing: "1 chapters")
+        let hit = app.button(containing: "1 chapter")
         XCTAssertTrue(hit.waitForExistence(timeout: 15), "AniList has the title.")
         shot("2 Search")
 

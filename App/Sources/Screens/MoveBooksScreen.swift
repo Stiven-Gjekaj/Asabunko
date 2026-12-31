@@ -55,7 +55,7 @@ struct MoveBooksScreen: View {
                     ForEach(books.filter { chosen.contains($0.id) }) { book in
                         matchRow(book)
                     }
-                    Button("Move \(usable.count) book\(usable.count == 1 ? "" : "s")") { move() }
+                    Button("Move \(usable.count) books") { move() }
                         .disabled(usable.isEmpty)
                 } header: {
                     Text("Matches")
@@ -63,7 +63,7 @@ struct MoveBooksScreen: View {
                     Text("Each book keeps its place at the chapter with the same number. The downloads of the old source leave the device.")
                 }
             }
-            if let moved { Section { Text("\(moved) book\(moved == 1 ? "" : "s") moved.") } }
+            if let moved { Section { Text("\(moved) books moved.") } }
         }
         .asaForm()
         .asaScreen()
@@ -139,7 +139,7 @@ struct MoveBooksScreen: View {
                 try app.move(book, to: installed, details: details)
                 count += 1
             } catch {
-                app.fault = "\(book.title) did not move: \(error.localizedDescription)"
+                app.fault = String(localized: "\(book.title) did not move: \(error.localizedDescription)")
             }
         }
         moved = count
