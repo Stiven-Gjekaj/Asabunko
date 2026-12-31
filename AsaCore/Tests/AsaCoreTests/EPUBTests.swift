@@ -144,6 +144,21 @@ private func chapter(_ text: String) -> Data {
         #expect(!FileManager.default.fileExists(atPath: folder.path))
     }
 
+    @Test func refusesAnEncryptedChapterWithAnyName() throws {
+        func book(_ link: String) throws -> Int {
+            let encryption = "<encryption><EncryptedData><CipherData><CipherReference URI=\"\(link)\"/></CipherData></EncryptedData></encryption>"
+            let opf = """
+            <package xmlns="http://www.idpf.org/2007/opf"><metadata/><manifest><item id="x" href="x.xml" media-type="application/xhtml+xml"/></manifest>
+            <spine><itemref idref="x"/></spine></package>
+            """
+            return try importZip("a.epub", epub(opf: opf, extra: [
+                ("OEBPS/x.xml", Data(repeating: 7, count: 50)), ("OEBPS/font.otf", Data(count: 50)), ("META-INF/encryption.xml", Data(encryption.utf8)),
+            ])).book.pageCount
+        }
+        #expect(throws: EPUBImporter.Failure.encrypted) { try book("OEBPS/x.xml") }
+        #expect(try book("OEBPS/font.otf") == 1)
+    }
+
     @Test func normalizesThePaths() {
         #expect(EPUBImporter.normalize("OEBPS/text/../images/./a.png") == "OEBPS/images/a.png")
         #expect(EPUBImporter.safePath("a/../../b") == nil)
