@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="assets/brand/logo-full-light.png">
-  <img src="assets/brand/logo-full.png" alt="Asabunko" width="320">
+  <source media="(prefers-color-scheme: light)" srcset="assets/brand/logo-full-light.svg">
+  <img src="assets/brand/logo-full.svg" alt="Asabunko" width="320">
 </picture>
 
 ### A calm reader for manga, comics, and light novels
