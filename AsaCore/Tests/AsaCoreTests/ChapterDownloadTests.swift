@@ -44,7 +44,7 @@ import Testing
             let code = request.url!.path == "/p/3" ? 404 : 200
             return (tinyPNG(1), HTTPURLResponse(url: request.url!, statusCode: code, httpVersion: nil, headerFields: nil)!)
         }
-        await #expect(throws: URLError.self) { try await ChapterDownload.download(requests, chapter: chapter, in: book, fetcher: fetcher) }
+        await #expect(throws: JSRuntimeError.badAnswer("Page 3 came with the code 404.")) { try await ChapterDownload.download(requests, chapter: chapter, in: book, fetcher: fetcher) }
         #expect(ChapterDownload.pages(of: chapter, in: book).isEmpty)
         #expect(!FileManager.default.fileExists(atPath: book.appendingPathComponent("chapters/00001.part").path))
     }
@@ -63,7 +63,7 @@ import Testing
         let fetcher: Fetcher = { request in
             (Data("<html><title>Just a moment...</title></html>".utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "image/jpeg"])!)
         }
-        await #expect(throws: URLError.self) {
+        await #expect(throws: JSRuntimeError.badAnswer("Page 1 is not an image.")) {
             try await ChapterDownload.download([URLRequest(url: URL(string: "https://x.test/p/1")!)], chapter: chapter, in: book, fetcher: fetcher)
         }
         #expect(!ChapterDownload.isDownloaded(chapter, in: book), "A chapter with a page that is not an image is not downloaded.")

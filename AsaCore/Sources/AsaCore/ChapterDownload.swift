@@ -64,7 +64,10 @@ public enum ChapterDownload {
                         }
                         let (body, response) = try await fetcher(request)
                         // A site can answer 200 with a page of HTML, such as a check or a refusal of hotlinks.
-                        guard (200..<300).contains(response.statusCode), isImage(body) else { throw URLError(.cannotDecodeContentData) }
+                        guard (200..<300).contains(response.statusCode) else {
+                            throw JSRuntimeError.badAnswer("Page \(index + 1) came with the code \(response.statusCode).")
+                        }
+                        guard isImage(body) else { throw JSRuntimeError.badAnswer("Page \(index + 1) is not an image.") }
                         data = body
                         mime = response.value(forHTTPHeaderField: "Content-Type")
                         break
