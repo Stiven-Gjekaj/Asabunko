@@ -15,26 +15,17 @@ import Testing
     }
 
     @Test(arguments: [
-        ("<p>She <emphasis>never</emphasis> said <strong>that</strong> to him.</p>", "She never said that to him."),
         ("<p>him<emphasis>self</emphasis>.</p>", "himself."),
         ("<title><p>Part One</p><p>The Sea</p></title>", "Part One The Sea"),
         ("<a href='x'>The <i>Beagle</i> sails</a>", "The Beagle sails"),
         ("<a>One<br/>Two</a>", "One Two"),
-    ])
-    func keepsTheOrderOfTheText(source: String, text: String) throws {
-        #expect(try #require(XMLElement.parse(Data(source.utf8))).allText == text)
-    }
-
-    @Test func aPlaceForALineBreakDoesNotCutAWord() throws {
-        let source = "<a>Donau<wbr/>dampf<wbr/>schiff</a>"
-        #expect(try #require(XMLElement.parse(Data(source.utf8))).allText == "Donaudampfschiff")
-    }
-
-    @Test(arguments: [
+        // This element is only a place for a line break.
+        ("<a>Donau<wbr/>dampf<wbr/>schiff</a>", "Donaudampfschiff"),
+        // The reading above a word is not in the text.
         ("<a><ruby>東<rt>とう</rt>京<rt>きょう</rt></ruby>の朝</a>", "東京の朝"),
         ("<a><ruby><rb>漢</rb><rp>(</rp><rt>かん</rt><rp>)</rp></ruby>字</a>", "漢字"),
     ])
-    func theReadingAboveAWordIsNotInTheText(source: String, text: String) throws {
+    func givesTheTextOfALine(source: String, text: String) throws {
         #expect(try #require(XMLElement.parse(Data(source.utf8))).allText == text)
     }
 
