@@ -33,6 +33,14 @@ import Testing
         #expect(novel.chapters[2] == Novel.Chapter(title: "Three", path: "chapters/00003.html", remote: "c/3"))
     }
 
+    private func online(_ ids: String...) -> [OnlineChapter] { ids.map { OnlineChapter(id: $0, title: $0) } }
+
+    @Test func addsAChapterThatTheSourceGivesTwoTimesOneTime() {
+        var novel = Novel(title: "x", chapters: [])
+        novel.merge(online("a", "b", "a", "c"))
+        #expect(novel.chapters.compactMap(\.remote) == ["a", "b", "c"])
+    }
+
     @Test func findsTheBookOfASeries() {
         let origin = BookOrigin(list: UUID(), source: "quiet", series: "novel/dawn")
         let library = Library(books: [Book(title: "Dawn", format: .novel, fileName: "", pageCount: 2, origin: origin)])

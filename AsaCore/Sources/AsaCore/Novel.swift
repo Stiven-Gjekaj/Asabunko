@@ -212,9 +212,9 @@ extension Novel {
     /// - Returns: the number of new chapters.
     @discardableResult
     public mutating func merge(_ online: [OnlineChapter], fileExtension: String = "html") -> Int {
-        let known = Set(chapters.compactMap(\.remote))
+        var known = Set(chapters.compactMap(\.remote))
         var added = 0
-        for chapter in online where !known.contains(chapter.id) {
+        for chapter in online where known.insert(chapter.id).inserted {
             let name = String(format: "chapters/%05d.%@", chapters.count + 1, fileExtension)
             chapters.append(Chapter(title: chapter.title, path: name, remote: chapter.id))
             added += 1
