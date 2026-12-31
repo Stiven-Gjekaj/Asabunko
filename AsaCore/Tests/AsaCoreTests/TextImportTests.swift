@@ -36,11 +36,6 @@ import Testing
         #expect(parts.map(\.title) == [nil, "第一章 出发", "第二章 到达"])
     }
 
-    @Test func doesNotStartAChapterAtALineOfProse() {
-        let text = "Chapter 1\nHe was only a\npart of the crew, and he knew it.\nShe asked him to\nbook a table for two.\nChapter 2\nThe end.\n"
-        #expect(TextImporter.split(text).map(\.title) == ["Chapter 1", "Chapter 2"])
-    }
-
     @Test(arguments: [
         // These lines are from "Pride and Prejudice", which is in the public domain.
         "book; and perhaps the vulgar verdict (if indeed a fondness for Miss",
@@ -53,6 +48,8 @@ import Testing
         "part of the world where I had hoped to pass myself off with some degree",
         "part of each was when the post was expected. The arrival of letters was",
         "part of London they were. The particulars I reserve till we meet.",
+        // The other lines are not from a book.
+        "part of the crew, and he knew it.", "book a table for two.",
         // A number in letters is also a usual word.
         "part I had in it was small.", "part I\u{2019}d play again.", "part. I went home.",
         "part one of the plan went well.", "Part one, he said, was over.", "part one-half of it.",
