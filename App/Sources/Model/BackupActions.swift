@@ -28,16 +28,19 @@ extension AppModel {
         return try Backup(library: library, chapters: chapters, app: "Asabunko").encoded()
     }
 
+    private func plan(of backup: Backup) -> Backup.Plan {
+        backup.plan { FileManager.default.fileExists(atPath: folder(of: $0).path) }
+    }
+
     /// Puts the backup in the place of the library. The code of each installed source downloads again.
     /// It gives the titles of the books from files that are not on this device.
     /// The books to import again, and the sources that did not install, such as with no network.
     func restore(_ backup: Backup) async -> (skipped: [String], sources: [String]) {
-        let manager = FileManager.default
-        let plan = backup.plan { manager.fileExists(atPath: folder(of: $0).path) }
+        let plan = plan(of: backup)
+        for book in library.books { downloads.cancel(book.id) }
         for (id, novel) in plan.chapters {
-            let folder = folder(of: id)
-            try? manager.createDirectory(at: folder.appendingPathComponent("chapters"), withIntermediateDirectories: true)
-            if !manager.fileExists(atPath: folder.appendingPathComponent(Novel.fileName).path) { try? novel.save(to: folder) }
+            let origin = plan.library.books.first { $0.id == id }?.origin
+            try? novel.replace(in: folder(of: id), sameSource: book(id).map { $0.origin == origin } ?? true)
         }
         // A restore is the way out of a library file that did not load.
         unlockLibrary()

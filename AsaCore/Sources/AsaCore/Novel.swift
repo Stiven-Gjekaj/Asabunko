@@ -266,4 +266,21 @@ extension Novel {
         }
         return merged
     }
+
+    /// Writes the novel into the folder of its book, in the place of the novel that is there.
+    /// The file of a chapter stays only when the old novel has the same chapter at the same path.
+    /// With `sameSource` false, no file stays, because two sources can use the same ID for two chapters.
+    public func replace(in folder: URL, sameSource: Bool) throws {
+        let manager = FileManager.default
+        let files = folder.appendingPathComponent("chapters", isDirectory: true)
+        try manager.createDirectory(at: files, withIntermediateDirectories: true)
+        let old = sameSource ? (try? Novel.load(from: folder))?.chapters ?? [] : []
+        let remotes = Dictionary(old.map { ($0.path, $0.remote) }, uniquingKeysWith: { first, _ in first })
+        func name(_ path: String) -> String { ((path as NSString).lastPathComponent as NSString).deletingPathExtension }
+        let kept = Set(chapters.filter { $0.remote != nil && remotes[$0.path] == $0.remote }.map { name($0.path) })
+        for file in try manager.contentsOfDirectory(at: files, includingPropertiesForKeys: nil) where !kept.contains(name(file.path)) {
+            try manager.removeItem(at: file)
+        }
+        try save(to: folder)
+    }
 }
