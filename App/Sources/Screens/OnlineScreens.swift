@@ -110,22 +110,23 @@ struct OnlineSourceScreen: View {
     @Environment(AppModel.self) private var app
     @State private var source: OnlineSource?
     @State private var list = Listing.popular
-    @State private var items: [OnlineSeries] = []
-    @State private var page = 1
-    @State private var hasMore = false
-    @State private var loading = false
-    @State private var fault: String?
+    @State private var pages = PageLoader<[OnlineSeries], Int> { list, more in
+        let known = Set(list.map(\.id))
+        let new = more.filter { !known.contains($0.id) }
+        list += new
+        return !new.isEmpty
+    }
     @State private var query = ""
     @State private var searching = ""
     @State private var filters: [SourceOption] = []
     /// The values of the filters that the user applied. Empty means the list of the source with no filters.
     @State private var applied: [String: OptionValue] = [:]
     @State private var showFilters = false
+    @State private var optionsLoaded = false
     @State private var hasSettings = false
     @State private var settingsForm = false
     /// A change of a setting can change the list of the source, so the list loads again when the settings close.
     @State private var settingsChanged = false
-    @State private var generation = 0
 
     enum Listing: CaseIterable {
         case popular, latest
@@ -147,12 +148,9 @@ struct OnlineSourceScreen: View {
                     }
                     .pickerStyle(.segmented)
                 }
-                if let fault {
-                    ContentUnavailableView("The source did not answer", systemImage: "wifi.exclamationmark", description: Text(fault))
-                    Button("Try again") { Task { await loadPage(1) } }
-                        .buttonStyle(PillButtonStyle())
-                        .frame(maxWidth: .infinity)
-                } else if items.isEmpty && !loading {
+                if pages.refreshFailed { PageFault(pages: pages) }
+                let items = pages.content ?? []
+                if pages.content?.isEmpty == true && !pages.loading && pages.fault == nil {
                     ContentUnavailableView("Nothing here", systemImage: "tray", description: Text(searching.isEmpty ? "The source gave no books." : "No results for \"\(searching)\"."))
                 }
                 if let source {
@@ -162,13 +160,7 @@ struct OnlineSourceScreen: View {
                         destination: { OnlineSeriesScreen(installed: installed, series: $0) }
                     )
                 }
-                if loading {
-                    ProgressView().frame(maxWidth: .infinity).padding()
-                } else if hasMore {
-                    Button("Load more") { Task { await loadPage(page + 1) } }
-                        .buttonStyle(PillButtonStyle())
-                        .frame(maxWidth: .infinity)
-                }
+                PageEnd(pages: pages) { Task { await pages.loadMore { try await answer($0) } } }
             }
             .padding(.horizontal, gutter)
             .padding(.bottom, 32)
@@ -177,11 +169,11 @@ struct OnlineSourceScreen: View {
         .navigationTitle(installed.info.name)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
-        .onSubmit(of: .search) { searching = query; Task { await loadPage(1) } }
-        .onChange(of: query) { _, text in if text.isEmpty && !searching.isEmpty { searching = ""; Task { await loadPage(1) } } }
-        .onChange(of: list) { Task { await loadPage(1) } }
-        .refreshable { await loadPage(1) }
-        .onChange(of: BrowserChecks.shared.passes) { if fault != nil { Task { await loadPage(1) } } }
+        .onSubmit(of: .search) { searching = query; Task { await load() } }
+        .onChange(of: query) { _, text in if text.isEmpty && !searching.isEmpty { searching = ""; Task { await load() } } }
+        .onChange(of: list) { Task { await load() } }
+        .refreshable { await load(keep: true) }
+        .onChange(of: BrowserChecks.shared.passes) { Task { await pages.tryAgain() } }
         .toolbar {
             if !filters.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -208,57 +200,79 @@ struct OnlineSourceScreen: View {
         .sheet(isPresented: $showFilters) {
             FilterSheet(options: filters, applied: applied) { values in
                 applied = values
-                Task { await loadPage(1) }
+                Task { await load() }
             }
         }
         .onAppear {
             guard settingsChanged else { return }
             settingsChanged = false
-            Task { await loadPage(1) }
+            Task { await load() }
         }
-        .task {
-            guard source == nil else { return }
-            do {
-                let loaded = try await app.load(installed)
-                source = loaded
-                filters = await loaded.filterOptions()
-                settingsForm = await loaded.hasSettingsForm()
-                let options = await loaded.settingOptions()
-                hasSettings = settingsForm || !options.isEmpty
-                await loadPage(1)
-            } catch {
-                fault = error.localizedDescription
-            }
+        // The task runs at each return to the screen. The list loads again only when it did not load before.
+        .task { if pages.content == nil && !pages.loading { await load() } }
+    }
+
+    /// Loads the first page of the list that the user chose, then the filters and the settings of the source.
+    private func load(keep: Bool = false) async {
+        await pages.load(keep: keep) { try await answer(1) }
+        guard let source, !optionsLoaded else { return }
+        optionsLoaded = true
+        // A task of its own, because the screen can leave before the answer.
+        Task {
+            filters = await source.filterOptions()
+            settingsForm = await source.hasSettingsForm()
+            let options = await source.settingOptions()
+            hasSettings = settingsForm || !options.isEmpty
         }
     }
 
-    private func loadPage(_ number: Int) async {
-        guard let source else { return }
-        // A new search or list makes the answer of an older load old, so it must not go into the list.
-        generation += 1
-        let mine = generation
-        loading = true
-        defer { if mine == generation { loading = false } }
-        if number == 1 { items = [] }
-        do {
-            let result: OnlinePage
-            if !applied.isEmpty {
-                result = try await source.browse(page: number, query: searching, filters: applied)
-            } else if !searching.isEmpty {
-                result = try await source.search(searching, page: number)
-            } else if list == .latest {
-                result = try await source.latest(page: number)
-            } else {
-                result = try await source.popular(page: number)
-            }
-            guard mine == generation else { return }
-            let known = Set(items.map(\.id))
-            items += result.items.filter { !known.contains($0.id) }
-            hasMore = result.hasMore && !result.items.allSatisfy { known.contains($0.id) }
-            page = number
-            fault = nil
-        } catch {
-            if mine == generation { fault = error.localizedDescription }
+    /// One page of the list that the user chose. The source loads first when it did not load yet.
+    private func answer(_ number: Int) async throws -> PageLoader<[OnlineSeries], Int>.Page {
+        let source: OnlineSource
+        if let ready = self.source { source = ready } else { source = try await app.load(installed) }
+        self.source = source
+        let result: OnlinePage
+        if !applied.isEmpty {
+            result = try await source.browse(page: number, query: searching, filters: applied)
+        } else if !searching.isEmpty {
+            result = try await source.search(searching, page: number)
+        } else if list == .latest {
+            result = try await source.latest(page: number)
+        } else {
+            result = try await source.popular(page: number)
+        }
+        return .init(result.items, next: result.hasMore && !result.items.isEmpty ? number + 1 : nil)
+    }
+}
+
+/// The error of a list that comes in pages, with a button to try again.
+struct PageFault<Content: Sendable, Place: Sendable>: View {
+    let pages: PageLoader<Content, Place>
+    var title: LocalizedStringKey = "The source did not answer"
+
+    var body: some View {
+        ContentUnavailableView(title, systemImage: "wifi.exclamationmark", description: Text(pages.fault?.localizedDescription ?? ""))
+        Button("Try again") { Task { await pages.tryAgain() } }
+            .buttonStyle(PillButtonStyle())
+            .frame(maxWidth: .infinity)
+    }
+}
+
+/// The end of a list that comes in pages: the progress, the error, or the button for more.
+struct PageEnd<Content: Sendable, Place: Sendable>: View {
+    let pages: PageLoader<Content, Place>
+    var title: LocalizedStringKey = "The source did not answer"
+    let more: () -> Void
+
+    var body: some View {
+        if pages.loading {
+            ProgressView().frame(maxWidth: .infinity).padding()
+        } else if pages.fault != nil, !pages.refreshFailed {
+            PageFault(pages: pages, title: title)
+        } else if pages.next != nil {
+            Button("Load more", action: more)
+                .buttonStyle(PillButtonStyle())
+                .frame(maxWidth: .infinity)
         }
     }
 }
