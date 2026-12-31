@@ -10,18 +10,18 @@
 _你的文件与社区来源，汇于一款温暖的应用_
 
 <p align="center">
-  <a href="https://github.com/Stiven-Gjekaj/Asabunko/releases"><img src="https://img.shields.io/github/downloads/Stiven-Gjekaj/Asabunko/total?style=for-the-badge&label=downloads&labelColor=17130F&color=E34659&logo=github&logoColor=white" alt="Downloads"/></a>
+  <a href="https://github.com/ZeroWarnings/Asabunko/releases"><img src="https://img.shields.io/github/downloads/ZeroWarnings/Asabunko/total?style=for-the-badge&label=downloads&labelColor=17130F&color=E34659&logo=github&logoColor=white" alt="Downloads"/></a>
   <img src="https://img.shields.io/badge/iOS-18%2B-17130F?style=for-the-badge&logo=apple&logoColor=white" alt="iOS 18 或更新版本"/>
   <img src="https://img.shields.io/badge/Swift-SwiftUI-17130F?style=for-the-badge&logo=swift&logoColor=white" alt="Swift 与 SwiftUI"/>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Stiven-Gjekaj/Asabunko/releases/latest"><img src="https://img.shields.io/github/v/release/Stiven-Gjekaj/Asabunko?style=for-the-badge&color=E34659&labelColor=17130F&label=Download" alt="下载最新版"/></a>
+  <a href="https://github.com/ZeroWarnings/Asabunko/releases/latest"><img src="https://img.shields.io/github/v/release/ZeroWarnings/Asabunko?style=for-the-badge&color=E34659&labelColor=17130F&label=Download" alt="下载最新版"/></a>
   <a href="https://ko-fi.com/stivengjekaj"><img src="https://img.shields.io/badge/Ko--fi-Support_this_project-17130F?style=for-the-badge&logo=ko-fi&logoColor=white" alt="在 Ko-fi 上支持本项目"/></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Stiven-Gjekaj/Asabunko/actions/workflows/ci.yml"><img src="https://github.com/Stiven-Gjekaj/Asabunko/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
+  <a href="https://github.com/ZeroWarnings/Asabunko/actions/workflows/ci.yml"><img src="https://github.com/ZeroWarnings/Asabunko/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
   <img src="https://img.shields.io/badge/license-GPL--3.0-17130F?style=flat-square" alt="GPL-3.0 许可证"/>
 </p>
 
@@ -121,7 +121,7 @@ https://stiven-gjekaj.github.io/sidestore-source/apps.json
 最新 IPA 始终可从以下地址获取：
 
 ```
-https://github.com/Stiven-Gjekaj/Asabunko/releases/latest/download/Asabunko.ipa
+https://github.com/ZeroWarnings/Asabunko/releases/latest/download/Asabunko.ipa
 ```
 
 ## 项目结构
@@ -150,7 +150,7 @@ project.yml     XcodeGen 工程
 
 ```
 brew install xcodegen
-git clone https://github.com/Stiven-Gjekaj/Asabunko
+git clone https://github.com/ZeroWarnings/Asabunko
 cd Asabunko
 ./scripts/build-ipa.sh
 ```

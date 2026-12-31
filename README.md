@@ -10,18 +10,18 @@
 _Your files and the sources of the community, in one warm app_
 
 <p align="center">
-  <a href="https://github.com/Stiven-Gjekaj/Asabunko/releases"><img src="https://img.shields.io/github/downloads/Stiven-Gjekaj/Asabunko/total?style=for-the-badge&label=downloads&labelColor=17130F&color=E34659&logo=github&logoColor=white" alt="Downloads"/></a>
+  <a href="https://github.com/ZeroWarnings/Asabunko/releases"><img src="https://img.shields.io/github/downloads/ZeroWarnings/Asabunko/total?style=for-the-badge&label=downloads&labelColor=17130F&color=E34659&logo=github&logoColor=white" alt="Downloads"/></a>
   <img src="https://img.shields.io/badge/iOS-18%2B-17130F?style=for-the-badge&logo=apple&logoColor=white" alt="iOS 18 or newer"/>
   <img src="https://img.shields.io/badge/Swift-SwiftUI-17130F?style=for-the-badge&logo=swift&logoColor=white" alt="Swift and SwiftUI"/>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Stiven-Gjekaj/Asabunko/releases/latest"><img src="https://img.shields.io/github/v/release/Stiven-Gjekaj/Asabunko?style=for-the-badge&color=E34659&labelColor=17130F&label=Download" alt="Download the newest release"/></a>
+  <a href="https://github.com/ZeroWarnings/Asabunko/releases/latest"><img src="https://img.shields.io/github/v/release/ZeroWarnings/Asabunko?style=for-the-badge&color=E34659&labelColor=17130F&label=Download" alt="Download the newest release"/></a>
   <a href="https://ko-fi.com/stivengjekaj"><img src="https://img.shields.io/badge/Ko--fi-Support_this_project-17130F?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support this project on Ko-fi"/></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Stiven-Gjekaj/Asabunko/actions/workflows/ci.yml"><img src="https://github.com/Stiven-Gjekaj/Asabunko/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
+  <a href="https://github.com/ZeroWarnings/Asabunko/actions/workflows/ci.yml"><img src="https://github.com/ZeroWarnings/Asabunko/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
   <img src="https://img.shields.io/badge/license-GPL--3.0-17130F?style=flat-square" alt="GPL-3.0 License"/>
 </p>
 
@@ -141,7 +141,7 @@ with one of these tools:
 The newest IPA is always at this URL:
 
 ```
-https://github.com/Stiven-Gjekaj/Asabunko/releases/latest/download/Asabunko.ipa
+https://github.com/ZeroWarnings/Asabunko/releases/latest/download/Asabunko.ipa
 ```
 
 ## Project structure
@@ -170,7 +170,7 @@ You need XcodeGen and an Xcode with Swift 6.3 or newer.
 
 ```
 brew install xcodegen
-git clone https://github.com/Stiven-Gjekaj/Asabunko
+git clone https://github.com/ZeroWarnings/Asabunko
 cd Asabunko
 ./scripts/build-ipa.sh
 ```
