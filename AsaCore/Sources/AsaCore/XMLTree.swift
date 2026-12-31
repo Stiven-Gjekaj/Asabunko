@@ -58,7 +58,7 @@ public final class XMLElement: @unchecked Sendable {
     public var allText: String {
         var text = ""
         addText(to: &text)
-        return text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return text.onOneLine
     }
 
     private func addText(to text: inout String) {

@@ -89,4 +89,9 @@ extension String {
     var withUnixLineEnds: String {
         replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
     }
+
+    /// The text on one line, with one space between the words.
+    var onOneLine: String {
+        split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
 }

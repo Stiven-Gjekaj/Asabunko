@@ -154,7 +154,6 @@ public enum EPUBImporter {
 
     /// The text of HTML on one line, with no tags and no entities.
     static func stripTags(_ html: String) -> String {
-        XHTML.unescape(html.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression))
-            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        XHTML.unescape(html.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)).onOneLine
     }
 }
