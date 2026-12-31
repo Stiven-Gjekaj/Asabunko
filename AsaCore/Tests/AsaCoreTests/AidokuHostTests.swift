@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import WAT
+import WasmKit
 @testable import AsaCore
 
 /// A small source in WAT that answers as the register_source! macro of aidoku-rs does.
@@ -30,6 +31,32 @@ private func fakeSource() throws -> Data {
 }
 
 @Suite struct AidokuHostTests {
+    /// A source with the imports and the functions that a test gives.
+    private func host(_ body: String, imports: String, fetcher: @escaping Fetcher = fixedFetcher([:])) throws -> AidokuHost {
+        let module = "(module \(imports) (memory (export \"memory\") 1) (func (export \"start\")) \(body))"
+        return try AidokuHost(name: "small", wasm: Data(try wat2wasm(module)), defaults: AidokuDefaults(file: nil, initial: [:]), fetcher: fetcher)
+    }
+
+    @Test func forgetsTheOldAnswerOfARequestThatFails() throws {
+        let seen = SeenRequests()
+        let host = try host("""
+        (func (export "go") (param i32) (result i32)
+          (drop (call $send (local.get 0))) (drop (call $send (local.get 0))) (call $status (local.get 0)))
+        """, imports: """
+        (import "net" "send" (func $send (param i32) (result i32)))
+        (import "net" "get_status_code" (func $status (param i32) (result i32)))
+        """) { request in
+            seen.add(request)
+            guard seen.all.count == 1 else { throw URLError(.timedOut) }
+            return (Data(), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+        let request = AidokuHost.Request()
+        request.url = URL(string: "https://x.test")
+        let status = try host.queue.sync { AidokuHost.i32(try host.invoke("go", [.i32(UInt32(host.add(.request(request))))])[0]) }
+        #expect(seen.all.count == 2)
+        #expect(status == -8)
+    }
+
     private func host() throws -> AidokuHost {
         try AidokuHost(name: "fake", wasm: try fakeSource(), defaults: AidokuDefaults(file: nil, initial: [:]), fetcher: fixedFetcher([:]))
     }

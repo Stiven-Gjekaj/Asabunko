@@ -310,6 +310,8 @@ final class AidokuHost: @unchecked Sendable {
     // MARK: The network, which blocks the queue of the source
 
     func send(_ request: Request) -> Int32 {
+        // The answer of an earlier send is not the answer of this one.
+        request.response = nil
         guard let urlRequest = request.urlRequest else { return -4 }
         guard !current.isCancelled else { return -10 }
         let semaphore = DispatchSemaphore(value: 0)
