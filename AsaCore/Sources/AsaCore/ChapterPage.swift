@@ -171,6 +171,9 @@ public enum ChapterPage {
     })();
     """
 
+    /// The rules of a content rule list that stop each load from a server. A filter cannot have a "|".
+    public static let noServer = #"[{"trigger": {"url-filter": "^https?:"}, "action": {"type": "block"}}, {"trigger": {"url-filter": "^wss?:"}, "action": {"type": "block"}}]"#
+
     /// The colors of the sentence of the speech, of the marks, and of a result of a search.
     public static let css = """
     ::highlight(asabunko-speech) { background-color: rgba(230, 170, 40, 0.35); }
