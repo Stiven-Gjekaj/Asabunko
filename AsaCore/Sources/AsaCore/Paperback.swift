@@ -233,14 +233,13 @@ public final class PaperbackExtension: OnlineSource, @unchecked Sendable {
     }
 
     private static func title(of chapter: Details.Chapter) -> String {
-        func number(_ value: Double) -> String { Int(exactly: value).map(String.init) ?? String(value) }
         var parts: [String] = []
-        if let volume = chapter.volume, volume > 0 { parts.append("Vol. \(number(volume))") }
-        if let value = chapter.number, value >= 0 { parts.append("Ch. \(number(value))") }
+        if let volume = chapter.volume, volume > 0 { parts.append("Vol. \(volume.plainText)") }
+        if let value = chapter.number, value >= 0 { parts.append("Ch. \(value.plainText)") }
         let head = parts.joined(separator: " ")
         // A title such as "Chapter 12" only says the number again.
         let repeats = chapter.number.map { value in
-            chapter.title?.range(of: "^(chapter|ch\\.?|episode|ep\\.?)\\s*0*\(number(value))$", options: [.regularExpression, .caseInsensitive]) != nil
+            chapter.title?.range(of: "^(chapter|ch\\.?|episode|ep\\.?)\\s*0*\(value.plainText)$", options: [.regularExpression, .caseInsensitive]) != nil
         } ?? false
         guard let title = chapter.title?.nonEmpty, title != head, !repeats else { return head.isEmpty ? "Chapter" : head }
         return head.isEmpty ? title : "\(head): \(title)"
