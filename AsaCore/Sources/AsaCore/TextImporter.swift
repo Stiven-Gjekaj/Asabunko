@@ -26,15 +26,43 @@ public enum TextImporter {
         return novel
     }
 
+    /// The pattern of a heading.
+    /// "Part" and "book" also start lines of prose, so such a word needs a number: "2", "IV", "Two", or "the First".
+    /// Digits permit any text after them. A number in letters is also a usual word, so the text after it has a rule.
+    /// "Part One The Sea" and "Part one: the sea" are headings, and "part one of the plan" is prose.
+    private static let heading: NSRegularExpression = {
+        let units: String = "zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve"
+        let teens: String = "(?:thir|four|fif|six|seven|eigh|nine)teen(?:th)?"
+        let tens: String = "(?:twen|thir|for|fif|six|seven|eigh|nine)(?:ty|tieth)"
+        let large: String = "(?:hundred|thousand)(?:th)?"
+        let ordinals: String = "first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth"
+        let word: String = #"(?:\#(units)|\#(teens)|\#(tens)|\#(large)|\#(ordinals))\b"#
+        // A dash with spaces is not in a number: "Chapter One - One night" has the title "One night".
+        let join: String = #"(?:\s+|[-\x{2010}\x{2011}])"#
+        // The "*+" keeps all the words of a number. If not, "twenty-one of us" is "twenty", a dash, and a title.
+        let words: String = #"(?:the\s+)?\#(word)(?:\#(join)(?:(?:and|&)\#(join))?\#(word))*+"#
+        let theLast: String = #"the\s+(?:last|final|\d+(?:st|nd|rd|th))\b"#
+        // Some old books write IIII for IV.
+        let roman: String = #"(?=[ivxlcdm])m{0,3}(?:cm|cd|d?c{0,4})(?:xc|xl|l?x{0,4})(?:ix|iv|v?i{0,4})\b"#
+
+        // After a number in letters: the end, a separator, or a space and no small letter. A comma can be before the space. "One-half" is a usual word.
+        let separator: String = #"\s*(?:[.:：…–—)\]]|-(?!(?-i:\p{Ll})))"#
+        let end: String = #"(?=\s*$|\#(separator)|,?\s+(?-i:[^\p{Ll}\s]))"#
+        let inLetters: String = #"(?:\#(words)|\#(theLast)|\#(roman))\#(end)"#
+
+        let before: String = #"[\s.:：#№(\[–—-]*(?:(?:no\.|no(?=\s*\d)|number\b)\s*)?"#
+        let numbered: String = #"(?:(?:chapter|part|volume|book)\b|chap\.)\#(before)(?:\p{N}|\#(inLetters))"#
+        let named: String = #"(?:prologue|epilogue|interlude|afterword|side story)\b"#
+        let asian: String = "第[0-9０-９〇零一二三四五六七八九十百千两]+[章話话節节回卷部].{0,40}"
+        let pattern: String = #"^\s*(?:(?:\#(numbered)|\#(named))[^\n]{0,80}|\#(asian))\s*$"#
+        return try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+    }()
+
     /// The chapters of a text: a line such as "Chapter 12", "Prologue", or "第十二章" starts a chapter.
     /// With fewer than two headings, a long text gets parts at the ends of paragraphs.
     static func split(_ text: String) -> [(title: String?, text: String)] {
         let normal = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
         let lines = normal.components(separatedBy: "\n")
-        let heading = try! NSRegularExpression(
-            pattern: #"^\s*((chapter|chap\.|part|volume|book|prologue|epilogue|interlude|afterword|side story)\b[^\n]{0,80}|第[0-9０-９〇零一二三四五六七八九十百千两]+[章話话节節回卷部].{0,40})\s*$"#,
-            options: [.caseInsensitive]
-        )
         var chapters: [(title: String?, lines: [String])] = [(nil, [])]
         var headings = 0
         for line in lines {

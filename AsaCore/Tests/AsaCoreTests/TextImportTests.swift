@@ -36,6 +36,59 @@ import Testing
         #expect(parts.map(\.title) == [nil, "第一章 出发", "第二章 到达"])
     }
 
+    @Test func doesNotStartAChapterAtALineOfProse() {
+        let text = "Chapter 1\nHe was only a\npart of the crew, and he knew it.\nShe asked him to\nbook a table for two.\nChapter 2\nThe end.\n"
+        #expect(TextImporter.split(text).map(\.title) == ["Chapter 1", "Chapter 2"])
+    }
+
+    @Test(arguments: [
+        // These lines are from "Pride and Prejudice", which is in the public domain.
+        "book; and perhaps the vulgar verdict (if indeed a fondness for Miss",
+        "book, he was regardless of time; and on the present occasion he had a",
+        "book! When I have a house of my own, I shall be miserable if I have not",
+        "part.",
+        "part of our youth was passed together: inmates of the same house,",
+        "part us; if he were so, they could not succeed. By supposing such an",
+        "part of London! My dear aunt, how could you think of it? Mr. Darcy may,",
+        "part of the world where I had hoped to pass myself off with some degree",
+        "part of each was when the post was expected. The arrival of letters was",
+        "part of London they were. The particulars I reserve till we meet.",
+        // A number in letters is also a usual word.
+        "part I had in it was small.", "part I\u{2019}d play again.", "part. I went home.",
+        "part one of the plan went well.", "Part one, he said, was over.", "part one-half of it.",
+        "part twenty-one of us knew.", "Part Twenty-One of the plan.", "part no one saw.",
+        "book first, and pay later.", "book the first flight home.", "book the 9 o\u{2019}clock train.",
+        "chapter in the life of the town.", "volume did not matter.",
+    ])
+    func keepsALineOfProse(line: String) {
+        let parts = TextImporter.split("Chapter 1\nText.\n\(line)\nChapter 2\nText.\n")
+        #expect(parts.map(\.title) == ["Chapter 1", "Chapter 2"])
+        #expect(parts.first?.text == "Text.\n\(line)")
+    }
+
+    @Test(arguments: [
+        "Part One", "PART II", "Part 3: The Sea", "Book 2", "Volume 1", "Chapter Twelve", "Prologue", "Part 1 - Dawn", "Book the First",
+        // Digits permit any text after them.
+        "Chapter 12 the storm", "chapter 12, the storm", "Chapter 12a", "Chapter #8", "Volume.3", "Chapter No. 5", "Chapter \u{2163}",
+        "chap. 7", "Chapter the 2nd",
+        "CHAPTER XLIV.", "CHAPTER XXIIII.", "Part IV The Return", "Part II: the return", "part i",
+        "Chapter Twenty-One: Rain", "Chapter Twenty-One Rain", "Chapter One Hundred and Five", "Chapter Zero", "CHAPTER THE LAST.",
+        "Book the Twenty-First", "Chapter One \u{201C}Home\u{201D}", "Chapter One 朝", "Chapter One\u{2014}home", "Chapter One - home",
+        "Chapter One - One night", "Chapter One\u{2026}", "Chapter Twenty\u{2011}One", "CHAPTER I, IN WHICH WE START", "Chapter One, The Sea",
+        "Epilogue of the story", "Side Story 2",
+    ])
+    func keepsARealHeading(heading: String) {
+        #expect(TextImporter.split("\(heading)\nText.\nChapter 99\nText.\n").map(\.title) == [heading, "Chapter 99"])
+    }
+
+    /// A pattern that goes back over its words many times needs a very long time for such a line.
+    @Test(.timeLimit(.minutes(1)), arguments: ["one ", "one-", "one and ", "mmmccc", "i", " ", "- ", "no. ", "the "])
+    func readsADifficultLineFast(piece: String) {
+        let line = String(("chapter " + String(repeating: piece, count: 90)).prefix(89)) + "~"
+        let text = "Chapter 1\n" + String(repeating: line + "\n", count: 200) + "Chapter 2\nText.\n"
+        #expect(TextImporter.split(text).count == 2)
+    }
+
     @Test func givesPartsToALongTextWithNoHeadings() {
         let paragraph = String(repeating: "word ", count: 2_000)
         let parts = TextImporter.split(Array(repeating: paragraph, count: 20).joined(separator: "\n"))
