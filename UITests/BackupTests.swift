@@ -29,7 +29,8 @@ final class BackupTests: XCTestCase {
         app.reveal(app.buttons["Save a backup"])
         app.buttons["Save a backup"].tap()
         let save = app.buttons["Save"]
-        XCTAssertTrue(save.waitForExistence(timeout: 10), "The Files picker opens.")
+        // The first start of Files on a new simulator can take longer than ten seconds.
+        XCTAssertTrue(save.waitForExistence(timeout: 60), "The Files picker opens.")
         shot("1 Save the backup")
         save.tap()
         // The picker closes when the file is saved.
