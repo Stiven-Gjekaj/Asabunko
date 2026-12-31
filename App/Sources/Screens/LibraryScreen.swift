@@ -116,40 +116,17 @@ struct LibraryScreen: View {
         }
     }
 
-    /// The chapters that the user opened, the newest first.
+    /// The history of the reader, in one list.
     private var historyLink: some View {
-        NavigationLink {
-            HistoryScreen { book in reading = book }
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "clock.arrow.circlepath").font(.system(size: 20)).foregroundStyle(Palette.accent)
-                Text("History").font(Karla.font(16, .bold)).foregroundStyle(Palette.textPrimary)
-                Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(Palette.textSecondary)
-            }
-            .padding(14)
-            .card()
-        }
-        .accessibilityElement(children: .combine)
+        NavigationLink { HistoryScreen { book in reading = book } } label: { ShelfRow(title: "History", symbol: "clock.arrow.circlepath") }
+            .accessibilityElement(children: .combine)
     }
 
     /// The new chapters of the checks, in one list.
     private var updatesLink: some View {
-        NavigationLink {
-            UpdatesScreen { book in reading = book }
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "sparkles.rectangle.stack").font(.system(size: 20)).foregroundStyle(Palette.accent)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Updates").font(Karla.font(16, .bold)).foregroundStyle(Palette.textPrimary)
-                    let count = app.library.shownUpdates.count
-                    Text(count == 1 ? "1 new chapter" : "\(count) new chapters").font(Karla.font(13)).foregroundStyle(Palette.textSecondary)
-                }
-                Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(Palette.textSecondary)
-            }
-            .padding(14)
-            .card()
+        let count = app.library.shownUpdates.count
+        return NavigationLink { UpdatesScreen { book in reading = book } } label: {
+            ShelfRow(title: "Updates", symbol: "sparkles.rectangle.stack", detail: count == 1 ? "1 new chapter" : "\(count) new chapters")
         }
         .accessibilityElement(children: .combine)
     }
@@ -531,5 +508,26 @@ struct CategoriesSheet: View {
         guard !text.isEmpty else { return }
         app.changeLibrary { $0.categories.append(BookCategory(name: text)) }
         name = ""
+    }
+}
+
+/// A row at the top of the Library that opens a list, such as the history.
+private struct ShelfRow: View {
+    let title: LocalizedStringKey
+    let symbol: String
+    var detail: LocalizedStringKey?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol).font(.system(size: 20)).foregroundStyle(Palette.accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(Karla.font(16, .bold)).foregroundStyle(Palette.textPrimary)
+                if let detail { Text(detail).font(Karla.font(13)).foregroundStyle(Palette.textSecondary) }
+            }
+            Spacer()
+            Image(systemName: "chevron.right").foregroundStyle(Palette.textSecondary)
+        }
+        .padding(14)
+        .card()
     }
 }
