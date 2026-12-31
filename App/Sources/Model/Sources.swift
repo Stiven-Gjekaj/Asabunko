@@ -170,7 +170,7 @@ extension AppModel {
             let name = Self.secretName(of: installed)
             source = try await PaperbackExtension(
                 info: installed.info, code: code, stateFile: file.deletingPathExtension().appendingPathExtension("settings.json"),
-                secrets: PaperbackSecrets(read: { Keychain.secret(name) }, write: { Keychain.setSecret($0, for: name) }),
+                secrets: SourceSecrets(read: { Keychain.secret(name) }, write: { Keychain.setSecret($0, for: name) }),
                 userAgent: Network.userAgent, fetcher: appFetcher
             )
         case .aidoku:

@@ -34,7 +34,7 @@ private final class SecretBox: @unchecked Sendable {
     private let works: Bool
     private(set) var value: String?
     init(works: Bool = true) { self.works = works }
-    var secrets: PaperbackSecrets { PaperbackSecrets(read: { self.value }, write: { if self.works { self.value = $0 } }) }
+    var secrets: SourceSecrets { SourceSecrets(read: { self.value }, write: { if self.works { self.value = $0 } }) }
 }
 
 @Suite struct PaperbackSourceTests {

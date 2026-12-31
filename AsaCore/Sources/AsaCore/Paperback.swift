@@ -54,7 +54,7 @@ public final class PaperbackExtension: OnlineSource, @unchecked Sendable {
 
     struct Section: Decodable { let id: String; let title: String; let type: Int }
 
-    public init(info: SourceInfo, code: String, stateFile: URL?, secrets: PaperbackSecrets? = nil, userAgent: String, fetcher: @escaping Fetcher) async throws {
+    public init(info: SourceInfo, code: String, stateFile: URL?, secrets: SourceSecrets? = nil, userAgent: String, fetcher: @escaping Fetcher) async throws {
         self.info = info
         runtime = try JSRuntime(name: "paperback.\(info.id)", fetcher: fetcher)
         state = PaperbackState(file: stateFile, secrets: secrets)
@@ -328,17 +328,6 @@ public final class PaperbackExtension: OnlineSource, @unchecked Sendable {
     }
 }
 
-/// The place of the secure state of one extension, as one text. The app gives an entry of the Keychain.
-public struct PaperbackSecrets: Sendable {
-    let read: @Sendable () -> String?
-    let write: @Sendable (String?) -> Void
-
-    public init(read: @escaping @Sendable () -> String?, write: @escaping @Sendable (String?) -> Void) {
-        self.read = read
-        self.write = write
-    }
-}
-
 /// The state of one extension, as JSON text for each key. It stays in a file next to the code of the extension.
 /// The secure state stays in the secrets of the device.
 final class PaperbackState: @unchecked Sendable {
@@ -347,10 +336,10 @@ final class PaperbackState: @unchecked Sendable {
     private var stored: Stored
     private var secure: [String: String]
     private let file: URL?
-    private let secrets: PaperbackSecrets?
+    private let secrets: SourceSecrets?
     private let lock = NSLock()
 
-    init(file: URL?, secrets: PaperbackSecrets? = nil) {
+    init(file: URL?, secrets: SourceSecrets? = nil) {
         self.file = file
         self.secrets = secrets
         stored = file.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Stored.self, from: $0) } ?? Stored()
