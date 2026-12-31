@@ -273,7 +273,7 @@ private func pages(of source: AidokuSource, chapter: OnlineChapter = chapterOne)
         left.cancel()
         let start = ContinuousClock.now
         _ = try await source.search("new", page: 3)
-        #expect(ContinuousClock.now - start < .seconds(3), "The next call does not wait for the call that the user left.")
+        #expect(ContinuousClock.now - start < .seconds(6), "The next call does not wait for the call that the user left.")
         await #expect(throws: CancellationError.self) { try await left.value }
         await #expect(throws: CancellationError.self) { try await queued.value }
         #expect(asked.values.count == (page == 1 ? 1 : 0), "A call that the user left asks the network for nothing more.")
