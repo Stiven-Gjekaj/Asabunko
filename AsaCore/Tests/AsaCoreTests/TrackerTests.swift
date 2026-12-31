@@ -196,6 +196,23 @@ private func body(_ request: URLRequest) -> String { String(decoding: request.ht
         }
     }
 
+    @Test @MainActor func sendsTheNumbersOfOneEntryOneAfterTheOther() async {
+        let queue = ProgressQueue()
+        let link = TrackLink(kind: .anilist, id: 7, title: "S"), other = TrackLink(kind: .myanimelist, id: 7, title: "S")
+        var sent: [String] = []
+        // The call of 5 is slow. The other numbers come while it runs.
+        await queue.add(5, to: link) { chapters in
+            if chapters == 5 {
+                for next in [6, 8, 7] { await queue.add(next, to: link) { _ in Issue.record("The first call sends the numbers that wait.") } }
+                await queue.add(1, to: other) { sent.append("other \($0)") }
+            }
+            sent.append("\(chapters)")
+        }
+        #expect(sent == ["other 1", "5", "8"])
+        await queue.add(9, to: link) { sent.append("\($0)") }
+        #expect(sent.last == "9")
+    }
+
     @Test func treatsAnExpiredTokenAsSignedOut() async {
         let site = FakeSite { _ in (401, ["error": "invalid_token"]) }
         let tracker = Tracker(kind: .myanimelist, clientID: "cid", token: "old", fetcher: site.fetcher)

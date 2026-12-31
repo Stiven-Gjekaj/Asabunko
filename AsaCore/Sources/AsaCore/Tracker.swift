@@ -254,3 +254,22 @@ public struct Tracker: Sendable {
         return read > sent ? read : nil
     }
 }
+
+/// Sends the numbers of each entry of a tracker one after the other, so that a slow old number does not end after a new one.
+@MainActor
+public final class ProgressQueue {
+    private struct Entry: Hashable { let kind: TrackerKind; let id: Int }
+    private var waiting: [Entry: Int] = [:]
+    private var running: Set<Entry> = []
+
+    public init() {}
+
+    /// Sends the number now, or after the call of the same entry that runs. Of the numbers that wait, only the highest goes out.
+    public func add(_ chapters: Int, to link: TrackLink, send: (Int) async -> Void) async {
+        let entry = Entry(kind: link.kind, id: link.id)
+        waiting[entry] = max(waiting[entry] ?? 0, chapters)
+        guard running.insert(entry).inserted else { return }
+        while let next = waiting.removeValue(forKey: entry) { await send(next) }
+        running.remove(entry)
+    }
+}

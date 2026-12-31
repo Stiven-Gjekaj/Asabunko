@@ -14,6 +14,9 @@ enum TrackerAccounts {
 
     static func setToken(_ token: String?, for kind: TrackerKind) { Keychain.setSecret(token, for: tokenKey(kind)) }
 
+    /// The numbers that go to the trackers.
+    @MainActor static let queue = ProgressQueue()
+
     /// A UI test sends the calls of the trackers to the test server.
     private static let base = ProcessInfo.processInfo.environment["ASABUNKO_TRACKER_BASE"].flatMap(URL.init(string:))
 
@@ -31,19 +34,26 @@ extension AppModel {
             guard TrackerAccounts.token(link.kind) != nil,
                   let chapters = Tracker.progress(page: book.page, pageCount: book.pageCount, finished: book.finished, sent: link.sent)
             else { continue }
-            Task {
-                do {
-                    let now = try await TrackerAccounts.tracker(link.kind).setProgress(of: link, chapters: chapters)
-                    changeLibrary { library in
-                        guard let index = library.books.firstIndex(where: { $0.id == id }),
-                              let place = library.books[index].tracking.firstIndex(where: { $0.kind == link.kind }) else { return }
-                        library.books[index].tracking[place].sent = max(library.books[index].tracking[place].sent, now)
-                    }
-                } catch TrackerError.notSignedIn {
-                    fault = String(localized: "Sign in to \(link.kind.name) again in Settings to send your progress.")
-                } catch {}
-            }
+            Task { await TrackerAccounts.queue.add(chapters, to: link) { await send($0, to: link) } }
         }
+    }
+
+    /// Sends a number to an entry of a tracker, when a book still has the link and the tracker does not have the number.
+    private func send(_ chapters: Int, to link: TrackLink) async {
+        func same(_ other: TrackLink) -> Bool { other.kind == link.kind && other.id == link.id }
+        guard library.books.contains(where: { $0.tracking.contains { same($0) && $0.sent < chapters } }) else { return }
+        do {
+            let now = try await TrackerAccounts.tracker(link.kind).setProgress(of: link, chapters: chapters)
+            changeLibrary { library in
+                for book in library.books.indices {
+                    for place in library.books[book].tracking.indices where same(library.books[book].tracking[place]) {
+                        library.books[book].tracking[place].sent = max(library.books[book].tracking[place].sent, now)
+                    }
+                }
+            }
+        } catch TrackerError.notSignedIn {
+            fault = String(localized: "Sign in to \(link.kind.name) again in Settings to send your progress.")
+        } catch {}
     }
 
     /// Links a book to an entry of a tracker, and sends the progress at once.
