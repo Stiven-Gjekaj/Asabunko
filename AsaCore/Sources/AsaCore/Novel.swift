@@ -131,6 +131,8 @@ public enum TextDecoding {
 
     /// Reads XML or HTML. The encoding that the start of the file names comes before a guess.
     static func decodeMarkup(_ data: Data) -> String {
+        // The mark at the start of a Unicode text is correct also when the name is not.
+        if [[0xEF, 0xBB, 0xBF], [0xFF, 0xFE], [0xFE, 0xFF]].contains(where: { data.starts(with: $0) }) { return decode(data) }
         let start = String(decoding: data.prefix(1024), as: UTF8.self)
         let pattern = #"(?:<\?xml[^>]*?encoding|<meta[^>]*?charset)\s*=\s*["']?([A-Za-z0-9_.:-]+)"#
         guard let match = start.range(of: pattern, options: [.regularExpression, .caseInsensitive]),
