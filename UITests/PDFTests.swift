@@ -42,6 +42,24 @@ final class PDFTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Page 2 of 3"].waitForExistence(timeout: 5))
     }
 
+    func testTheEndOfTheColumnFinishesAPDF() throws {
+        let library = try SeededLibrary(), id = UUID()
+        let folder = library.root.appendingPathComponent("Books/\(id.uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: book, to: folder.appendingPathComponent("book.pdf"))
+        try library.write([library.book(id, "Column Guide", format: "pdf", count: 3, extra: ["mode": "vertical"])])
+        app.terminate()
+        app.launchEnvironment["ASABUNKO_ROOT"] = library.root.path
+        app.launch()
+        let tile = app.button(containing: "Column Guide")
+        XCTAssertTrue(tile.waitForExistence(timeout: 15))
+        tile.tap()
+        XCTAssertTrue(app.staticTexts["1 of 3"].waitForExistence(timeout: 10))
+        for _ in 0..<4 { app.windows.firstMatch.swipeUp() }
+        XCTAssertTrue(app.staticTexts["3 of 3"].waitForExistence(timeout: 5))
+        XCTAssertEqual(library.savedBook(id)["finished"] as? Bool, true)
+    }
+
     private func shot(_ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
