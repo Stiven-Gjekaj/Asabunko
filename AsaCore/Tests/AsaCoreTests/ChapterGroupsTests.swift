@@ -40,6 +40,10 @@ import Testing
         #expect(ChapterGroups.place(of: 0, from: old, in: []) == 0)
     }
 
+    @Test func keepsAVolumeNumberThatIsTooLarge() {
+        #expect(ChapterGroups.volume(of: "Vol. 99999999999999999999") == "1e+20")
+    }
+
     @Test func doesNotTakeTheEndOfAWordForTheWordOfAChapter() {
         #expect(ChapterGroups.number(of: "Step 2 - Chapter 5") == 5)
         #expect(ChapterGroups.number(of: "March 3: Chapter 5") == 5)
@@ -51,6 +55,12 @@ import Testing
         #expect(ChapterGroups.number(of: "Chapter １２") == 12)
         #expect(ChapterGroups.number(of: "第１２話 一") == 12, "A number in Chinese characters is a word here.")
         #expect(ChapterGroups.volume(of: "Vol. １") == "1")
+    }
+
+    @Test func findsThePlaceInTheSameVolume() {
+        let titles = ["Vol. 1 Ch. 1", "Vol. 1 Ch. 2", "Vol. 2 Ch. 1", "Vol. 2 Ch. 2"]
+        #expect(ChapterGroups.place(of: 3, from: titles, in: titles) == 3)
+        #expect(ChapterGroups.place(of: 3, from: titles, in: ["Ch. 1", "Ch. 2"]) == 1, "The other source has no volumes.")
     }
 
     @Test func splitsALongListIntoRangesOfFifty() {

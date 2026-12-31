@@ -69,12 +69,14 @@ public enum ChapterGroups {
     }
 
     /// The place in a new list of chapters of the chapter that the user reads in an old list:
-    /// the chapter with the same number, or else the same part of the list.
+    /// the chapter with the same number in the same volume, or the chapter with the same number, or else the same part of the list.
     public static func place(of index: Int, from old: [String], in new: [String]) -> Int {
         guard !new.isEmpty else { return 0 }
-        if old.indices.contains(index), let number = number(of: old[index]),
-           let match = new.firstIndex(where: { Self.number(of: $0) == number }) {
-            return match
+        if old.indices.contains(index), let number = number(of: old[index]) {
+            let same = new.indices.filter { Self.number(of: new[$0]) == number }
+            let volume = volume(of: old[index])
+            // In some series, each volume starts again at chapter 1.
+            if let match = same.first(where: { Self.volume(of: new[$0]) == volume }) ?? same.first { return match }
         }
         guard old.count > 1 else { return 0 }
         return min(Int((Double(index) / Double(old.count - 1) * Double(new.count - 1)).rounded()), new.count - 1)
