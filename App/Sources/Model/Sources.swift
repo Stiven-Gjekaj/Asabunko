@@ -69,6 +69,11 @@ extension AppModel {
         return pluginsFolder.appendingPathComponent(installed.list.uuidString).appendingPathComponent(safe + ".code")
     }
 
+    /// The file with the settings of a source, next to its code.
+    private func settingsFile(of installed: InstalledSource) -> URL {
+        codeFile(of: installed).deletingPathExtension().appendingPathExtension("settings.json")
+    }
+
     /// The name of the entry of a source in the Keychain, for its secret values.
     nonisolated private static func secretName(of installed: InstalledSource) -> String { "source." + installed.id }
 
@@ -77,14 +82,17 @@ extension AppModel {
         return SourceSecrets(read: { Keychain.secret(name) }, write: { Keychain.setSecret($0, for: name) })
     }
 
-    /// The fetcher of a server with an account: it adds the user name and the password of its line.
+    /// The request with the user name and the password of the line of its server, when the line has them.
+    nonisolated private static func signed(_ request: URLRequest, for link: SourceLink) -> URLRequest {
+        var request = request
+        let value = request.url.flatMap { AppModel.request($0, source: link).value(forHTTPHeaderField: "Authorization") }
+        if let value { request.setValue(value, forHTTPHeaderField: "Authorization") }
+        return request
+    }
+
+    /// The fetcher of a server with an account.
     nonisolated static func fetcher(for link: SourceLink) -> Fetcher {
-        { request in
-            var request = request
-            let signed = AppModel.request(request.url!, source: link)
-            if let value = signed.value(forHTTPHeaderField: "Authorization") { request.setValue(value, forHTTPHeaderField: "Authorization") }
-            return try await appFetcher(request)
-        }
+        { request in try await appFetcher(signed(request, for: link)) }
     }
 
     /// The sources in a list of the source list.
@@ -136,14 +144,14 @@ extension AppModel {
 
     func uninstall(_ installed: InstalledSource) {
         try? FileManager.default.removeItem(at: codeFile(of: installed))
-        try? FileManager.default.removeItem(at: codeFile(of: installed).deletingPathExtension().appendingPathExtension("settings.json"))
+        try? FileManager.default.removeItem(at: settingsFile(of: installed))
         Keychain.setSecret(nil, for: Self.secretName(of: installed))
         LoadedSources.shared.remove(installed.id)
         changeLibrary { $0.installed.removeAll { $0.id == installed.id } }
     }
 
     func kind(of installed: InstalledSource) -> SourceKind? {
-        library.sources.first { $0.id == installed.list }?.kind
+        link(of: installed)?.kind
     }
 
     /// The source. The app keeps the last loaded sources in memory, so a source loads again only after many others.
@@ -160,44 +168,29 @@ extension AppModel {
     }
 
     private func makeSource(_ installed: InstalledSource) async throws -> OnlineSource {
-        let source: OnlineSource
+        let file = codeFile(of: installed), settings = settingsFile(of: installed)
+        let secrets = Self.secrets(of: installed)
         switch kind(of: installed) {
         case .lnreader:
-            let file = codeFile(of: installed)
-            let code = try Data(contentsOf: file)
-            source = try await LNReaderPlugin(
-                info: installed.info, code: String(decoding: code, as: UTF8.self),
-                settings: file.deletingPathExtension().appendingPathExtension("settings.json"),
-                secrets: Self.secrets(of: installed), fetcher: appFetcher
+            return try await LNReaderPlugin(
+                info: installed.info, code: String(decoding: try Data(contentsOf: file), as: UTF8.self),
+                settings: settings, secrets: secrets, fetcher: appFetcher
             )
         case .paperback:
-            let file = codeFile(of: installed)
-            let code = String(decoding: try Data(contentsOf: file), as: UTF8.self)
-            source = try await PaperbackExtension(
-                info: installed.info, code: code, stateFile: file.deletingPathExtension().appendingPathExtension("settings.json"),
-                secrets: Self.secrets(of: installed),
-                userAgent: Network.userAgent, fetcher: appFetcher
+            return try await PaperbackExtension(
+                info: installed.info, code: String(decoding: try Data(contentsOf: file), as: UTF8.self),
+                stateFile: settings, secrets: secrets, userAgent: Network.userAgent, fetcher: appFetcher
             )
         case .aidoku:
-            let file = codeFile(of: installed)
-            let settings = file.deletingPathExtension().appendingPathExtension("settings.json")
-            let secrets = Self.secrets(of: installed)
-            source = try await Task.detached {
+            return try await Task.detached {
                 try AidokuSource(info: installed.info, package: file, settings: settings, secrets: secrets, fetcher: appFetcher)
             }.value
         case .suwayomi:
             guard let link = link(of: installed) else { throw SuwayomiServer.Failure.graphQL(String(localized: "The server is not in the source list.")) }
-            source = SuwayomiSource(info: installed.info, server: SuwayomiServer(base: link.url, fetcher: Self.fetcher(for: link))) { request in
-                var request = request
-                if let value = AppModel.request(request.url!, source: link).value(forHTTPHeaderField: "Authorization") {
-                    request.setValue(value, forHTTPHeaderField: "Authorization")
-                }
-                return request
-            }
+            return SuwayomiSource(info: installed.info, server: SuwayomiServer(base: link.url, fetcher: Self.fetcher(for: link))) { Self.signed($0, for: link) }
         default:
             throw JSRuntimeError.script(String(localized: "Asabunko cannot run this kind of source."))
         }
-        return source
     }
 
     /// The source of a book, when the book comes from an installed source.

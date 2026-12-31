@@ -181,8 +181,7 @@ extension AppModel {
 
     /// Downloads each chapter of a book from `start` that is not on the device. With `only`, the other chapters do not download.
     func downloadChapters(_ id: Book.ID, from start: Int = 0, only: Set<Int>? = nil) {
-        guard let novel = book(id).flatMap(novel(of:)) else { return }
-        guard let book = book(id) else { return }
+        guard let book = book(id), let novel = novel(of: book) else { return }
         let folder = folder(of: book)
         let jobs = novel.chapters.indices.filter { $0 >= start && only?.contains($0) != false && !Self.isDownloaded(novel.chapters[$0], of: book, in: folder) }
             .map { Downloads.Job(book: id, chapter: $0) }
