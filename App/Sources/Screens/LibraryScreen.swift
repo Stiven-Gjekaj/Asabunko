@@ -11,10 +11,14 @@ struct LibraryScreen: View {
     @AppStorage("library.order") private var order = ReadListOrder.added
     @State private var query = ""
     @State private var filters: Set<LibraryFilter> = []
-    @State private var category: UUID?
+    /// The category of the chip that the user tapped last.
+    @State private var chosenCategory: UUID?
     @State private var editingCategories = false
     @State private var tracking: Book?
     @State private var sharing: SharedFile?
+
+    /// The chosen category, or nil when the user deleted it.
+    private var category: UUID? { app.library.categories.contains { $0.id == chosenCategory } ? chosenCategory : nil }
 
     private let columns = [GridItem(.adaptive(minimum: 104, maximum: 160), spacing: 16, alignment: .top)]
 
@@ -262,9 +266,9 @@ struct LibraryScreen: View {
     private var categoryChips: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                chip(String(localized: "All"), selected: category == nil) { category = nil }
+                chip(String(localized: "All"), selected: category == nil) { chosenCategory = nil }
                 ForEach(app.library.categories) { item in
-                    chip(item.name, selected: category == item.id) { category = item.id }
+                    chip(item.name, selected: category == item.id) { chosenCategory = item.id }
                 }
                 Button { editingCategories = true } label: {
                     Label(app.library.categories.isEmpty ? "Add a category" : "Edit", systemImage: app.library.categories.isEmpty ? "plus" : "pencil")

@@ -72,6 +72,18 @@ final class LibraryToolsTests: XCTestCase {
         app.buttons["Filter the read list"].tap()
         app.buttons["Novels"].tap()
         XCTAssertTrue(app.staticTexts["No book of the read list fits the filters."].waitForExistence(timeout: 5))
+        app.buttons["Filter the read list"].tap()
+        app.buttons["Novels"].tap()
+
+        // The user deletes the category that the library shows. Then the library shows all books again.
+        chip.tap()
+        XCTAssertTrue(app.button(containing: "Harbor Lights").waitForNonExistence(timeout: 5))
+        app.buttons["Edit the categories"].tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        app.images["remove"].firstMatch.tap()
+        app.buttons["Delete"].firstMatch.tap()
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.button(containing: "Harbor Lights").waitForExistence(timeout: 5))
     }
 
     func testKeepsAHistoryExceptInPrivateReading() throws {
