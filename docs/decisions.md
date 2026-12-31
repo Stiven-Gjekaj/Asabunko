@@ -881,3 +881,20 @@ The choices:
   leave the device with their files.
 - A restored online book has the chapters of the backup. A downloaded
   chapter stays only when it is the same chapter of the same source.
+
+## 2026-12-31: The place in the readers
+
+- This adds to "A turn goes by one spread" of "The reader". The last spread
+  keeps its last page, not its first page. All other spreads keep the first
+  page.
+- Reason: a comic whose last two pages show side by side never ended, because
+  the app never kept the last page. The book still opens at the same spread in
+  each orientation.
+- A highlight also keeps the number of the letters before it in the chapter.
+  A highlight of an older version does not have this number, and it shows on
+  the first copy of its words, as before.
+- Reason: a chapter can hold the same words more than one time.
+- The app does not import a file while the library file does not load. It
+  shows a message.
+- Reason: the app does not save the library in this state, so the book would
+  be lost at the next start.
