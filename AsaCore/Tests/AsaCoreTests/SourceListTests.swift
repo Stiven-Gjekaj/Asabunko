@@ -59,4 +59,11 @@ import Testing
         #expect(SourceKind.detect(Data(#"{"buildTime":"x","builtWith":{},"sources":[]}"#.utf8)) == .paperback)
         #expect(SourceKind.detect(Data("<html></html>".utf8)) == nil)
     }
+
+    @Test(arguments: ["50%off", "a%zz", "100%", "p@q"]) func keepsAPasswordWithASign(password: String) throws {
+        let line = try #require(SourceList.parse("https://me:\(password)@x.test/opds").first)
+        #expect(line.password == password)
+        #expect(line.link.username == "me")
+        #expect(line.link.url.absoluteString == "https://x.test/opds")
+    }
 }
