@@ -101,6 +101,21 @@ final class ReaderPlaceTests: XCTestCase {
         }
     }
 
+    func testTheEndOfTheColumnFinishesAComicWithAShortLastPage() throws {
+        let tall = CGSize(width: 800, height: 1200)
+        try library.comic(id, [tall, tall, tall, CGSize(width: 800, height: 200)])
+        try library.write([library.book(id, "Test Comic", format: "comic", count: 4, extra: ["mode": "vertical"])])
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        open("Test Comic")
+        for _ in 0..<6 { app.swipeUp() }
+        XCTAssertTrue(app.staticTexts["4 of 4"].waitForExistence(timeout: 5))
+        XCTAssertEqual(library.savedBook(id)["finished"] as? Bool, true)
+        // The bars and the place stay when the user scrolls back.
+        app.swipeDown()
+        XCTAssertFalse(app.staticTexts["4 of 4"].waitForExistence(timeout: 2))
+    }
+
     func testAWidePageIsAloneOnAWideScreen() throws {
         app.launchArguments += ["-reader.spreads", "YES", "-reader.shift", "NO", "-reader.taps", "edges"]
         defer { XCUIDevice.shared.orientation = .portrait }

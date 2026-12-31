@@ -1,12 +1,15 @@
 import SwiftUI
 
 /// All pages in one column, as in a webtoon. The page at the top of the screen is the current page.
+/// At the end of the column the last page is the current page, also when it is too short to come to the top.
 /// Each page has its height before its image comes, so the column does not jump when the images load.
 struct VerticalReader: View {
     let pages: [PageSource]
     @Binding var page: Int
     let onTap: () -> Void
     @State private var visible: Int?
+    /// True while the end of the last page is on the screen.
+    @State private var atEnd = false
     /// The width of each page divided by its height, from the head of its file.
     @State private var shapes: [Int: CGFloat] = [:]
     /// The pages that load now before the user scrolls to them. The screen does not show it, so it is not state.
@@ -17,7 +20,11 @@ struct VerticalReader: View {
         ScrollView {
             LazyVStack(spacing: 0) {
                 ForEach(pages.indices, id: \.self) { index in
-                    VerticalPage(source: pages[index], index: index, shape: shape(of: index)).id(index)
+                    VerticalPage(source: pages[index], index: index, shape: shape(of: index))
+                        .onGeometryChange(for: Bool.self) { page in
+                            index == pages.count - 1 && page.bounds(of: .scrollView).map { page.size.height <= $0.maxY + 1 } ?? false
+                        } action: { if index == pages.count - 1 { reach(end: $0) } }
+                        .id(index)
                 }
             }
             .scrollTargetLayout()
@@ -29,13 +36,18 @@ struct VerticalReader: View {
             loadAhead(from: page)
         }
         .onChange(of: visible) { _, index in
-            if let index, index != page { page = index }
+            if let index, index != page, !atEnd { page = index }
             if let index { loadAhead(from: index) }
         }
         .onChange(of: page) { _, index in
-            if visible != index { visible = index }
+            if visible != index, !(atEnd && index == pages.count - 1) { visible = index }
         }
         .task(id: pages) { await readShapes() }
+    }
+
+    private func reach(end: Bool) {
+        atEnd = end
+        if end { page = pages.count - 1 } else if let visible { page = visible }
     }
 
     /// The shape of a page. A page that the app did not read yet takes the shape of the nearest page before it,
