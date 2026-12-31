@@ -22,5 +22,7 @@ cp -R build/derived/Build/Products/Release-iphoneos/Asabunko.app build/ipa/Paylo
 app=build/ipa/Payload/Asabunko.app
 codesign -f -s - --entitlements Widget/Widget.entitlements "$app/PlugIns/AsabunkoWidget.appex"
 codesign -f -s - --entitlements App/Asabunko.entitlements "$app"
+# zip adds to an archive that is there, so the files of an older build would stay in it.
+rm -f build/Asabunko.ipa
 (cd build/ipa && zip -qry ../Asabunko.ipa Payload)
 echo "build/Asabunko.ipa"
