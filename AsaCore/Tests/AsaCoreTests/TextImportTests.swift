@@ -210,6 +210,11 @@ import Testing
         let html = Data([0xFF, 0xFE]) + (try data("<meta charset=\"windows-1251\"><title>Белые ночи</title>", "utf-16le"))
         #expect(TextDecoding.decodeMarkup(html).contains("Белые ночи"))
     }
+
+    @Test func theMarkOfUnicodeComesBeforeTheNameOfTheEncoding() throws {
+        let mark = Data([0xEF, 0xBB, 0xBF]), html = "<meta charset=\"windows-1251\"><title>Белые ночи</title>"
+        #expect(TextDecoding.decodeMarkup(mark + Data(html.utf8)) == html)
+    }
 }
 
 @Suite struct DamagedTextTests {
