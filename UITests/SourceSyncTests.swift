@@ -58,6 +58,13 @@ final class SourceSyncTests: XCTestCase {
         XCTAssertEqual(try downloads() - start, 2)
     }
 
+    /// The server asks for the user name and the password also at the code of a source.
+    func testInstallsTheSourcesOfAListWithAPassword() throws {
+        app.saveSourceLine(server.replacingOccurrences(of: "http://", with: "http://asa:morning@") + "/locked/aidoku/index.min.json")
+        app.waitForInstalled(1)
+        XCTAssertTrue(app.button(containing: "Test Aidoku").exists)
+    }
+
     /// Replaces the text of the source list and saves it. The Sources page stays open.
     private func save(_ text: String) {
         app.buttons["Edit the source list"].tap()

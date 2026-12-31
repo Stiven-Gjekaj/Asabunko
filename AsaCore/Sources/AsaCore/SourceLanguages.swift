@@ -21,14 +21,25 @@ public enum SourceLanguages {
         sources.filter { (adult || !$0.adult) && matches($0.language, preferred: preferred) }
     }
 
-    /// The changes to the sources of one list after a save of the source list. The app installs the English
-    /// sources that are not on the device yet, and removes the installed sources that left the list. The other
-    /// installed sources stay as they are, so a save does not download them again.
-    public static func sync(_ available: [SourceInfo], installed: Set<String>, adult: Bool) -> (install: [SourceInfo], remove: Set<String>) {
-        let install = pick(available, preferred: ["en"], adult: adult).filter { !installed.contains($0.id) }
+    /// The changes to the sources of one list after a save of the source list.
+    public struct Plan {
+        public var install: [SourceInfo]
+        /// The new versions of installed sources.
+        public var update: [SourceInfo]
+        public var remove: Set<String>
+    }
+
+    /// The app installs the English sources that are not on the device yet, and removes the installed sources that
+    /// left the list. An installed source gets the version of the list when it has a different one, in each language.
+    /// The list decides, because not each version has numbers, and a list can take back a version that does not work.
+    /// The other installed sources stay as they are, so a save does not download them again.
+    public static func sync(_ available: [SourceInfo], installed: [SourceInfo], adult: Bool) -> Plan {
+        let versions = Dictionary(installed.map { ($0.id, $0.version) }, uniquingKeysWith: { a, _ in a })
+        let install = pick(available, preferred: ["en"], adult: adult).filter { versions[$0.id] == nil }
+        let update = available.filter { info in versions[info.id].map { $0 != info.version } ?? false }
         // A list with no sources is most likely a fault of its server, and a source that goes takes its settings with it.
-        let remove = available.isEmpty ? [] : installed.subtracting(available.map(\.id))
-        return (install, remove)
+        let remove = available.isEmpty ? [] : Set(versions.keys).subtracting(available.map(\.id))
+        return Plan(install: install, update: update, remove: remove)
     }
 
     /// "en" from "en-US" or "en_GB".

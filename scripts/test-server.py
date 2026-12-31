@@ -28,6 +28,12 @@ the app at once, and /trackers/state shows the progress that they got.
 Under /komga/, it acts as a Komga server with one book of four pages. The
 feed gives the last page that the user read, and a PATCH keeps a new one.
 
+/control/aidoku?version=N gives the Aidoku source a new version, whose title
+ends with the number. With broken=1, its package has no source.
+
+Under /locked/, each path of the server asks for the user name and password
+of /opds/.
+
 /control/slow?match=TEXT&seconds=N holds each answer with TEXT in its path, and
 /control/fail?match=TEXT gives a fault. /control/reset removes these rules.
 
@@ -266,12 +272,13 @@ def sleb(value):
         out += bytes([byte | 0x80])
 
 
-def aidoku_wasm(host):
+def aidoku_wasm(host, version):
     """A WebAssembly module that answers as the register_source! macro of aidoku-rs, with fixed results."""
     cover = f"http://{host}/pages/2"
+    title = "Aidoku Sunrise" if version == 1 else f"Aidoku Sunrise {version}"
     some = lambda data: b"\x01" + data
     none = b"\x00"
-    manga_head = postcard_string("m1") + postcard_string("Aidoku Sunrise") + some(postcard_string(cover))
+    manga_head = postcard_string("m1") + postcard_string(title) + some(postcard_string(cover))
     search = leb(1) + manga_head + none * 5 + b"\x00\x00\x00\x00" + none + none + b"\x00"
     chapter = postcard_string("c1") + some(postcard_string("Opening")) + some(struct.pack("<f", 1.0)) + none * 6 + b"\x00"
     update = (manga_head + none + some(leb(1) + postcard_string("Wasm Artist")) + some(postcard_string("A comic from WebAssembly."))
@@ -302,11 +309,11 @@ def aidoku_wasm(host):
             + section(7, exports) + section(10, code) + section(11, data))
 
 
-def aidoku_package(host):
+def aidoku_package(host, version):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
-        archive.writestr("Payload/main.wasm", aidoku_wasm(host))
-        archive.writestr("Payload/source.json", json.dumps({"info": {"id": "en.test", "name": "Test Aidoku", "version": 1,
+        archive.writestr("Payload/main.wasm", aidoku_wasm(host, version))
+        archive.writestr("Payload/source.json", json.dumps({"info": {"id": "en.test", "name": "Test Aidoku", "version": version,
                                                                     "url": f"http://{host}", "languages": ["en"]}}))
         archive.writestr("Payload/filters.json", json.dumps([{"type": "range", "id": "year", "title": "Year", "min": 1990, "max": 2030}]))
         archive.writestr("Payload/settings.json", json.dumps([
@@ -365,6 +372,8 @@ def suwayomi(query, variables=None):
 
 # The number of downloads of the Aidoku package, for the test of the source list.
 DOWNLOADS = {"aix": 0}
+# The version of the Aidoku source in its list, and True when its package has no source.
+AIDOKU = {"version": 1, "broken": False}
 # The number of chapters of the Paperback title. A test adds the second chapter, or one before the first.
 CHAPTERS = {"count": 1, "first": False}
 OFFLINE = {"on": False}
@@ -539,6 +548,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.wfile.write(challenge)
             self.path = self.path[3:]
             path = path[3:]
+        if path.startswith("/locked/"):
+            if self.headers.get("Authorization") != AUTH:
+                self.send_response(401)
+                self.end_headers()
+                return
+            self.path = self.path[7:]
+            path = path[7:]
         if path in ("/control/slow", "/control/fail"):
             query = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).items()}
             RULES.append({"match": query["match"], "seconds": float(query.get("seconds", "0")), "fail": path.endswith("fail")})
@@ -549,8 +565,13 @@ class Handler(BaseHTTPRequestHandler):
             OFFLINE["on"] = False
             CHAPTERS.update(count=1, first=False)
             SUWAYOMI["stars"] = False
+            AIDOKU.update(version=1, broken=False)
             TRACKED.clear()
             KOMGA.update(page=0, completed=False)
+            return self.reply(b"ok", "text/plain")
+        if path == "/control/aidoku":
+            query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            AIDOKU.update(version=int(query["version"][0]), broken="broken" in query)
             return self.reply(b"ok", "text/plain")
         # /control/komga?page=3 keeps a read progress on the Komga book, and /komga/state shows it.
         if path == "/control/komga":
@@ -599,14 +620,16 @@ class Handler(BaseHTTPRequestHandler):
                 return
             return self.reply(page(int(path.rsplit("/", 1)[1])), "image/png")
         if path == "/aidoku/index.min.json":
-            index = {"name": "Test list", "sources": [{"id": "en.test", "name": "Test Aidoku", "version": 1, "iconURL": "../pages/3",
-                                                        "downloadURL": "sources/en.test-v1.aix", "languages": ["en"], "contentRating": 0},
+            index = {"name": "Test list", "sources": [{"id": "en.test", "name": "Test Aidoku", "version": AIDOKU["version"], "iconURL": "../pages/3",
+                                                        "downloadURL": f"sources/en.test-v{AIDOKU['version']}.aix", "languages": ["en"], "contentRating": 0},
                                                        {"id": "ja.test", "name": "Japanese Test", "version": 1, "iconURL": "../pages/3",
                                                         "downloadURL": "sources/en.test-v1.aix", "languages": ["ja"], "contentRating": 0}]}
             return self.reply(json.dumps(index).encode(), "application/json")
-        if path == "/aidoku/sources/en.test-v1.aix":
+        if path in ("/aidoku/sources/en.test-v1.aix", f"/aidoku/sources/en.test-v{AIDOKU['version']}.aix"):
             DOWNLOADS["aix"] += 1
-            return self.reply(aidoku_package(host), "application/zip")
+            if AIDOKU["broken"]:
+                return self.reply(b"no package", "application/zip")
+            return self.reply(aidoku_package(host, int(path.rsplit("-v", 1)[1][:-4])), "application/zip")
         if path == "/aidoku/downloads":
             return self.reply(str(DOWNLOADS["aix"]).encode(), "text/plain")
         if path == "/lnreader/plugins.min.json":

@@ -12,6 +12,14 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      # The app offers an update when the tag is higher than its own version. A wrong tag offers the same IPA again.
+      - name: Check the tag
+        run: |
+          version=$(sed -n 's/^ *MARKETING_VERSION: *"\(.*\)".*/\1/p' project.yml)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "The tag is $GITHUB_REF_NAME, but the version of the app is $version." >&2
+            exit 1
+          fi
       # WasmKit needs the tools of Swift 6.3 or newer.
       - name: Choose the newest Xcode
         uses: maxim-lobanov/setup-xcode@v1
@@ -29,6 +37,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" build/Asabunko.ipa \
+          # A tag such as v3.3.0-rc1 is a test release. It must not become the latest release.
+          case "$GITHUB_REF_NAME" in *-*) prerelease=true ;; *) prerelease=false ;; esac
+          gh release create "$GITHUB_REF_NAME" build/Asabunko.ipa --prerelease="$prerelease" \
             --title "Asabunko $GITHUB_REF_NAME" \
             --notes "See CHANGELOG.md. The IPA is not signed. Sign and install it with AltStore, SideStore, Sideloadly, or TrollStore. The newest IPA is always at https://github.com/${{ github.repository }}/releases/latest/download/Asabunko.ipa"

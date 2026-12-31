@@ -19,6 +19,10 @@ final class AppModel {
     private(set) var sourceSetup: (done: Int, total: Int)?
     /// The update of the sources after the last save of the source list.
     @ObservationIgnored private var setUpTask: Task<Void, Never>?
+    /// The look of this day for new versions of the sources.
+    @ObservationIgnored private var updateTask: Task<Void, Never>?
+    /// The key of the time of the last look for new versions, in seconds.
+    private static let lookedKey = "sources.looked"
     /// A book that a screen must open, such as the book of a notification that the user tapped.
     var openRequest: Book.ID?
 
@@ -234,17 +238,18 @@ final class AppModel {
         // Each save brings each list up to date. It stops the work of the save before it and waits for its end,
         // so a source does not install two times.
         let links = library.sources
-        let previous = setUpTask
-        previous?.cancel()
+        let previous = [setUpTask, updateTask]
+        for task in previous { task?.cancel() }
         setUpTask = Task {
-            await previous?.value
+            for task in previous { await task?.value }
             await setUp(links)
         }
         return library.sources
     }
 
     /// Finds the kind of each line and brings the sources of each list up to date, with no question.
-    /// The English sources that are not on the device go in, and the sources that left a list go out.
+    /// The English sources that are not on the device go in, the installed sources get the version of the list,
+    /// and the sources that left a list go out.
     /// The other sources stay as they are.
     func setUp(_ links: [SourceLink]) async {
         var failed: [String] = []
@@ -269,9 +274,9 @@ final class AppModel {
             if Task.isCancelled { return }
             let adult = UserDefaults.standard.bool(forKey: "browse.adult")
             let mine = library.installed.filter { $0.list == link.id }
-            let plan = SourceLanguages.sync(infos, installed: Set(mine.map(\.info.id)), adult: adult)
+            let plan = SourceLanguages.sync(infos, installed: mine.map(\.info), adult: adult)
             for installed in mine where plan.remove.contains(installed.info.id) { uninstall(installed) }
-            await installAll(plan.install, from: link)
+            await installAll(plan.install, updates: plan.update, from: link)
         }
         if Task.isCancelled { return }
         // A book of a line that the user removed and added again finds its source.
@@ -279,27 +284,51 @@ final class AppModel {
         if !failed.isEmpty { fault = String(localized: "Asabunko could not read \(failed.joined(separator: ", ")).") }
     }
 
-    /// Installs some sources at the same time, and counts them.
-    private func installAll(_ infos: [SourceInfo], from link: SourceLink) async {
-        guard !infos.isEmpty else { return }
-        sourceSetup = (0, infos.count)
+    /// Gives the installed sources the versions of their lists, one time a day. It installs no other source, and it
+    /// removes none. The app does it by itself, so a list that does not answer shows no fault.
+    func updateSourcesSoon() {
+        let now = Date.now.timeIntervalSince1970
+        let looked = UserDefaults.standard.double(forKey: Self.lookedKey)
+        let lists = Set(library.installed.map(\.list))
+        let links = library.sources.filter { lists.contains($0.id) && $0.kind != nil }
+        guard !links.isEmpty, updateTask == nil, !(0..<24 * 3600).contains(now - looked) else { return }
+        let setUp = setUpTask
+        updateTask = Task {
+            defer { updateTask = nil }
+            await setUp?.value
+            // The kind of the network is known some moments after the start.
+            for _ in 0..<10 where !mayDownloadNow && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(500)) }
+            guard mayDownloadNow else { return }
+            for link in links where !Task.isCancelled {
+                guard let infos = try? await sources(in: link) else { continue }
+                let mine = library.installed.filter { $0.list == link.id }.map(\.info)
+                await installAll([], updates: SourceLanguages.sync(infos, installed: mine, adult: false).update, from: link)
+                // With no network, the next start asks again.
+                UserDefaults.standard.set(now, forKey: Self.lookedKey)
+            }
+        }
+    }
+
+    /// Installs and updates some sources at the same time, and counts them. A source that does not install stays out,
+    /// a source that does not update keeps its old version, and the others go on.
+    private func installAll(_ new: [SourceInfo], updates: [SourceInfo], from link: SourceLink) async {
+        let work = updates.map { (info: $0, isUpdate: true) } + new.map { (info: $0, isUpdate: false) }
+        guard !work.isEmpty else { return }
+        sourceSetup = (0, work.count)
         defer { sourceSetup = nil }
-        let total = infos.count
+        let total = work.count
         // Four installs run at the same time.
         for start in stride(from: 0, to: total, by: 4) where !Task.isCancelled {
-            let part = Array(infos[start..<min(start + 4, total)])
+            let part = Array(work[start..<min(start + 4, total)])
             await withTaskGroup(of: Void.self) { group in
-                for info in part {
-                    group.addTask { await self.installQuietly(info, from: link) }
+                for (info, isUpdate) in part {
+                    group.addTask {
+                        if isUpdate { try? await self.update(info, from: link) } else { try? await self.install(info, from: link) }
+                    }
                 }
             }
             sourceSetup = (min(start + 4, total), total)
         }
-    }
-
-    /// Installs a source. A source that does not install stays out, and the others go on.
-    private func installQuietly(_ info: SourceInfo, from link: SourceLink) async {
-        do { try await install(info, from: link) } catch {}
     }
 
     /// The kind of a line from its content. A Paperback repository can be a folder with a versioning.json in it.
