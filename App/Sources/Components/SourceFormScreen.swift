@@ -135,8 +135,10 @@ private struct FormRow: View {
         case .link:
             NavigationLink { SourceFormScreen(source: source, title: row.title, id: row.form, onChange: onChange) } label: { label }
         case .stepper:
+            // A source can give a maximum under the minimum, and a range with that order stops the app.
+            let low = row.minimum ?? -Double.greatestFiniteMagnitude
             Stepper(value: Binding(get: { row.number ?? 0 }, set: { act(.number($0)) }),
-                    in: (row.minimum ?? -Double.greatestFiniteMagnitude)...(row.maximum ?? Double.greatestFiniteMagnitude),
+                    in: low...max(low, row.maximum ?? Double.greatestFiniteMagnitude),
                     step: row.step ?? 1) {
                 LabeledContent(row.title, value: row.number?.plainText ?? "")
             }
