@@ -1,35 +1,17 @@
 import SwiftUI
 
-/// A cover from the network, with the shape of a paperback.
+/// A cover from the network.
 struct RemoteCover: View {
     let request: URLRequest?
     var title: String = ""
     @State private var image: UIImage?
 
     var body: some View {
-        Rectangle()
-            .fill(Palette.surfaceHigh)
-            .aspectRatio(2 / 3, contentMode: .fit)
-            .overlay {
-                if let image {
-                    Image(uiImage: image).resizable().scaledToFill()
-                } else {
-                    Text(title)
-                        .font(Karla.font(12, .bold))
-                        .multilineTextAlignment(.center)
-                        .minimumScaleFactor(0.6)
-                        .foregroundStyle(Palette.textSecondary)
-                        .padding(10)
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: corner - 4, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: corner - 4, style: .continuous).stroke(Palette.outline, lineWidth: 0.5))
-            .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
+        CoverShape(image: image, title: title)
             .task(id: request?.url) {
                 guard let request else { return }
                 image = await PageImages.shared.image(.remote(request), maxPixels: 600)
             }
-            .accessibilityHidden(true)
     }
 }
 

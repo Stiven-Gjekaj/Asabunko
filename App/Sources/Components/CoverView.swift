@@ -1,11 +1,10 @@
 import AsaCore
 import SwiftUI
 
-/// The cover of a book, with the shape of a paperback and a soft shadow.
-struct CoverView: View {
-    let url: URL
-    var title: String = ""
-    @State private var image: UIImage?
+/// A cover with the shape of a paperback and a soft shadow. With no image, it shows the title.
+struct CoverShape: View {
+    let image: UIImage?
+    let title: String
 
     var body: some View {
         Rectangle()
@@ -26,8 +25,19 @@ struct CoverView: View {
             .clipShape(RoundedRectangle(cornerRadius: corner - 4, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: corner - 4, style: .continuous).stroke(Palette.outline, lineWidth: 0.5))
             .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
-            .task(id: url) { image = await PageImages.shared.image(url, maxPixels: 600) }
             .accessibilityHidden(true)
+    }
+}
+
+/// The cover of a book of the library, from its file.
+struct CoverView: View {
+    let url: URL
+    var title: String = ""
+    @State private var image: UIImage?
+
+    var body: some View {
+        CoverShape(image: image, title: title)
+            .task(id: url) { image = await PageImages.shared.image(url, maxPixels: 600) }
     }
 }
 
