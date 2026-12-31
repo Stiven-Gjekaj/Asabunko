@@ -36,4 +36,23 @@ final class LibrarySafetyTests: XCTestCase {
         XCTAssertNotEqual(try Data(contentsOf: file), broken, "A new library writes the file.")
         XCTAssertFalse(app.buttons["Start a new library"].exists)
     }
+
+    /// A tap on a file starts the app. The app tells about the library, and then why it refuses the file.
+    func testRefusesAFileWhileTheLibraryDoesNotLoad() throws {
+        continueAfterFailure = false
+        let library = try SeededLibrary()
+        try Data("{ broken".utf8).write(to: library.root.appendingPathComponent("library.json"))
+        let comic = library.root.deletingLastPathComponent().appendingPathComponent("New_Harbor.cbz")
+        try StoredZip.write([("1.jpg", Data([0xFF, 0xD8, 0xFF, 0xD9]))], to: comic)
+        let app = XCUIApplication()
+        app.launchEnvironment["ASABUNKO_ROOT"] = library.root.path
+        app.open(comic)
+        for words in ["cannot be read", "did not import the file"] {
+            let text = app.alerts.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+            XCTAssertTrue(text.waitForExistence(timeout: 10), words)
+            app.alerts.buttons["OK"].tap()
+        }
+        XCTAssertFalse(app.button(containing: "New Harbor").exists)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: library.root.appendingPathComponent("Books").path))
+    }
 }

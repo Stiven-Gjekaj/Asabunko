@@ -150,6 +150,13 @@ final class AppModel {
     /// Imports each file or folder. A fault stops only its own file.
     func importItems(_ urls: [URL]) async {
         guard !urls.isEmpty else { return }
+        // No save writes the library now, so the book would not be there after the next start.
+        guard !libraryLocked else {
+            // An alert that shows does not change its text, so this message waits for the one about the library.
+            while fault != nil { try? await Task.sleep(for: .milliseconds(200)) }
+            fault = String(localized: "Asabunko did not import the file, because it could not open the library. Restore a backup, or start a new library in Settings.")
+            return
+        }
         importing = (0, urls.count)
         var failed: [String] = []
         for (index, url) in urls.enumerated() {

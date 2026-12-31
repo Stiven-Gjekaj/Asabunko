@@ -804,6 +804,22 @@
         }
       }
     },
+    "Asabunko did not import the file, because it could not open the library. Restore a backup, or start a new library in Settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ライブラリを開けなかったため、Asabunko はファイルを読み込みませんでした。バックアップを復元するか、設定で新しいライブラリを始めてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Asabunko 无法打开书库，因此没有导入该文件。请恢复备份，或在设置中新建书库。"
+          }
+        }
+      }
+    },
     "Asabunko does not save while the library file cannot be read, so the file stays as it is. Restore a backup below, or start a new, empty library. A copy of the old file stays next to it.": {
       "localizations": {
         "ja": {
