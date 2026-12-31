@@ -65,6 +65,14 @@ import Testing
         #expect(novel.chapters.compactMap(\.remote) == ["c", "b", "a", "d"])
     }
 
+    @Test func putsANewChapterAtItsPlaceWhenTheSourceGivesAnotherChapterTwoTimes() {
+        var novel = Novel(title: "x", chapters: [])
+        novel.merge(online("c", "a", "b"))
+        // Some sources also show the last chapter at the start of the list.
+        novel.merge(online("c", "a", "a5", "b", "c"))
+        #expect(novel.chapters.compactMap(\.remote) == ["c", "a", "a5", "b"])
+    }
+
     @Test func addsAChapterThatTheSourceGivesTwoTimesOneTime() {
         var novel = Novel(title: "x", chapters: [])
         novel.merge(online("a", "b", "a", "c"))

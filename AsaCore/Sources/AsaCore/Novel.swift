@@ -239,7 +239,8 @@ extension Novel {
         let inSource = Set(online.map(\.id))
         var indices: [String: Int] = [:]
         for (index, chapter) in old.enumerated() { if let remote = chapter.remote, indices[remote] == nil { indices[remote] = index } }
-        let known = online.compactMap { indices[$0.id] }
+        var first = Set<String>()
+        let known = online.filter { first.insert($0.id).inserted }.compactMap { indices[$0.id] }
         // When the source changed its order, a place between two old chapters means nothing. The new chapters go to the end.
         let ordered = zip(known, known.dropFirst()).allSatisfy { $0 <= $1 }
 
