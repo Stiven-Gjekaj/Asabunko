@@ -5500,6 +5500,22 @@
         }
       }
     },
+    "The page did not load": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ページを読み込めませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "页面加载失败"
+          }
+        }
+      }
+    },
     "The popular titles of each source come in a moment.": {
       "localizations": {
         "ja": {
