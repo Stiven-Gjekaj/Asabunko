@@ -108,9 +108,9 @@ http://192.168.1.20:4567
 
 3. For a server with an account, write `https://user:password@host/...`. The
    password goes to the Keychain. The list shows only the user name.
-4. Asabunko installs the sources of each list in the languages of the
-   device. Adult sources stay out until you turn them on. Swipe a source to
-   remove it, or open a list to add a source in another language.
+4. Asabunko installs the English sources of each list, and the sources for
+   all languages. Adult sources stay out until you turn them on. Swipe a
+   source to remove it, or open a list to add a source in another language.
 
 You choose your sources, and you are responsible for them and for what you
 read.
@@ -162,7 +162,7 @@ project.yml     the XcodeGen project
 
 ## Building
 
-You need Xcode 16 or newer and XcodeGen.
+You need XcodeGen and an Xcode with Swift 6.3 or newer.
 
 ```
 brew install xcodegen
@@ -181,6 +181,7 @@ release.
 
 ```
 swift test --package-path AsaCore
+xcodegen
 xcodebuild -project Asabunko.xcodeproj -scheme Asabunko -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
 

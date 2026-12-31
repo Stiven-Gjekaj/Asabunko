@@ -93,8 +93,8 @@ http://192.168.1.20:4567
 
 3. 需要账号的服务器写成 `https://user:password@host/...`。密码存入钥匙串，
    列表中只显示用户名。
-4. Asabunko 会安装每个列表中与设备语言匹配的来源。成人来源默认不安装，
-   需手动开启。左滑可移除来源，或打开列表添加其他语言的来源。
+4. Asabunko 会安装每个列表中的英语来源，以及适用于所有语言的来源。成人来源
+   默认不安装，需手动开启。左滑可移除来源，或打开列表添加其他语言的来源。
 
 来源由你选择，你需对所选来源及所读内容负责。
 
@@ -142,7 +142,7 @@ project.yml     XcodeGen 工程
 
 ## 构建
 
-需要 Xcode 16 或更新版本与 XcodeGen。
+需要 XcodeGen，以及带有 Swift 6.3 或更新版本的 Xcode。
 
 ```
 brew install xcodegen
@@ -160,6 +160,7 @@ IPA 位于 `build/`。如需在 Xcode 中开发，运行 `xcodegen` 后打开
 
 ```
 swift test --package-path AsaCore
+xcodegen
 xcodebuild -project Asabunko.xcodeproj -scheme Asabunko -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
 
