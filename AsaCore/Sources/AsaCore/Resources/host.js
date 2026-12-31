@@ -1,5 +1,5 @@
 // The web functions that the JavaScript sources expect, on top of the native functions of
-// JSRuntime.swift: __native.fetch, __native.decode, __native.encode, __native.timer, and __native.log.
+// JSRuntime.swift: __native.fetch, __native.stopFetch, __native.decode, __native.encode, __native.timer, and __native.log.
 (function () {
   'use strict';
   const native = globalThis.__native;
@@ -142,13 +142,23 @@
       this.method = (init.method || input.method || 'GET').toUpperCase();
       this.headers = new Headers(init.headers || input.headers);
       this.body = init.body ?? input.body;
+      this.signal = init.signal ?? input.signal;
     }
   }
   globalThis.Request = Request;
 
   globalThis.AbortController = globalThis.AbortController || class AbortController {
-    constructor() { this.signal = { aborted: false, addEventListener() {}, removeEventListener() {} }; }
-    abort() { this.signal.aborted = true; }
+    constructor() {
+      const listeners = new Set();
+      this.signal = { aborted: false, reason: undefined, onabort: null, addEventListener(type, fn) { listeners.add(fn); }, removeEventListener(type, fn) { listeners.delete(fn); } };
+      this.listeners = listeners;
+    }
+    abort(reason) {
+      if (this.signal.aborted) return;
+      this.signal.aborted = true;
+      this.signal.reason = reason === undefined ? Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' }) : reason;
+      for (const fn of [this.signal.onabort, ...this.listeners]) if (typeof fn === 'function') fn({ type: 'abort', target: this.signal });
+    }
   };
 
   const pending = new Map();
@@ -173,8 +183,12 @@
     const request = new Request(input, init);
     const body = encodeBody(request.body, request.headers);
     return new Promise((resolve, reject) => {
+      const signal = request.signal;
+      if (signal && signal.aborted) { reject(signal.reason); return; }
       const id = nextRequest++;
-      pending.set(id, { resolve, reject });
+      const stop = () => { if (pending.delete(id)) { native.stopFetch(id); reject(signal.reason); } };
+      if (signal) signal.addEventListener('abort', stop);
+      pending.set(id, { resolve, reject, done: () => { if (signal) signal.removeEventListener('abort', stop); } });
       native.fetch(id, request.url, request.method, request.headers.toObject(), body);
     });
   };
@@ -182,6 +196,7 @@
     const p = pending.get(id);
     pending.delete(id);
     if (!p) return;
+    p.done();
     if (error) { p.reject(new TypeError(error)); return; }
     const response = new Response(body, { status, url, headers });
     response.setCookies = cookies || [];

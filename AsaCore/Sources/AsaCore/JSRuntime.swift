@@ -28,6 +28,8 @@ public final class JSRuntime: @unchecked Sendable {
     private let context: JSContext
     private let fetcher: Fetcher
     private var lastError: String?
+    /// The requests that have no answer yet, by their number in host.js. Only the queue uses them.
+    private var fetches: [Int: Task<Void, Never>] = [:]
     /// The time for the answer of a call. A script that runs longer than this time stops.
     public var timeout: TimeInterval = 60 { didSet { queue.async { [self] in limitScripts() } } }
 
@@ -182,6 +184,9 @@ public final class JSRuntime: @unchecked Sendable {
         let fetch: @convention(block) (Int, String, String, JSValue, JSValue) -> Void = { [weak self] id, url, method, headers, body in
             self?.startFetch(id: id, url: url, method: method, headers: headers, body: body)
         }
+        let stopFetch: @convention(block) (Int) -> Void = { [weak self] id in
+            self?.fetches.removeValue(forKey: id)?.cancel()
+        }
         let decode: @convention(block) (JSValue, String) -> String = { [weak self] bytes, label in
             guard let self else { return "" }
             return Self.decode(self.data(of: bytes), label: label)
@@ -200,6 +205,7 @@ public final class JSRuntime: @unchecked Sendable {
             #endif
         }
         native.setObject(fetch, forKeyedSubscript: "fetch" as NSString)
+        native.setObject(stopFetch, forKeyedSubscript: "stopFetch" as NSString)
         native.setObject(decode, forKeyedSubscript: "decode" as NSString)
         native.setObject(encode, forKeyedSubscript: "encode" as NSString)
         native.setObject(timer, forKeyedSubscript: "timer" as NSString)
@@ -219,7 +225,7 @@ public final class JSRuntime: @unchecked Sendable {
         }
         if !body.isNull && !body.isUndefined { request.httpBody = data(of: body) }
         let fetcher = fetcher
-        Task.detached { [weak self] in
+        fetches[id] = Task.detached { [weak self] in
             let result: Result<(Data, HTTPURLResponse), Error>
             do { result = .success(try await fetcher(request)) } catch { result = .failure(error) }
             self?.queue.async { self?.finishFetch(id: id, result: result) }
@@ -227,6 +233,7 @@ public final class JSRuntime: @unchecked Sendable {
     }
 
     private func finishFetch(id: Int, result: Result<(Data, HTTPURLResponse), Error>) {
+        fetches[id] = nil
         let done = context.objectForKeyedSubscript("__fetchDone")
         switch result {
         case let .failure(error):
