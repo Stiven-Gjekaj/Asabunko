@@ -117,13 +117,16 @@ struct SettingsScreen: View {
             .asaForm()
             .asaScreen()
             .navigationTitle("Settings")
-                        .task { newer = await UpdateCheck.newerVersion() }
+            .task { newer = await UpdateCheck.newerVersion() }
             .fileExporter(
                 isPresented: Binding(get: { exporting != nil }, set: { if !$0 { exporting = nil } }),
                 document: exporting, contentType: .json,
                 // The time is in the name, so a new backup does not take the place of an older one.
                 defaultFilename: "Asabunko " + Self.stamp.string(from: .now)
-            ) { _ in exporting = nil }
+            ) { result in
+                exporting = nil
+                if case let .failure(error) = result, (error as? CocoaError)?.code != .userCancelled { message = error.localizedDescription }
+            }
             .filePicker(isPresented: $restoring, types: [.json]) { urls in
                 guard let url = urls.first else {
                     message = String(localized: "iOS did not give the file to Asabunko. Choose it again.")
