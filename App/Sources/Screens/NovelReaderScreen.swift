@@ -100,8 +100,10 @@ struct NovelReaderScreen: View {
                 speakNext = true
                 go(to: chapter + 1)
             }
-            control.onHighlight = { words, place in
-                app.changeLibrary { $0.marks.append(BookMark(book: bookID, chapter: chapter, position: place, text: words, kind: .highlight)) }
+            control.onHighlight = { place in
+                app.changeLibrary {
+                    $0.marks.append(BookMark(book: bookID, chapter: chapter, position: place.part ?? 0, text: place.words ?? "", kind: .highlight, start: place.start))
+                }
                 Task { await showSavedMarks() }
             }
         }
@@ -141,8 +143,8 @@ struct NovelReaderScreen: View {
     }
 
     private func showSavedMarks() async {
-        let texts = app.library.marks(of: bookID).filter { $0.chapter == chapter && $0.kind == .highlight }.map(\.text)
-        await control.showMarks(texts)
+        let marks = app.library.marks(of: bookID).filter { $0.chapter == chapter && $0.kind == .highlight }
+        await control.showMarks(marks.map { .words($0.text, start: $0.start) })
     }
 
     /// Before the page is ready, it has no sentences. Then the speech starts when the page is ready.
@@ -378,7 +380,7 @@ struct NovelReaderScreen: View {
                     ForEach(app.library.marks(of: bookID)) { mark in
                         Button {
                             showMarks = false
-                            go(to: mark.chapter, at: mark.kind == .highlight ? .words(mark.text, part: mark.position) : .part(mark.position))
+                            go(to: mark.chapter, at: mark.kind == .highlight ? .words(mark.text, start: mark.start, part: mark.position) : .part(mark.position))
                         } label: {
                             HStack(alignment: .top, spacing: 10) {
                                 Image(systemName: mark.kind == .highlight ? "highlighter" : "bookmark.fill").foregroundStyle(Palette.accent)

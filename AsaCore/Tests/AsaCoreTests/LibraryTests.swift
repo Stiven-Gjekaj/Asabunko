@@ -197,7 +197,7 @@ import Testing
         let book = Book(title: "Tide", format: .novel, fileName: "t", pageCount: 5)
         var library = Library(books: [book])
         library.marks = [
-            BookMark(book: book.id, chapter: 2, position: 0.5, text: "late", kind: .highlight),
+            BookMark(book: book.id, chapter: 2, position: 0.5, text: "late", kind: .highlight, start: 40),
             BookMark(book: book.id, chapter: 0, position: 1.4, text: "end", kind: .bookmark),
             BookMark(book: book.id, chapter: 2, position: 0.1, text: "early", kind: .bookmark),
             BookMark(book: UUID(), chapter: 0, position: 0, text: "other", kind: .bookmark),

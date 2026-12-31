@@ -96,7 +96,21 @@ import WebKit
 
     @Test func marksWordsOverTwoParagraphs() async throws {
         let page = await Page("<body><p id=\"a\">Alpha first part.</p><p id=\"b\">Alpha sec\u{ad}ond part.</p></body>")
-        _ = try await page.run("window.asabunko.marks(['first part.\\n\\nAlpha second part.', 'not in the chapter'])")
+        _ = try await page.run("window.asabunko.marks([{ words: 'first part.\\n\\nAlpha second part.' }, { words: 'not in the chapter' }])")
         #expect(try await marked(page) == ["a: first part.Alpha sec\u{ad}ond part."])
+    }
+
+    @Test func marksTheWordsThatTheUserSelected() async throws {
+        let page = await Page("<body><p id=\"a\">Lantern in the window.</p>\n<p id=\"b\">Quiet street.</p>\n<p id=\"c\">The <b>Lantern</b> on the boat.</p></body>")
+        #expect(try await page.run("return window.asabunko.selection()") as? [String: Any] == nil)
+        _ = try await page.run("const word = document.querySelector('b').firstChild; window.getSelection().setBaseAndExtent(word, 0, word, 7)")
+        let selected = try #require(try await page.run("return window.asabunko.selection()") as? [String: Any])
+        #expect(selected["words"] as? String == "Lantern")
+        #expect(selected["start"] as? Int == "Lanterninthewindow.Quietstreet.The".count)
+        _ = try await page.run("window.asabunko.marks([window.asabunko.selection()])")
+        #expect(try await marked(page) == ["c: Lantern"])
+        // A mark of an older version has no start.
+        _ = try await page.run("window.asabunko.marks([{ words: 'Lantern' }])")
+        #expect(try await marked(page) == ["a: Lantern"])
     }
 }

@@ -6,10 +6,13 @@ public struct ChapterPlace: Encodable, Equatable, Sendable {
     /// The ID or the name of an element, such as a note.
     public var element: String?
     public var words: String?
+    /// The number of the UTF-16 units of the chapter before the words, with no white space. The page goes to the
+    /// words that are nearest to it. With nil, it goes to the first ones.
+    public var start: Int?
 
     public static func part(_ part: Double) -> Self { Self(part: part) }
     public static func element(_ element: String) -> Self { Self(element: element) }
-    public static func words(_ words: String, part: Double? = nil) -> Self { Self(part: part, words: words) }
+    public static func words(_ words: String, start: Int? = nil, part: Double? = nil) -> Self { Self(part: part, words: words, start: start) }
 }
 
 /// The scripts and the style that the app puts into the page of a chapter. They run in the world of the app,
@@ -72,12 +75,17 @@ public enum ChapterPage {
         const all = text.toLowerCase();
         return all.length === text.length ? all : Array.from(text, (c) => c.toLowerCase().length === c.length ? c.toLowerCase() : c).join('');
       }
-      // The range of the words in the page, or null. The same letters come before large and small letters that are not the same.
-      function seek(f, text) {
+      function nearest(text, words, start) {
+        let best = text.indexOf(words);
+        for (let at = best; start != null && at >= 0; at = text.indexOf(words, at + 1)) if (Math.abs(at - start) < Math.abs(best - start)) best = at;
+        return best;
+      }
+      // The range of the words in the page that are nearest to the start, or null. The same letters come before large and small letters that are not the same.
+      function seek(f, text, start) {
         const page = f.dense || (f.dense = dense(f.text)), words = dense(String(text)).words;
         if (!words) return null;
-        let at = page.words.indexOf(words);
-        if (at < 0) at = small(page.words).indexOf(small(words));
+        let at = nearest(page.words, words, start);
+        if (at < 0) at = nearest(small(page.words), small(words), start);
         return at < 0 ? null : range(f, page.at[at], page.at[at + words.length - 1] + 1);
       }
       // A chapter with vertical lines scrolls from side to side. With "vertical-rl" it starts at the right,
@@ -103,7 +111,7 @@ public enum ChapterPage {
         place() { return axis().max > 0 ? part() : 1; },
         // Goes to a ChapterPlace.
         go(place) {
-          const words = place.words && seek(flat(), place.words);
+          const words = place.words && seek(flat(), place.words, place.start);
           if (words) { CSS.highlights.set('asabunko-find', new Highlight(words)); show(words); return; }
           const element = place.element && (document.getElementById(place.element) || document.getElementsByName(place.element)[0]);
           if (element && element.getClientRects().length) { show(element); return; }
@@ -134,12 +142,24 @@ public enum ChapterPage {
           CSS.highlights.set('asabunko-speech', new Highlight(r)); show(r);
         },
         clear(name) { CSS.highlights.delete(name); },
-        marks(texts) {
+        // Shows the marks. Each one has its words and its start, as a ChapterPlace.
+        marks(list) {
           const f = flat(); const h = new Highlight();
-          for (const text of texts) { const r = seek(f, text); if (r) h.add(r); }
+          for (const mark of list) { const r = seek(f, mark.words, mark.start); if (r) h.add(r); }
           CSS.highlights.set('asabunko-marks', h);
         },
-        selection() { return String(window.getSelection() || '').trim(); },
+        // The words that the user selected, as a ChapterPlace, or null.
+        selection() {
+          const selection = window.getSelection(), words = String(selection || '').trim();
+          if (!words) return null;
+          const r = selection.getRangeAt(0); let before = '';
+          for (const node of textNodes()) {
+            if (node === r.startContainer) { before += node.nodeValue.slice(0, r.startOffset); break; }
+            if (r.comparePoint(node, 0) >= 0) break;
+            before += node.nodeValue;
+          }
+          return { words, start: dense(before).words.length, part: part() };
+        },
         visible() {
           for (const node of textNodes()) {
             const r = document.createRange(); r.selectNodeContents(node); const rect = r.getBoundingClientRect(), a = axis();

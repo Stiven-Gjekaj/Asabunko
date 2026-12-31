@@ -219,10 +219,13 @@ public struct BookMark: Codable, Sendable, Equatable, Identifiable {
     public var text: String
     public var kind: Kind
     public var created: Date
+    /// The number of the UTF-16 units of the chapter before the words of a highlight, with no white space.
+    /// The same words can be in the chapter more than one time. A mark of an older version does not have it.
+    public var start: Int?
 
-    public init(id: UUID = UUID(), book: UUID, chapter: Int, position: Double, text: String, kind: Kind, created: Date = .now) {
+    public init(id: UUID = UUID(), book: UUID, chapter: Int, position: Double, text: String, kind: Kind, created: Date = .now, start: Int? = nil) {
         self.id = id; self.book = book; self.chapter = chapter; self.position = min(max(position, 0), 1)
-        self.text = text; self.kind = kind; self.created = created
+        self.text = text; self.kind = kind; self.created = created; self.start = start
     }
 }
 

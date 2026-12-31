@@ -7,8 +7,8 @@ import WebKit
 /// The scripts are in ChapterPage.
 @MainActor final class ChapterControl {
     weak var view: WKWebView?
-    /// The words of a highlight that the user made from a selection, with the place of the selection.
-    var onHighlight: ((String, Double) -> Void)?
+    /// The place of a highlight that the user made from a selection.
+    var onHighlight: ((ChapterPlace) -> Void)?
 
     private func call(_ script: String) async -> Any? {
         guard let view else { return nil }
@@ -25,13 +25,13 @@ import WebKit
     func clearSentence() async { _ = await call("window.asabunko.clear('asabunko-speech'); return true") }
     /// Moves the page to a place of its chapter.
     func go(_ place: ChapterPlace) async { _ = await call("window.asabunko.go(\(Self.json(place))); return true") }
-    func showMarks(_ texts: [String]) async {
-        _ = await call("window.asabunko.marks(\(Self.json(texts))); return true")
+    func showMarks(_ marks: [ChapterPlace]) async {
+        _ = await call("window.asabunko.marks(\(Self.json(marks))); return true")
     }
     /// The words that the user selected, or nil.
-    func selection() async -> String? {
-        let text = await call("return window.asabunko.selection()") as? String
-        return text?.isEmpty == false ? text : nil
+    func selection() async -> ChapterPlace? {
+        guard let place = await call("return window.asabunko.selection()") as? [String: Any], let words = place["words"] as? String else { return nil }
+        return .words(words, start: place["start"] as? Int, part: place["part"] as? Double)
     }
     /// The first words at the top of the screen, for the title of a bookmark.
     func visibleText() async -> String { await call("return window.asabunko.visible()") as? String ?? "" }

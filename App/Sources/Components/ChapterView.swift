@@ -33,8 +33,8 @@ struct ChapterView: UIViewRepresentable {
         control?.view = view
         view.onHighlight = { [weak control] in
             Task { @MainActor in
-                guard let control, let words = await control.selection() else { return }
-                control.onHighlight?(words, context.coordinator.position)
+                guard let control, let place = await control.selection() else { return }
+                control.onHighlight?(place)
             }
         }
         view.navigationDelegate = context.coordinator
@@ -63,8 +63,6 @@ struct ChapterView: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         var parent: ChapterView
-        /// The last place that the page reported.
-        var position: Double = 0
 
         init(_ parent: ChapterView) { self.parent = parent }
 
@@ -101,10 +99,7 @@ struct ChapterView: UIViewRepresentable {
 
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             guard let body = message.body as? [String: Any] else { return }
-            if let position = body["position"] as? Double {
-                self.position = position
-                parent.onPosition(position)
-            }
+            if let position = body["position"] as? Double { parent.onPosition(position) }
             if body["tap"] != nil { parent.onTap() }
         }
     }
