@@ -48,4 +48,12 @@ import Testing
         #expect(root.text == "a <b> &eacute; \"c\"")
         #expect(root["t"] == "it's")
     }
+
+    @Test(arguments: [
+        ("<!DOCTYPE p [<!ENTITY name \"Gogol\">]><p>By &name; himself.</p>", "By Gogol himself."),
+        ("<!DOCTYPE p [<!ENTITY copy '(c)'> <!ENTITY pub.a \"A &#38; B\">]><p>&copy; 2026 &pub.a;</p>", "(c) 2026 A & B"),
+    ])
+    func readsAnEntityThatTheDocumentDefines(source: String, text: String) throws {
+        #expect(try #require(XMLElement.parse(Data(source.utf8))).text == text)
+    }
 }

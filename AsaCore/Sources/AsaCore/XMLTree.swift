@@ -95,13 +95,29 @@ public final class XMLElement: @unchecked Sendable {
         // The parser gets UTF-8, so the declaration with the encoding of the file goes.
         let text = TextDecoding.decodeMarkup(data)
             .replacingOccurrences(of: #"^\s*<\?xml[^>]*\?>"#, with: "", options: .regularExpression)
-        let known = MOBIImporter.replace("&([a-z][a-z0-9]*);", in: text) { match in
+        let own = ownEntities(of: text)
+        let known = MOBIImporter.replace("&([a-z][a-z0-9._-]*);", in: text) { match in
             // These are the entities of XML.
             if ["amp", "lt", "gt", "quot", "apos"].contains(match[1]) { return match[0] }
-            let value = XHTML.unescape(match[0])
+            let value = own[match[1]] ?? XHTML.unescape(match[0])
             return value == match[0] ? value : XHTML.escape(value)
         }
         return Builder.parse(Data(known.utf8))
+    }
+
+    /// The short texts that the DOCTYPE of the document gives a name. The parser leaves them out.
+    /// A long text, or one with an element or with another entity, does not become a character here.
+    private static func ownEntities(of text: String) -> [String: String] {
+        guard let start = text.range(of: "<!DOCTYPE"), let end = text.range(of: "]>", range: start.upperBound..<text.endIndex) else { return [:] }
+        var found: [String: String] = [:]
+        let pattern = #/<!ENTITY\s+([A-Za-z][A-Za-z0-9._\-]*)\s+(?:"([^"<%]{0,200})"|'([^'<%]{0,200})')\s*>/#
+        for match in text[start.upperBound..<end.lowerBound].matches(of: pattern) {
+            let value = XHTML.unescape(String(match.2 ?? match.3 ?? ""))
+            // The first definition of a name wins.
+            guard found[String(match.1)] == nil, value.firstMatch(of: #/&[A-Za-z]/#) == nil else { continue }
+            found[String(match.1)] = value
+        }
+        return found
     }
 
     private final class Builder: NSObject, XMLParserDelegate {
