@@ -61,7 +61,7 @@ public enum TextImporter {
     /// The chapters of a text: a line such as "Chapter 12", "Prologue", or "第十二章" starts a chapter.
     /// With fewer than two headings, a long text gets parts at the ends of paragraphs.
     static func split(_ text: String) -> [(title: String?, text: String)] {
-        let normal = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+        let normal = text.withUnixLineEnds
         let lines = normal.components(separatedBy: "\n")
         var chapters: [(title: String?, lines: [String])] = [(nil, [])]
         var headings = 0
