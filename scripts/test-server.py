@@ -28,6 +28,9 @@ the app at once, and /trackers/state shows the progress that they got.
 Under /komga/, it acts as a Komga server with one book of four pages. The
 feed gives the last page that the user read, and a PATCH keeps a new one.
 
+/control/slow?match=TEXT&seconds=N holds each answer with TEXT in its path, and
+/control/fail?match=TEXT gives a fault. /control/reset removes these rules.
+
 /control/offline makes the server refuse the pages, and /control/online
 gives them again.
 
@@ -360,6 +363,8 @@ DOWNLOADS = {"aix": 0}
 # The number of chapters of the Paperback title. A test adds the second chapter.
 CHAPTERS = {"count": 1}
 OFFLINE = {"on": False}
+# The answers that a test makes slow or makes fail.
+RULES = []
 # The progress that the fake trackers got, for the test of the trackers.
 TRACKED = {}
 TRACKER_TITLES = [{"id": 101, "title": "Aidoku Sunrise", "chapters": 1}, {"id": 102, "title": "Sunrise at Sea", "chapters": 30}]
@@ -376,6 +381,17 @@ def tracker_search(words):
 
 
 class Handler(BaseHTTPRequestHandler):
+    def broken(self):
+        """Obeys the rules for this path. True when the answer is a fault."""
+        if self.path.startswith("/control/"):
+            return False
+        rules = [r for r in RULES if r["match"] in self.path]
+        time.sleep(max([r["seconds"] for r in rules], default=0))
+        if any(r["fail"] for r in rules):
+            self.reply(b"broken", "text/plain", 500)
+            return True
+        return False
+
     def form(self):
         return {k: v[0] for k, v in urllib.parse.parse_qs(self.rfile.read(int(self.headers.get("Content-Length", "0"))).decode()).items()}
 
@@ -452,6 +468,8 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(json.dumps(reply).encode(), "application/json")
 
     def do_GET(self):
+        if self.broken():
+            return
         path = self.path.split("?")[0]
         host = self.headers.get("Host")
         # The sign-in pages of the fake trackers send the browser back to the app at once.
@@ -513,8 +531,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.wfile.write(challenge)
             self.path = self.path[3:]
             path = path[3:]
+        if path in ("/control/slow", "/control/fail"):
+            query = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).items()}
+            RULES.append({"match": query["match"], "seconds": float(query.get("seconds", "0")), "fail": path.endswith("fail")})
+            return self.reply(b"ok", "text/plain")
         # A test starts with the state of the server from the start.
         if path == "/control/reset":
+            RULES.clear()
             OFFLINE["on"] = False
             CHAPTERS["count"] = 1
             SUWAYOMI["stars"] = False
