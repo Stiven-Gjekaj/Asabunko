@@ -82,12 +82,8 @@ private struct CheckWebView: UIViewRepresentable {
     let onPassed: () -> Void
 
     func makeUIView(context: Context) -> WKWebView {
-        let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = .default()
-        let view = WKWebView(frame: .zero, configuration: configuration)
-        view.customUserAgent = Network.userAgent
+        let view = WKWebView.ofSite(url)
         view.navigationDelegate = context.coordinator
-        view.load(URLRequest(url: url))
         return view
     }
 

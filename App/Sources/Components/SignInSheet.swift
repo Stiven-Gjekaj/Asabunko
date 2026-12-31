@@ -66,14 +66,22 @@ private struct SignInWebView: UIViewRepresentable {
     let page: SignInPage
 
     func makeUIView(context: Context) -> WKWebView {
-        let configuration = WKWebViewConfiguration()
-        configuration.websiteDataStore = .default()
-        let view = WKWebView(frame: .zero, configuration: configuration)
-        view.customUserAgent = Network.userAgent
-        view.load(URLRequest(url: url))
+        let view = WKWebView.ofSite(url)
         page.view = view
         return view
     }
 
     func updateUIView(_ view: WKWebView, context: Context) {}
+}
+
+extension WKWebView {
+    /// A web view that opens a site with the user agent of the app, and keeps the cookies for the sources.
+    static func ofSite(_ url: URL) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .default()
+        let view = WKWebView(frame: .zero, configuration: configuration)
+        view.customUserAgent = Network.userAgent
+        view.load(URLRequest(url: url))
+        return view
+    }
 }
