@@ -37,6 +37,19 @@ import Testing
         #expect(parts.first?.title == "Part 1")
     }
 
+    /// A letter with an accent is one character, and an empty paragraph counts its line break.
+    @Test(arguments: ["e\u{301}", "朝", "\u{1F468}\u{200D}\u{1F469}"])
+    func endsAPartAtTheFirstParagraphThatFillsIt(letter: String) {
+        let lines = (0..<600).map { $0 % 7 == 0 ? "" : String(repeating: letter, count: 300 + $0) }
+        let parts = TextImporter.split(lines.joined(separator: "\n"))
+        #expect(parts.count == 6)
+        #expect(parts.map(\.text).joined() == lines.joined(separator: "\n") + "\n")
+        for part in parts.dropLast() {
+            let last = part.text.dropLast().split(separator: "\n", omittingEmptySubsequences: false).last?.count ?? 0
+            #expect(part.text.count >= TextImporter.partLength && part.text.count - last - 1 < TextImporter.partLength)
+        }
+    }
+
     @Test(arguments: ["A sentence. ", "朝が来た。", "word ", "x"])
     func givesPartsToALongLine(sentence: String) {
         let text = String(repeating: sentence, count: 300_000 / sentence.count)

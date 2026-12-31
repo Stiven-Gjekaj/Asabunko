@@ -39,7 +39,7 @@ public enum TextImporter {
         var headings = 0
         for line in lines {
             let range = NSRange(line.startIndex..., in: line)
-            if line.count <= 90, heading.firstMatch(in: line, range: range) != nil {
+            if !isLong(line, over: 90), heading.firstMatch(in: line, range: range) != nil {
                 headings += 1
                 chapters.append((line.trimmingCharacters(in: .whitespaces), []))
             } else {
@@ -58,18 +58,27 @@ public enum TextImporter {
             }
             return real.reversed()
         }
-        guard normal.count > partLength else { return [(nil, normal)] }
+        guard isLong(normal, over: partLength) else { return [(nil, normal)] }
         var parts: [(String?, String)] = []
         var current = ""
+        // The count of a text reads all of it, so each paragraph counts one time only.
+        var length = 0
         for paragraph in lines.flatMap(cut) {
             current += paragraph + "\n"
-            if current.count >= partLength {
+            length += paragraph.count + 1
+            if length >= partLength {
                 parts.append(("Part \(parts.count + 1)", current))
                 current = ""
+                length = 0
             }
         }
         if !current.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { parts.append(("Part \(parts.count + 1)", current)) }
         return parts
+    }
+
+    /// True when the text has more characters than the limit. It does not read the text after the limit.
+    private static func isLong(_ text: String, over limit: Int) -> Bool {
+        text.index(text.startIndex, offsetBy: limit, limitedBy: text.endIndex).map { $0 < text.endIndex } ?? false
     }
 
     /// Cuts a line that is longer than a part. Each cut is after the end of a sentence, or else after a space.
