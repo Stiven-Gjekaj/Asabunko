@@ -25,15 +25,32 @@ import Testing
 @Suite struct OnlineNovelTests {
     @Test func addsOnlyTheNewChaptersAndKeepsTheOldOnes() {
         var novel = Novel(title: "Dawn", chapters: [])
-        #expect(novel.merge([OnlineChapter(id: "c/1", title: "One"), OnlineChapter(id: "c/2", title: "Two")]) == 2)
+        #expect(novel.merge([OnlineChapter(id: "c/1", title: "One"), OnlineChapter(id: "c/2", title: "Two")]).added == [0, 1])
         #expect(novel.chapters.map(\.path) == ["chapters/00001.html", "chapters/00002.html"])
         // The source removed the first chapter and added a third.
-        #expect(novel.merge([OnlineChapter(id: "c/2", title: "Two"), OnlineChapter(id: "c/3", title: "Three")]) == 1)
+        #expect(novel.merge([OnlineChapter(id: "c/2", title: "Two"), OnlineChapter(id: "c/3", title: "Three")]).added == [2])
         #expect(novel.chapters.map(\.remote) == ["c/1", "c/2", "c/3"])
         #expect(novel.chapters[2] == Novel.Chapter(title: "Three", path: "chapters/00003.html", remote: "c/3"))
     }
 
     private func online(_ ids: String...) -> [OnlineChapter] { ids.map { OnlineChapter(id: $0, title: $0) } }
+
+    @Test func putsANewChapterAtItsPlaceInTheOrderOfTheSource() {
+        var novel = Novel(title: "x", chapters: [])
+        novel.merge(online("a", "b", "gone", "c"))
+        let merged = novel.merge(online("first", "a", "a5", "b", "b5", "c", "d"))
+        #expect(novel.chapters.compactMap(\.remote) == ["first", "a", "a5", "b", "gone", "b5", "c", "d"])
+        #expect(merged == Novel.Merged(added: [0, 2, 5, 7], places: [1, 3, 4, 6]))
+        #expect(Set(novel.chapters.map(\.path)).count == 8)
+        #expect(novel.chapters[1].path == "chapters/00001.html", "A chapter keeps its file.")
+    }
+
+    @Test func putsTheNewChaptersAtTheEndWhenTheSourceChangedItsOrder() {
+        var novel = Novel(title: "x", chapters: [])
+        novel.merge(online("c", "b", "a"))
+        novel.merge(online("a", "b", "c", "d"))
+        #expect(novel.chapters.compactMap(\.remote) == ["c", "b", "a", "d"])
+    }
 
     @Test func addsAChapterThatTheSourceGivesTwoTimesOneTime() {
         var novel = Novel(title: "x", chapters: [])

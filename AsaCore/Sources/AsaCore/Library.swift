@@ -316,6 +316,16 @@ public struct Library: Codable, Sendable, Equatable {
         updates = Array((new + updates).prefix(Self.updateLimit))
     }
 
+    /// Moves each place in a book to the new place of its chapter, after new chapters came between the old ones.
+    /// `places` has the new index of each old chapter.
+    public mutating func moveChapters(of book: UUID, to places: [Int]) {
+        func moved(_ index: Int) -> Int { places.indices.contains(index) ? places[index] : index }
+        for index in books.indices where books[index].id == book { books[index].page = moved(books[index].page) }
+        for index in marks.indices where marks[index].book == book { marks[index].chapter = moved(marks[index].chapter) }
+        for index in history.indices where history[index].book == book { history[index].place = moved(history[index].place) }
+        for index in updates.indices where updates[index].book == book { updates[index].chapter = moved(updates[index].chapter) }
+    }
+
     /// The updates of the books that are in the library, the newest first.
     public var shownUpdates: [ChapterUpdate] {
         let ids = Set(books.map(\.id))

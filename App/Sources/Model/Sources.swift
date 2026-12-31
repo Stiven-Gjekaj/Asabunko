@@ -254,7 +254,7 @@ extension AppModel {
         try? FileManager.default.removeItem(at: folder.appendingPathComponent("chapters"))
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("chapters"), withIntermediateDirectories: true)
         try fresh.save(to: folder)
-        let place = ChapterGroups.place(of: book.page, from: (old?.chapters ?? []).map { $0.title ?? "" }, in: details.chapters.map(\.title))
+        let place = ChapterGroups.place(of: book.page, from: (old?.chapters ?? []).map { $0.title ?? "" }, in: fresh.chapters.map { $0.title ?? "" })
         update(book.id) { moved in
             moved.origin = BookOrigin(list: installed.list, source: installed.info.id, series: details.series.id)
             moved.fileName = installed.info.name
@@ -273,17 +273,19 @@ extension AppModel {
         let details = try await source.details(of: OnlineSeries(id: origin.series, title: book.title))
         // The novel in memory saves a read of the file. The merge works on a copy.
         guard var novel = novel(of: book) else { throw ChapterFault.missing }
-        let added = novel.merge(details.chapters)
-        if added > 0 {
+        let merged = novel.merge(details.chapters)
+        if !merged.added.isEmpty {
             try novel.save(to: folder(of: book))
-            update(book.id) { $0.pageCount = novel.chapters.count; if added > 0 { $0.finished = false } }
-            // The new chapters are at the end of the book. They go into the updates.
-            let first = novel.chapters.count - added
-            let new = novel.chapters.indices.suffix(added).map { (index: $0, title: novel.chapters[$0].title) }
+            // A new chapter can come between two old ones. Then the places in the chapters after it move.
+            downloads.moveChapters(of: book.id, to: merged.places)
+            changeLibrary { $0.moveChapters(of: book.id, to: merged.places) }
+            update(book.id) { $0.pageCount = novel.chapters.count; $0.finished = false }
+            // The new chapters go into the updates.
+            let new = merged.added.map { (index: $0, title: novel.chapters[$0].title) }
             changeLibrary { $0.record(new, of: book.id) }
-            if self.book(book.id)?.autoDownload == true, mayDownloadNow { downloadChapters(book.id, from: first) }
+            if self.book(book.id)?.autoDownload == true, mayDownloadNow { downloadChapters(book.id, only: Set(merged.added)) }
         }
-        return added
+        return merged.added.count
     }
 
     /// The file of a chapter of an online novel. It downloads the chapter the first time.

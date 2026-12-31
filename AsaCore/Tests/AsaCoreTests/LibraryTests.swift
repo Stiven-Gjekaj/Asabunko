@@ -58,6 +58,21 @@ import Testing
         #expect(try Data(contentsOf: copy) == Data(contentsOf: url))
     }
 
+    @Test func movesThePlacesOfABookWithItsChapters() {
+        let book = Book(title: "A", format: .novel, fileName: "a", pageCount: 3, page: 1), other = Book(title: "B", format: .novel, fileName: "b", pageCount: 3, page: 1)
+        var library = Library(books: [book, other])
+        for id in [book.id, other.id] {
+            library.marks.append(BookMark(book: id, chapter: 1, position: 0, text: "", kind: .bookmark))
+            library.noteVisit(of: id, place: 1)
+            library.record([(index: 1, title: nil)], of: id)
+        }
+        library.moveChapters(of: book.id, to: [0, 2, 3])
+        #expect(library.books.map(\.page) == [2, 1])
+        #expect(library.marks.map(\.chapter) == [2, 1])
+        #expect(library.history.map(\.place) == [1, 2])
+        #expect(library.updates.map(\.chapter) == [1, 2])
+    }
+
     @Test func theReadListHoldsOnlyListedBooksTheNewestFirst() {
         let old = Book(title: "Old", fileName: "o", pageCount: 1, added: Date(timeIntervalSince1970: 100))
         let new = Book(title: "New", fileName: "n", pageCount: 1, added: Date(timeIntervalSince1970: 200))

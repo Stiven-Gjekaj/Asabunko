@@ -48,6 +48,15 @@ final class Downloads {
         failed = failed.filter { $0.key.book != book }
     }
 
+    /// Moves the chapters that wait or that failed to their new places in the book.
+    func moveChapters(of book: Book.ID, to places: [Int]) {
+        func moved(_ job: Job) -> Job {
+            job.book == book && places.indices.contains(job.chapter) ? Job(book: book, chapter: places[job.chapter]) : job
+        }
+        queue = queue.map(moved)
+        failed = Dictionary(failed.map { (moved($0.key), $0.value) }, uniquingKeysWith: { first, _ in first })
+    }
+
     /// Downloads the chapters of a book that did not download, again.
     func retry(_ book: Book.ID, app: AppModel) {
         enqueue(failed.keys.filter { $0.book == book }.sorted { $0.chapter < $1.chapter }, app: app)
@@ -67,7 +76,8 @@ final class Downloads {
             } catch is CancellationError {
             } catch let error as URLError where error.code == .cancelled {
             } catch {
-                failed[job] = error.localizedDescription
+                // The chapter can have a new place since the download started.
+                failed[queue.first ?? job] = error.localizedDescription
             }
             current = nil
             // A book that the user deleted while its chapter downloaded leaves no folder.
@@ -154,12 +164,12 @@ extension AppModel {
         return novel.chapters.contains { Self.isDownloaded($0, of: book, in: folder) }
     }
 
-    /// Downloads each chapter of a book from `start` that is not on the device.
-    func downloadChapters(_ id: Book.ID, from start: Int = 0) {
+    /// Downloads each chapter of a book from `start` that is not on the device. With `only`, the other chapters do not download.
+    func downloadChapters(_ id: Book.ID, from start: Int = 0, only: Set<Int>? = nil) {
         guard let novel = book(id).flatMap(novel(of:)) else { return }
         guard let book = book(id) else { return }
         let folder = folder(of: book)
-        let jobs = novel.chapters.indices.filter { $0 >= start && !Self.isDownloaded(novel.chapters[$0], of: book, in: folder) }
+        let jobs = novel.chapters.indices.filter { $0 >= start && only?.contains($0) != false && !Self.isDownloaded(novel.chapters[$0], of: book, in: folder) }
             .map { Downloads.Job(book: id, chapter: $0) }
         downloads.enqueue(jobs, app: self)
     }

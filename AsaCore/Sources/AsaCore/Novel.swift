@@ -207,18 +207,52 @@ public enum TextDecoding {
 }
 
 extension Novel {
-    /// Adds the chapters of the source that the novel does not have yet, in the order of the source.
+    /// What a merge did to the list of the chapters.
+    public struct Merged: Equatable, Sendable {
+        /// The indices of the new chapters.
+        public var added: [Int]
+        /// The new index of each chapter that the novel had before.
+        public var places: [Int]
+    }
+
+    /// Adds the chapters of the source that the novel does not have yet, each at its place in the order of the source.
     /// A chapter that the source removed stays, so that its file and the place in it do not go.
-    /// - Returns: the number of new chapters.
     @discardableResult
-    public mutating func merge(_ online: [OnlineChapter], fileExtension: String = "html") -> Int {
-        var known = Set(chapters.compactMap(\.remote))
-        var added = 0
-        for chapter in online where known.insert(chapter.id).inserted {
-            let name = String(format: "chapters/%05d.%@", chapters.count + 1, fileExtension)
-            chapters.append(Chapter(title: chapter.title, path: name, remote: chapter.id))
-            added += 1
+    public mutating func merge(_ online: [OnlineChapter], fileExtension: String = "html") -> Merged {
+        let old = chapters
+        let inSource = Set(online.map(\.id))
+        var indices: [String: Int] = [:]
+        for (index, chapter) in old.enumerated() { if let remote = chapter.remote, indices[remote] == nil { indices[remote] = index } }
+        let known = online.compactMap { indices[$0.id] }
+        // When the source changed its order, a place between two old chapters means nothing. The new chapters go to the end.
+        let ordered = zip(known, known.dropFirst()).allSatisfy { $0 <= $1 }
+
+        // The new chapters that come before each old chapter. The last list is the end of the novel.
+        var before = Array(repeating: [Chapter](), count: old.count + 1)
+        var place = ordered ? known.first ?? old.count : old.count
+        var seen = Set<String>(), count = old.count
+        for chapter in online where seen.insert(chapter.id).inserted {
+            if let index = indices[chapter.id] {
+                guard ordered else { continue }
+                place = index + 1
+                // A chapter that the source removed stays next to the chapter before it.
+                while place < old.count, !(old[place].remote.map(inSource.contains) ?? false) { place += 1 }
+            } else {
+                count += 1
+                let name = String(format: "chapters/%05d.%@", count, fileExtension)
+                before[place].append(Chapter(title: chapter.title, path: name, remote: chapter.id))
+            }
         }
-        return added
+
+        var merged = Merged(added: [], places: [])
+        chapters = []
+        for (index, new) in before.enumerated() {
+            merged.added += chapters.count..<(chapters.count + new.count)
+            chapters += new
+            guard index < old.count else { continue }
+            merged.places.append(chapters.count)
+            chapters.append(old[index])
+        }
+        return merged
     }
 }
