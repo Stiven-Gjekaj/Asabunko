@@ -59,6 +59,16 @@ import Testing
         }
     }
 
+    @Test(arguments: [("Chapter 10.5", "Chapter 10.5"), ("Akira_Vol.1", "Akira Vol.1")])
+    func keepsTheDotInTheNameOfAFolder(name: String, title: String) throws {
+        let work = try temporaryFolder()
+        let source = work.appendingPathComponent(name, isDirectory: true)
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        try pngData(gray: 0.2).write(to: source.appendingPathComponent("1.png"))
+        let comic = try ComicImporter.importComic(from: source, into: work.appendingPathComponent("book"))
+        #expect(comic.title == title)
+    }
+
     @Test func importsAFolderOfImagesWithChapters() throws {
         let work = try temporaryFolder()
         let source = work.appendingPathComponent("Webtoon", isDirectory: true)
