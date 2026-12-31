@@ -21,7 +21,7 @@ The two tests that need real sources from the web did not run.
 After this update, sign in to your Paperback sources again. Their sign-in is
 now in the Keychain of the device.
 
-Books and files:
+### Books and files
 
 - MOBI, AZW3, EPUB, FB2, PDF, HTML, and TXT files with damage or with unusual
   data open more often, and do not stop the app. The app finds more encodings
@@ -30,7 +30,7 @@ Books and files:
   share keeps its author, its summary, and its direction.
 - A long text with no line breaks gets parts, and each paragraph shows once.
 
-Reading:
+### Reading
 
 - The reader keeps your place in more cases: after a turn of the device, after
   "Try again", in the history, in vertical text, and when a source adds a
@@ -41,7 +41,7 @@ Reading:
 - The search of a novel reads the words as the page shows them.
 - Reading aloud goes on in the next chapter.
 
-Sources:
+### Sources
 
 - A list of titles shows its error and a button to try again.
 - Downloads go on after the app starts again, and tell why a chapter failed.
@@ -53,7 +53,7 @@ Sources:
   finished state.
 - Secret settings of the sources are in the Keychain and not in a file.
 
-Library, backup, and trackers:
+### Library, backup, and trackers
 
 - A restore names the books that it removes. A backup that is not saved tells
   you so. The app keeps a copy of a library file that it cannot read.
