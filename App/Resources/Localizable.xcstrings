@@ -675,6 +675,22 @@
         }
       }
     },
+    "And %lld more": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほか%lld件"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以及另外 %lld 本"
+          }
+        }
+      }
+    },
     "Any": {
       "localizations": {
         "ja": {
@@ -5328,6 +5344,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "每当你读完的章节数增加时，追踪服务都会收到该数字。"
+          }
+        }
+      }
+    },
+    "These books are not in the backup. They and their files leave this device:": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の本はバックアップにありません。本とそのファイルはこの端末から削除されます:"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以下书籍不在备份中。它们及其文件将从此设备中删除："
           }
         }
       }

@@ -32,6 +32,9 @@ extension AppModel {
         backup.plan { FileManager.default.fileExists(atPath: folder(of: $0).path) }
     }
 
+    /// The titles of the books that a restore of the backup removes from the device.
+    func booksRemoved(by backup: Backup) -> [String] { plan(of: backup).removed(from: library).map(\.title) }
+
     /// Puts the backup in the place of the library. A book that is not in the backup leaves the device with its files. The code of each installed source downloads again.
     /// It gives the titles of the books from files that are not on this device.
     /// The books to import again, and the sources that did not install, such as with no network.
@@ -46,6 +49,7 @@ extension AppModel {
         // A restore is the way out of a library file that did not load.
         unlockLibrary()
         changeLibrary { $0 = plan.library }
+        // The dialog of the restore named these books.
         for book in removed { removeFolder(of: book.id) }
         var failed: [String] = []
         for installed in plan.library.installed {

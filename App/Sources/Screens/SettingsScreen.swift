@@ -160,7 +160,7 @@ struct SettingsScreen: View {
                     }
                 }
             } message: {
-                Text("The backup takes the place of your library and your sources. Your online books come back, and their chapters download again.")
+                Text(restoreText)
             }
             .confirmationDialog("Start a new library?", isPresented: $startingOver, titleVisibility: .visible) {
                 Button("Start a new library", role: .destructive) { app.startNewLibrary() }
@@ -173,6 +173,16 @@ struct SettingsScreen: View {
                 Text(message ?? "")
             }
         }
+    }
+
+    /// What the restore does, with the books that leave the device.
+    private var restoreText: String {
+        var text = String(localized: "The backup takes the place of your library and your sources. Your online books come back, and their chapters download again.")
+        let removed = pending.map(app.booksRemoved) ?? []
+        guard !removed.isEmpty else { return text }
+        text += "\n\n" + String(localized: "These books are not in the backup. They and their files leave this device:") + "\n" + removed.prefix(10).joined(separator: "\n")
+        if removed.count > 10 { text += "\n" + String(localized: "And \(removed.count - 10) more") }
+        return text
     }
 
     /// The date and the local time of a backup, with 24 hours, such as "2026-10-23 15-04-09".
