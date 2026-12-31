@@ -66,4 +66,8 @@ import Testing
         #expect(line.link.username == "me")
         #expect(line.link.url.absoluteString == "https://x.test/opds")
     }
+
+    @Test func readsASchemeWithACapitalLetter() {
+        #expect(SourceList.parse("Https://x.test/opds").map(\.link.url.absoluteString) == ["https://x.test/opds"])
+    }
 }

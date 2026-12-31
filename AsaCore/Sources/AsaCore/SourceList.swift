@@ -101,9 +101,11 @@ public enum SourceList {
             let line = raw.trimmingCharacters(in: .whitespaces)
             guard !line.isEmpty, !line.hasPrefix("#"),
                   let (address, username, password) = cutAccount(line.contains("://") ? line : "https://" + line),
-                  let parts = URLComponents(string: address),
-                  parts.scheme == "http" || parts.scheme == "https", parts.host?.isEmpty == false, let url = parts.url
+                  var parts = URLComponents(string: address), let scheme = parts.scheme?.lowercased(),
+                  scheme == "http" || scheme == "https", parts.host?.isEmpty == false
             else { continue }
+            parts.scheme = scheme
+            guard let url = parts.url else { continue }
             let key = url.absoluteString + "|" + (username ?? "")
             guard seen.insert(key).inserted else { continue }
             let old = existing.first { $0.url == url && $0.username == username }
