@@ -6,13 +6,10 @@ import Observation
 @MainActor
 @Observable
 final class Downloads {
-    struct Job: Hashable {
-        let book: Book.ID
-        let chapter: Int
-    }
+    typealias Job = DownloadQueue.Job
 
-    /// The chapters that wait, in order. The first one downloads now.
-    private(set) var queue: [Job] = []
+    /// The chapters that wait, and the one that downloads now.
+    private var queue = DownloadQueue()
     /// The pages of the chapter that downloads now.
     private(set) var progress: (done: Int, total: Int)?
     /// A number that changes when a chapter finishes, so that the screens read the files again.
@@ -20,18 +17,18 @@ final class Downloads {
     /// The chapters that did not download, with the reason.
     private(set) var failed: [Job: String] = [:]
     private var running = false
-    /// The download of the first job, so that a cancel can stop it.
+    /// The download of the active job, so that a cancel can stop it.
     private var current: Task<Void, Error>?
 
     func isWaiting(_ book: Book.ID, _ chapter: Int) -> Bool { queue.contains(Job(book: book, chapter: chapter)) }
-    func isActive(_ book: Book.ID, _ chapter: Int) -> Bool { queue.first == Job(book: book, chapter: chapter) }
+    func isActive(_ book: Book.ID, _ chapter: Int) -> Bool { queue.active == Job(book: book, chapter: chapter) }
     func fault(_ book: Book.ID, _ chapter: Int) -> String? { failed[Job(book: book, chapter: chapter)] }
     func failedCount(_ book: Book.ID) -> Int { failed.keys.filter { $0.book == book }.count }
 
     func enqueue(_ jobs: [Job], app: AppModel) {
         for job in jobs where !queue.contains(job) {
             failed[job] = nil
-            queue.append(job)
+            queue.add(job)
         }
         guard !running else { return }
         running = true
@@ -43,18 +40,14 @@ final class Downloads {
 
     /// Stops the downloads of a book: the chapters that wait, and the chapter that downloads now.
     func cancel(_ book: Book.ID) {
-        queue.removeAll { $0.book == book && $0 != queue.first }
-        if queue.first?.book == book { current?.cancel() }
+        if queue.cancel(book) { current?.cancel() }
         failed = failed.filter { $0.key.book != book }
     }
 
     /// Moves the chapters that wait or that failed to their new places in the book.
     func moveChapters(of book: Book.ID, to places: [Int]) {
-        func moved(_ job: Job) -> Job {
-            job.book == book && places.indices.contains(job.chapter) ? Job(book: book, chapter: places[job.chapter]) : job
-        }
-        queue = queue.map(moved)
-        failed = Dictionary(failed.map { (moved($0.key), $0.value) }, uniquingKeysWith: { first, _ in first })
+        queue.moveChapters(of: book, to: places)
+        failed = Dictionary(failed.map { ($0.key.moved(in: book, to: places), $0.value) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// Downloads the chapters of a book that did not download, again.
@@ -63,7 +56,7 @@ final class Downloads {
     }
 
     private func run(_ app: AppModel) async {
-        while let job = queue.first {
+        while let job = queue.start() {
             progress = (0, 0)
             let task = Task {
                 try await app.downloadChapter(job.book, index: job.chapter) { done, total in
@@ -71,18 +64,19 @@ final class Downloads {
                 }
             }
             current = task
+            var fault: String?
             do {
                 try await task.value
             } catch is CancellationError {
             } catch let error as URLError where error.code == .cancelled {
             } catch {
-                // The chapter can have a new place since the download started.
-                failed[queue.first ?? job] = error.localizedDescription
+                fault = error.localizedDescription
             }
             current = nil
             // A book that the user deleted while its chapter downloaded leaves no folder.
             if app.book(job.book) == nil { app.removeFolder(of: job.book) }
-            queue.removeFirst()
+            // The chapter can have a new place since the download started. A chapter that the user stopped has none.
+            if let place = queue.finish(), let fault { failed[place] = fault }
             progress = nil
             changes += 1
         }
