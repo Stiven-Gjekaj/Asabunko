@@ -53,7 +53,10 @@ public enum EPUBImporter {
         func resolve(_ href: String, in folder: String) -> String {
             let link = href.components(separatedBy: "#")[0]
             let path = normalize(folder + "/" + (link.removingPercentEncoding ?? link))
-            return known.contains(path) ? path : anyCase[path.lowercased()] ?? path
+            if known.contains(path) { return path }
+            // Some tools also write the name of the file in the archive with percent signs.
+            let raw = normalize(folder + "/" + link)
+            return known.contains(raw) ? raw : anyCase[path.lowercased()] ?? path
         }
 
         if FileManager.default.fileExists(atPath: content.appendingPathComponent("META-INF/encryption.xml").path),

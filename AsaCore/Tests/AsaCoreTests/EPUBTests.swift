@@ -53,6 +53,13 @@ private func chapter(_ text: String) -> Data {
         ])
     }
 
+    @Test func findsAFileWhoseNameHasAPercentSign() throws {
+        let item = "<item id=\"b\" href=\"part%20two.xhtml\" media-type=\"application/xhtml+xml\"/>"
+        let files = [("a.xhtml", chapter("a")), ("part%20two.xhtml", chapter("b"))]
+        let (_, folder) = try importZip("a.epub", epub(opf: opf(items: item, spine: "<itemref idref=\"b\"/>"), extra: files, opfPath: "content.opf"))
+        #expect(try Novel.load(from: folder).chapters.map(\.path) == ["content/a.xhtml", "content/part%20two.xhtml"])
+    }
+
     @Test func readsTheSpineTheTitlesOfTheNavAndTheCover() throws {
         let work = try temporaryFolder()
         let file = work.appendingPathComponent("book.epub")
