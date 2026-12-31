@@ -4,9 +4,9 @@ import Foundation
 public enum ChapterGroups {
     /// The chapters of one volume, by their place in the list.
     public struct Volume: Sendable, Equatable, Identifiable {
-        public var id: String { name }
-        /// "Volume 2", or "No volume" for the chapters with no volume.
-        public var name: String
+        public var id: String { number ?? "" }
+        /// "2" for volume 2. Nil for the chapters with no volume.
+        public var number: String?
         public var chapters: [Int]
     }
 
@@ -35,18 +35,15 @@ public enum ChapterGroups {
     /// The volumes in the order of their first chapter. Nil when no chapter has a volume,
     /// because then the volumes do not help.
     public static func volumes(_ titles: [String]) -> [Volume]? {
-        var order: [String] = []
-        var chapters: [String: [Int]] = [:]
-        var found = false
+        var order: [String?] = []
+        var chapters: [String?: [Int]] = [:]
         for (index, title) in titles.enumerated() {
             let number = volume(of: title)
-            if number != nil { found = true }
-            let name = number.map { "Volume \($0)" } ?? "No volume"
-            if chapters[name] == nil { order.append(name) }
-            chapters[name, default: []].append(index)
+            if chapters[number] == nil { order.append(number) }
+            chapters[number, default: []].append(index)
         }
-        guard found else { return nil }
-        return order.map { Volume(name: $0, chapters: chapters[$0]!) }
+        guard order.contains(where: { $0 != nil }) else { return nil }
+        return order.map { Volume(number: $0, chapters: chapters[$0]!) }
     }
 
     private static let numberPattern = try! NSRegularExpression(pattern: #"(?i)(?:(?<!\p{L})(?:ch(?:apter|\.)?|episode|ep\.?)|#)\s*(\d+(?:\.\d+)?)"#)

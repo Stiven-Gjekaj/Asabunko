@@ -358,7 +358,7 @@ struct LibraryScreen: View {
             switch result {
             case let .success(url?): sharing = SharedFile(url: url)
             case .success(nil): break
-            case let .failure(error): app.fault = "The file of \(book.title) was not made: \(error.localizedDescription)"
+            case let .failure(error): app.fault = String(localized: "The file of \(book.title) was not made: \(error.localizedDescription)")
             }
         }
     }

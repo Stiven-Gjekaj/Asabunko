@@ -60,7 +60,7 @@ struct SourceFormScreen: View {
                 form = try await source.form(id)
             } else {
                 form = try await source.settingsForm()
-                if form == nil { return fault = "This source has no settings." }
+                if form == nil { return fault = String(localized: "This source has no settings.") }
             }
             fault = nil
         } catch {

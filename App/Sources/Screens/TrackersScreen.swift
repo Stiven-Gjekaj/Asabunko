@@ -74,7 +74,7 @@ private struct TrackerSection: View {
             signedIn = true
         } catch ASWebAuthenticationSessionError.canceledLogin {
         } catch {
-            app.fault = "The sign-in to \(kind.name) did not work: \(error.localizedDescription)"
+            app.fault = String(localized: "The sign-in to \(kind.name) did not work: \(error.localizedDescription)")
         }
     }
 

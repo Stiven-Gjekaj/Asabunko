@@ -50,6 +50,22 @@
         }
       }
     },
+    "%@ did not install: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ をインストールできませんでした: %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "未能安装 %1$@：%2$@"
+          }
+        }
+      }
+    },
     "%@ did not load.": {
       "localizations": {
         "ja": {
@@ -62,6 +78,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 加载失败。"
+          }
+        }
+      }
+    },
+    "%@ did not move: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ を移せませんでした: %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "未能移动 %1$@：%2$@"
           }
         }
       }
@@ -800,6 +832,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Asabunko 无法读取这本书的文件。"
+          }
+        }
+      }
+    },
+    "Asabunko cannot run this kind of source.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Asabunko はこの種類のソースを実行できません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Asabunko 无法运行这种来源。"
           }
         }
       }
@@ -2948,6 +2996,22 @@
         }
       }
     },
+    "No volume": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "巻なし"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "无卷号"
+          }
+        }
+      }
+    },
     "Not found in this source": {
       "localizations": {
         "ja": {
@@ -4900,6 +4964,22 @@
         }
       }
     },
+    "The book did not move: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "本を移せませんでした: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "未能移动这本书：%@"
+          }
+        }
+      }
+    },
     "The book has DRM. Asabunko reads only books with no DRM.": {
       "localizations": {
         "ja": {
@@ -4944,6 +5024,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这本书已损坏，缺少包文件。"
+          }
+        }
+      }
+    },
+    "The book was not downloaded: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "本をダウンロードできませんでした: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "未能下载这本书：%@"
           }
         }
       }
@@ -5140,6 +5236,22 @@
         }
       }
     },
+    "The file of %@ was not made: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ のファイルを作成できませんでした: %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "未能生成 %1$@ 的文件：%2$@"
+          }
+        }
+      }
+    },
     "The file of the chapter is not on this device.": {
       "localizations": {
         "ja": {
@@ -5204,6 +5316,22 @@
         }
       }
     },
+    "The library was not saved: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ライブラリを保存できませんでした: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "未能保存书库：%@"
+          }
+        }
+      }
+    },
     "The list did not load": {
       "localizations": {
         "ja": {
@@ -5252,6 +5380,22 @@
         }
       }
     },
+    "The series was not added: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "シリーズを追加できませんでした: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "未能添加这个系列：%@"
+          }
+        }
+      }
+    },
     "The server answered with the code %lld.": {
       "localizations": {
         "ja": {
@@ -5268,6 +5412,22 @@
         }
       }
     },
+    "The server is not in the source list.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "このサーバーはソースのリストにありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "该服务器不在来源列表中。"
+          }
+        }
+      }
+    },
     "The server refused the user name or the password.": {
       "localizations": {
         "ja": {
@@ -5280,6 +5440,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "服务器拒绝了用户名或密码。"
+          }
+        }
+      }
+    },
+    "The sign-in to %@ did not work: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ にサインインできませんでした: %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "未能登录 %1$@：%2$@"
           }
         }
       }
@@ -5840,6 +6016,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "垂直滚动"
+          }
+        }
+      }
+    },
+    "Volume %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "第%@巻"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "第 %@ 卷"
           }
         }
       }

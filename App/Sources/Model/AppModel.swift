@@ -355,7 +355,7 @@ final class AppModel {
             try FileManager.default.moveItem(at: temporary, to: file)
             await importItems([file], publication: publication)
         } catch {
-            fault = "The book was not downloaded: \(error.localizedDescription)"
+            fault = String(localized: "The book was not downloaded: \(error.localizedDescription)")
         }
     }
 
@@ -383,7 +383,7 @@ final class AppModel {
             let result = await withCheckedContinuation { done in
                 Self.libraryWrites.async { done.resume(returning: Result { try LibraryStore.save(snapshot, to: file) }) }
             }
-            if case let .failure(error) = result { self?.fault = "The library was not saved: \(error.localizedDescription)" }
+            if case let .failure(error) = result { self?.fault = String(localized: "The library was not saved: \(error.localizedDescription)") }
             self?.updateShelf()
         }
     }
@@ -396,7 +396,7 @@ final class AppModel {
         do {
             try Self.libraryWrites.sync { try LibraryStore.save(library, to: libraryFile) }
         } catch {
-            fault = "The library was not saved: \(error.localizedDescription)"
+            fault = String(localized: "The library was not saved: \(error.localizedDescription)")
         }
         updateShelf()
     }

@@ -69,7 +69,7 @@ struct SourceListScreen: View {
                 Button(link.kind == .suwayomi ? "Show" : "Install") {
                     working.insert(info.id)
                     Task {
-                        do { try await app.install(info, from: link) } catch { app.fault = "\(info.name) did not install: \(error.localizedDescription)" }
+                        do { try await app.install(info, from: link) } catch { app.fault = String(localized: "\(info.name) did not install: \(error.localizedDescription)") }
                         working.remove(info.id)
                     }
                 }
@@ -394,7 +394,7 @@ struct OnlineSeriesScreen: View {
                                 do {
                                     try app.move(other.book, to: installed, details: details)
                                 } catch {
-                                    app.fault = "The book did not move: \(error.localizedDescription)"
+                                    app.fault = String(localized: "The book did not move: \(error.localizedDescription)")
                                 }
                             }
                             .font(Karla.font(15, .bold))
@@ -466,6 +466,7 @@ struct OnlineSeriesScreen: View {
         }
         if let shownVolumes {
             ForEach(newestFirst ? shownVolumes.reversed() : shownVolumes) { volume in
+                let name = volume.number.map { String(localized: "Volume \($0)") } ?? String(localized: "No volume")
                 Section {
                     DisclosureGroup {
                         ForEach(newestFirst ? volume.chapters.reversed() : volume.chapters, id: \.self) { index in
@@ -474,7 +475,7 @@ struct OnlineSeriesScreen: View {
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(volume.name).font(Karla.font(16, .bold))
+                                Text(name).font(Karla.font(16, .bold))
                                 Text(volume.chapters.count == 1 ? "1 chapter" : "\(volume.chapters.count) chapters")
                                     .font(Karla.font(12)).foregroundStyle(Palette.textSecondary)
                             }
@@ -482,7 +483,7 @@ struct OnlineSeriesScreen: View {
                             Button("Read") { Task { await open(chapter: start(of: volume), details: details) } }
                                 .font(Karla.font(14, .bold))
                                 .buttonStyle(.borderless)
-                                .accessibilityLabel("Read \(volume.name)")
+                                .accessibilityLabel("Read \(name)")
                         }
                     }
                     .listRowBackground(Palette.surface)
@@ -730,7 +731,7 @@ struct OnlineSeriesScreen: View {
         do {
             return try await app.add(details, from: installed, listed: listed)
         } catch {
-            app.fault = "The series was not added: \(error.localizedDescription)"
+            app.fault = String(localized: "The series was not added: \(error.localizedDescription)")
             return nil
         }
     }

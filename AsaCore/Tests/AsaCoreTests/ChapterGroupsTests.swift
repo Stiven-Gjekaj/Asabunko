@@ -15,7 +15,7 @@ import Testing
     @Test func groupsTheChaptersByVolumeInTheirOrder() {
         let titles = ["Vol. 1 Ch. 1", "Vol. 1 Ch. 2", "Vol. 2 Ch. 3", "Ch. 4", "Vol. 2 Ch. 5"]
         let volumes = ChapterGroups.volumes(titles)
-        #expect(volumes?.map(\.name) == ["Volume 1", "Volume 2", "No volume"])
+        #expect(volumes?.map(\.number) == ["1", "2", nil])
         #expect(volumes?.map(\.chapters) == [[0, 1], [2, 4], [3]])
     }
 

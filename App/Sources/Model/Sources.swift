@@ -186,7 +186,7 @@ extension AppModel {
                 try AidokuSource(info: installed.info, package: file, settings: settings, secrets: secrets, fetcher: appFetcher)
             }.value
         case .suwayomi:
-            guard let link = link(of: installed) else { throw SuwayomiServer.Failure.graphQL("The server is not in the source list.") }
+            guard let link = link(of: installed) else { throw SuwayomiServer.Failure.graphQL(String(localized: "The server is not in the source list.")) }
             source = SuwayomiSource(info: installed.info, server: SuwayomiServer(base: link.url, fetcher: Self.fetcher(for: link))) { request in
                 var request = request
                 if let value = AppModel.request(request.url!, source: link).value(forHTTPHeaderField: "Authorization") {
@@ -195,7 +195,7 @@ extension AppModel {
                 return request
             }
         default:
-            throw JSRuntimeError.script("Asabunko cannot run this kind of source.")
+            throw JSRuntimeError.script(String(localized: "Asabunko cannot run this kind of source."))
         }
         return source
     }
