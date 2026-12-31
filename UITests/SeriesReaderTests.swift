@@ -5,7 +5,7 @@ final class SeriesReaderTests: XCTestCase {
     private var app: XCUIApplication!
     private var library: SeededLibrary!
     private let id = UUID()
-    private let tall = CGSize(width: 800, height: 1200)
+    private let tall = CGSize(width: 800, height: 1200), wide = CGSize(width: 1200, height: 800)
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -24,6 +24,22 @@ final class SeriesReaderTests: XCTestCase {
         let tile = app.button(containing: "Test Series")
         XCTAssertTrue(tile.waitForExistence(timeout: 20))
         tile.tap()
+    }
+
+    /// The width of the page on the screen divided by its height.
+    private var shape: CGFloat {
+        let page = app.images["Page 1"].firstMatch
+        XCTAssertTrue(page.waitForExistence(timeout: 10))
+        sleep(2)
+        return page.frame.width / page.frame.height
+    }
+
+    func testTheNextChapterShowsItsOwnPageWhenBothChaptersHaveOnePage() throws {
+        try open([[tall], [wide]])
+        XCTAssertLessThan(shape, 1)
+        app.buttons["Next chapter"].tap()
+        XCTAssertGreaterThan(shape, 1, "The page of the second chapter shows.")
+        XCTAssertEqual(library.savedBook(id)["finished"] as? Bool, true, "The user read the one page of the last chapter.")
     }
 
     func testToOpenASeriesIsToReadIt() throws {

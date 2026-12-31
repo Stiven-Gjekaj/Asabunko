@@ -95,13 +95,17 @@ struct PageReader: View {
             case let .images(pages) where pages.isEmpty:
                 Text("This chapter has no pages.").font(Karla.font(16)).foregroundStyle(Palette.textSecondary)
             case let .images(pages):
-                switch mode {
-                case .vertical:
-                    VerticalReader(pages: pages, page: $page, onTap: toggleBars).ignoresSafeArea()
-                case .leftToRight, .rightToLeft:
-                    PagedReader(pages: pages, spreads: spreads, rightToLeft: mode == .rightToLeft, layout: layout, page: $page, onTap: tap)
-                        .ignoresSafeArea()
+                // Each chapter has a reader of its own, so no page of the last chapter stays.
+                Group {
+                    switch mode {
+                    case .vertical:
+                        VerticalReader(pages: pages, page: $page, onTap: toggleBars)
+                    case .leftToRight, .rightToLeft:
+                        PagedReader(pages: pages, spreads: spreads, rightToLeft: mode == .rightToLeft, layout: layout, page: $page, onTap: tap)
+                    }
                 }
+                .ignoresSafeArea()
+                .id(pages.first?.key)
             }
             if bars { chrome.transition(.opacity) }
         }
