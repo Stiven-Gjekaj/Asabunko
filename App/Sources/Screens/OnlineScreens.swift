@@ -5,14 +5,14 @@ import SwiftUI
 struct SourceListScreen: View {
     let link: SourceLink
     @Environment(AppModel.self) private var app
-    @State private var sources: [SourceInfo]?
-    @State private var fault: String?
+    /// The list has one page. The loader keeps its error and goes on when the screen leaves.
+    @State private var list = PageLoader<[SourceInfo], Never> { _, _ in false }
     @State private var filter = ""
     @State private var working: Set<String> = []
     @AppStorage("browse.adult") private var adult = false
 
     private var shown: [SourceInfo] {
-        (sources ?? []).filter { (adult || !$0.adult) && (filter.isEmpty || $0.name.localizedCaseInsensitiveContains(filter) || $0.language.localizedCaseInsensitiveContains(filter)) }
+        (list.content ?? []).filter { (adult || !$0.adult) && (filter.isEmpty || $0.name.localizedCaseInsensitiveContains(filter) || $0.language.localizedCaseInsensitiveContains(filter)) }
     }
 
     private var languages: [String] {
@@ -21,9 +21,9 @@ struct SourceListScreen: View {
 
     var body: some View {
         List {
-            if let fault {
-                ContentUnavailableView("The list did not load", systemImage: "wifi.exclamationmark", description: Text(fault))
-            } else if sources == nil {
+            if list.fault != nil {
+                PageFault(pages: list, title: "The list did not load")
+            } else if list.content == nil {
                 ProgressView().frame(maxWidth: .infinity)
             }
             ForEach(languages, id: \.self) { language in
@@ -40,6 +40,11 @@ struct SourceListScreen: View {
         .task { await load() }
         .refreshable { await load() }
         .onChange(of: BrowserChecks.shared.passes) { Task { await load() } }
+    }
+
+    /// The list loads again at each visit, and the old one stays until then.
+    private func load() async {
+        await list.load(keep: true) { .init(try await app.sources(in: link), next: nil) }
     }
 
     private func row(_ info: SourceInfo) -> some View {
@@ -73,15 +78,6 @@ struct SourceListScreen: View {
             }
         }
         .accessibilityElement(children: .combine)
-    }
-
-    private func load() async {
-        do {
-            sources = try await app.sources(in: link)
-            fault = nil
-        } catch {
-            fault = error.localizedDescription
-        }
     }
 }
 
