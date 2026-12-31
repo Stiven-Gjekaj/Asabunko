@@ -36,9 +36,11 @@ TEST_RUNNER_SERVER_URL="http://127.0.0.1:$port" TEST_RUNNER_OPDS_URL="http://127
   -derivedDataPath build/derived -resultBundlePath build/ui-tests.xcresult test $only > "$log" 2>&1 &
 run=$!
 
+# Xcode writes this line only when the run comes to its end.
+summary="Test Suite '\(Selected\|All\) tests' \(passed\|failed\)"
 # Xcode can stay alive after the tests end. When the summary is in the log, it has 90 seconds to stop.
 while kill -0 $run 2>/dev/null; do
-  if grep -q "Test Suite '\(Selected\|All\) tests' \(passed\|failed\)" "$log" 2>/dev/null; then
+  if grep -q "$summary" "$log" 2>/dev/null; then
     waited=0
     while kill -0 $run 2>/dev/null && [ $waited -lt 90 ]; do sleep 5; waited=$((waited + 5)); done
     kill $run 2>/dev/null || true
@@ -54,4 +56,8 @@ passed=$(grep -c "Test Case .* passed" "$log" || true)
 failed=$(grep -c "Test Case .* failed" "$log" || true)
 grep -E "error:|Test Case .* failed" "$log" | cut -c1-300 || true
 echo "$passed passed, $failed failed. The full log is in $log."
+if ! grep -q "$summary" "$log"; then
+  echo "The run stopped before its end. Some tests did not run." >&2
+  exit 1
+fi
 [ "$failed" -eq 0 ] && [ "$passed" -gt 0 ]
