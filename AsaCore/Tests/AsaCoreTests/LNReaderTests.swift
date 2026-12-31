@@ -199,6 +199,40 @@ private let site: [String: (Int, String, String)] = [
         #expect(await source.settingValues() == ["one": .text("1"), "five": .text("5"), "on": .toggle(true), "size": .select("1")])
     }
 
+    /// A text setting can be a password or a token.
+    @Test func keepsTheTextSettingsInTheSecretsOfTheDevice() async throws {
+        let code = """
+        const { storage } = require('@libs/storage');
+        exports.default = { id: 's', name: 'S', site: 'https://s.test/', version: '1', async popularNovels() { return []; }, async searchNovels() { return []; },
+          async parseNovel(path) { return { path, name: storage.get('token') || 'none', chapters: [] }; }, async parseChapter() { return ''; },
+          pluginSettings: { token: { value: '', label: 'Token' }, on: { value: false, label: 'On', type: 'Switch' },
+            size: { value: 's', label: 'Size', type: 'Select', options: [{ label: 'Small', value: 's' }, { label: 'Large', value: 'l' }] } } };
+        """
+        let info = SourceInfo(id: "s", name: "S", language: "English", version: "1", icon: nil, code: URL(string: "https://x.test/s.js")!, novels: true)
+        let file = try temporaryFolder().appendingPathComponent("settings.json")
+        func open(_ box: SecretBox) async throws -> LNReaderPlugin {
+            try await LNReaderPlugin(info: info, code: code, settings: file, secrets: box.secrets, fetcher: fixedFetcher([:]))
+        }
+        func text() throws -> String { try String(contentsOf: file, encoding: .utf8) }
+        let values: [String: OptionValue] = ["token": .text("my-secret"), "on": .toggle(true), "size": .select("l")]
+
+        // The file of an older version has each value. The device refuses the secret, so the only copy stays in the file.
+        try Data(#"{"token":"my-secret","on":true,"size":"l"}"#.utf8).write(to: file)
+        #expect(try await open(SecretBox(works: false)).settingValues() == values)
+        #expect(try text().contains("my-secret"))
+
+        let box = SecretBox()
+        let moved = try await open(box)
+        #expect(await moved.settingValues() == values)
+        #expect(try !text().contains("my-secret") && text().contains("size"))
+        #expect(try await open(box).details(of: OnlineSeries(id: "n", title: "N")).series.title == "my-secret")
+
+        await moved.setSetting("token", .text("other-secret"))
+        await moved.setSetting("on", .toggle(false))
+        #expect(try !text().contains("other-secret"))
+        #expect(try await open(box).settingValues() == ["token": .text("other-secret"), "on": .toggle(false), "size": .select("l")])
+    }
+
     /// Reads a real plugin from the web. It runs only with ASABUNKO_LIVE=1, because it needs the network.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ASABUNKO_LIVE"] == "1"))
     func readsARealPlugin() async throws {

@@ -36,6 +36,8 @@ struct SecretValues<Value: Codable & Equatable> {
         }
     }
 
+    var all: [String: Value] { values }
+
     /// Adds a value that was in the file until now.
     mutating func move(_ value: Value, for key: String) {
         values[key] = value

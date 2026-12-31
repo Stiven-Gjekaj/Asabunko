@@ -31,8 +31,8 @@ public final class LNReaderPlugin: OnlineSource, @unchecked Sendable {
     private let runtime: JSRuntime
     private let paged: Bool
     private let imageHeaders: [String: String]
-    /// The file of the values of the settings, or nil to keep them only in memory.
-    private let settingsFile: URL?
+    /// The values of the settings that the app keeps.
+    private let settings: LNReaderSettings
 
     private struct Loaded: Decodable {
         let id: String
@@ -43,22 +43,31 @@ public final class LNReaderPlugin: OnlineSource, @unchecked Sendable {
         let imageHeaders: [String: String]
     }
 
-    public init(info: SourceInfo, code: String, settings: URL? = nil, fetcher: @escaping Fetcher) async throws {
+    /// `settings` is the file of the values of the settings, or nil to keep them only in memory. `secrets` keep the text values.
+    public init(info: SourceInfo, code: String, settings file: URL? = nil, secrets: SourceSecrets? = nil, fetcher: @escaping Fetcher) async throws {
         runtime = try JSRuntime(name: "lnreader.\(info.id)", fetcher: fetcher)
-        settingsFile = settings
+        settings = LNReaderSettings(file: file, secrets: secrets)
         guard let url = Bundle.module.url(forResource: "lnreader", withExtension: "js") else { throw JSRuntimeError.script("No lnreader.js") }
         try runtime.evaluate(try String(contentsOf: url, encoding: .utf8), url: "lnreader.js")
         // The plugin reads its settings from the storage, so the saved values go in first.
-        if let saved = settings.flatMap({ try? Data(contentsOf: $0) }) {
-            _ = try await runtime.invoke("(json) => { const v = JSON.parse(json); for (const k of Object.keys(v)) __storage.set(k, v[k]); return true; }",
-                                         [String(decoding: saved, as: UTF8.self)])
-        }
+        try await Self.store(settings.values, in: runtime)
         let loaded = try await runtime.invoke(Loaded.self, "__loadPlugin", [code])
         self.info = info
         self.site = loaded.site.flatMap { URL(lenient: $0) }
         self.paged = loaded.paged
         self.imageHeaders = loaded.imageHeaders
+        // Only the plugin tells which of the values in the file of an older version are texts.
+        settings.moveTexts(Set(await settingOptions().filter(Self.isText).map(\.id)))
     }
+
+    /// Puts values into the storage of the plugin.
+    private static func store(_ values: [String: Any], in runtime: JSRuntime) async throws {
+        guard !values.isEmpty else { return }
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: values), as: UTF8.self)
+        _ = try await runtime.invoke("(json) => { const v = JSON.parse(json); for (const k of Object.keys(v)) __storage.set(k, v[k]); return true; }", [json])
+    }
+
+    private static func isText(_ option: SourceOption) -> Bool { if case .text = option.kind { true } else { false } }
 
     public var canShowLatest: Bool { true }
 
@@ -255,14 +264,55 @@ public final class LNReaderPlugin: OnlineSource, @unchecked Sendable {
     }
 
     public func setSetting(_ id: String, _ value: OptionValue) async {
-        let raw = (await settingOptions()).first { $0.id == id }?.raw ?? ""
-        let javaScript = Self.javaScript(value, raw: raw)
-        guard let json = try? JSONSerialization.data(withJSONObject: [id: javaScript]) else { return }
-        _ = try? await runtime.invoke("(json) => { const v = JSON.parse(json); for (const k of Object.keys(v)) __storage.set(k, v[k]); return true; }",
-                                      [String(decoding: json, as: UTF8.self)])
-        guard let settingsFile else { return }
-        var saved = (try? Data(contentsOf: settingsFile)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
-        saved[id] = javaScript
-        if let data = try? JSONSerialization.data(withJSONObject: saved) { try? data.write(to: settingsFile, options: .atomic) }
+        let option = (await settingOptions()).first { $0.id == id }
+        let javaScript = Self.javaScript(value, raw: option?.raw ?? "")
+        try? await Self.store([id: javaScript], in: runtime)
+        settings.set(id, javaScript, isText: option.map(Self.isText) ?? true)
+    }
+}
+
+/// The values of the settings of one plugin. They stay in a file next to its code.
+/// A text can be a password or a token, so the texts stay in the secrets of the device.
+private final class LNReaderSettings: @unchecked Sendable {
+    /// The values in the file. It has a text only until the secrets have it.
+    private var plain: [String: Any]
+    private var texts: SecretValues<String>
+    private let file: URL?
+    private let lock = NSLock()
+
+    init(file: URL?, secrets: SourceSecrets?) {
+        self.file = file
+        plain = file.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+        texts = SecretValues(secrets, old: [:])
+    }
+
+    var values: [String: Any] { lock.withLock { plain.merging(texts.all) { old, _ in old } } }
+
+    /// Moves the texts in the file of an older version to the secrets.
+    func moveTexts(_ ids: Set<String>) {
+        lock.withLock {
+            let old = plain.filter { ids.contains($0.key) }.compactMapValues { $0 as? String }
+            guard !old.isEmpty else { return }
+            for (id, text) in old { move(text, for: id) }
+            save()
+        }
+    }
+
+    func set(_ id: String, _ value: Any, isText: Bool) {
+        lock.withLock {
+            if isText, let text = value as? String { move(text, for: id) } else { plain[id] = value }
+            save()
+        }
+    }
+
+    private func move(_ text: String, for id: String) {
+        plain[id] = nil
+        texts.move(text, for: id)
+    }
+
+    private func save() {
+        let values = plain.merging(texts.left) { value, _ in value }
+        guard let file, let data = try? JSONSerialization.data(withJSONObject: values) else { return }
+        try? data.write(to: file, options: .atomic)
     }
 }

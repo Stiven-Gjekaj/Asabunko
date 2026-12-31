@@ -167,7 +167,8 @@ extension AppModel {
             let code = try Data(contentsOf: file)
             source = try await LNReaderPlugin(
                 info: installed.info, code: String(decoding: code, as: UTF8.self),
-                settings: file.deletingPathExtension().appendingPathExtension("settings.json"), fetcher: appFetcher
+                settings: file.deletingPathExtension().appendingPathExtension("settings.json"),
+                secrets: Self.secrets(of: installed), fetcher: appFetcher
             )
         case .paperback:
             let file = codeFile(of: installed)
