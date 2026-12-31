@@ -135,20 +135,76 @@ public struct Tracker: Sendable {
         }
     }
 
-    /// Tells the tracker the number of chapters that the user read.
-    public func setProgress(of link: TrackLink, chapters: Int, finished: Bool) async throws {
+    /// The entry of a title in the list of the user.
+    private struct Entry {
+        /// The number of chapters that the user read. It is 0 when the title is not in the list.
+        var read = 0
+        /// The status in the words of the site, or nil when the title is not in the list.
+        var status: String?
+        /// The number of chapters of the title, or nil while the series goes on.
+        var total: Int?
+    }
+
+    /// The entry that the site has now. An answer that the app cannot read is a fault, because
+    /// the app must not take it for an entry with no chapters.
+    private func entry(of id: Int) async throws -> Entry {
         switch kind {
         case .anilist:
+            _ = try signed(URLRequest(url: url("https://graphql.anilist.co", test: "graphql")))
+            let answer = try await graphQL("""
+            query ($id: Int) { Media(id: $id, type: MANGA) { chapters mediaListEntry { progress status } } }
+            """, ["id": id])
+            guard let media = (answer["data"] as? [String: Any])?["Media"] as? [String: Any], let item = media["mediaListEntry"] else {
+                throw TrackerError.refused("no entry")
+            }
+            var entry = Entry(total: media["chapters"] as? Int)
+            if !(item is NSNull) {
+                guard let item = item as? [String: Any], let read = item["progress"] as? Int else { throw TrackerError.refused("no entry") }
+                entry.read = read
+                entry.status = item["status"] as? String
+            }
+            return entry
+        case .myanimelist:
+            var parts = URLComponents(url: url("https://api.myanimelist.net/v2/manga/\(id)", test: "manga/\(id)"), resolvingAgainstBaseURL: false)!
+            parts.queryItems = [URLQueryItem(name: "fields", value: "num_chapters,my_list_status")]
+            let answer = try await json(try signed(URLRequest(url: parts.url!)))
+            guard answer["id"] is Int else { throw TrackerError.refused("no entry") }
+            let total = answer["num_chapters"] as? Int
+            var entry = Entry(total: total == 0 ? nil : total)
+            if let item = answer["my_list_status"] {
+                guard let item = item as? [String: Any], let read = item["num_chapters_read"] as? Int else { throw TrackerError.refused("no entry") }
+                entry.read = read
+                entry.status = item["status"] as? String
+            }
+            return entry
+        }
+    }
+
+    /// Tells the tracker the number of chapters that the user read, when it is higher than the number of the site.
+    /// The app reads the entry of the site first, because the user can read in another place too.
+    /// The status is "completed" only when the user read each chapter that the site counts.
+    /// A title that is complete, or that the user reads again, keeps its status.
+    /// - Returns: the number that the site has after the call.
+    @discardableResult
+    public func setProgress(of link: TrackLink, chapters: Int) async throws -> Int {
+        let entry = try await entry(of: link.id)
+        guard chapters > entry.read else { return entry.read }
+        let complete = entry.total.map { chapters >= $0 } ?? false
+        switch kind {
+        case .anilist:
+            let kept = entry.status.flatMap { ["COMPLETED", "REPEATING"].contains($0) ? $0 : nil }
             _ = try await graphQL("""
             mutation ($id: Int, $progress: Int, $status: MediaListStatus) { SaveMediaListEntry(mediaId: $id, progress: $progress, status: $status) { id progress } }
-            """, ["id": link.id, "progress": chapters, "status": finished ? "COMPLETED" : "CURRENT"])
+            """, ["id": link.id, "progress": chapters, "status": complete ? "COMPLETED" : kept ?? "CURRENT"])
         case .myanimelist:
             var request = try signed(URLRequest(url: url("https://api.myanimelist.net/v2/manga/\(link.id)/my_list_status", test: "manga/\(link.id)/my_list_status")))
             request.httpMethod = "PATCH"
             request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-            request.httpBody = Self.form(["num_chapters_read": String(chapters), "status": finished ? "completed" : "reading"])
+            let status = complete || entry.status == "completed" ? "completed" : "reading"
+            request.httpBody = Self.form(["num_chapters_read": String(chapters), "status": status])
             _ = try await json(request)
         }
+        return chapters
     }
 
     // MARK: The requests

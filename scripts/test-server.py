@@ -364,6 +364,12 @@ TRACKED = {}
 TRACKER_TITLES = [{"id": 101, "title": "Aidoku Sunrise", "chapters": 1}, {"id": 102, "title": "Sunrise at Sea", "chapters": 30}]
 
 
+def tracked(kind, title):
+    """The entry of a title in the list of the user, or None."""
+    entry = TRACKED.get(kind)
+    return entry if entry and entry["id"] == title else None
+
+
 def tracker_search(words):
     return [t for t in TRACKER_TITLES if words.lower() in t["title"].lower()]
 
@@ -403,6 +409,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(json.dumps({"errors": [{"message": "Invalid token"}]}).encode(), "application/json")
                 TRACKED["anilist"] = {"id": variables.get("id"), "progress": variables.get("progress"), "status": variables.get("status")}
                 return self.reply(json.dumps({"data": {"SaveMediaListEntry": {"id": 1, "progress": variables.get("progress")}}}).encode(), "application/json")
+            if "mediaListEntry" in query:
+                title = next((t for t in TRACKER_TITLES if t["id"] == variables.get("id")), None)
+                entry = tracked("anilist", variables.get("id"))
+                media = title and {"chapters": title["chapters"], "mediaListEntry": entry and {"progress": entry["progress"], "status": entry["status"]}}
+                return self.reply(json.dumps({"data": {"Media": media}}).encode(), "application/json")
             media = [{"id": t["id"], "chapters": t["chapters"], "title": {"userPreferred": t["title"]}} for t in tracker_search(variables.get("search", ""))]
             return self.reply(json.dumps({"data": {"Page": {"media": media}}}).encode(), "application/json")
         if path == "/trackers/myanimelist/token":
@@ -454,6 +465,21 @@ class Handler(BaseHTTPRequestHandler):
             words = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("q", [""])[0]
             data = [{"node": {"id": t["id"], "title": t["title"], "num_chapters": t["chapters"]}} for t in tracker_search(words)]
             return self.reply(json.dumps({"data": data}).encode(), "application/json")
+        if path.startswith("/trackers/myanimelist/manga/"):
+            if self.headers.get("Authorization") != "Bearer mal-token":
+                return self.reply(b'{"error": "invalid_token"}', "application/json", 401)
+            number = int(path.split("/")[4])
+            title = next(t for t in TRACKER_TITLES if t["id"] == number)
+            answer = {"id": number, "title": title["title"], "num_chapters": title["chapters"]}
+            entry = tracked("myanimelist", number)
+            if entry:
+                answer["my_list_status"] = {"num_chapters_read": entry["progress"], "status": entry["status"]}
+            return self.reply(json.dumps(answer).encode(), "application/json")
+        # /control/tracked?kind=anilist&id=101&progress=50&status=COMPLETED puts an entry into the list of the user.
+        if path == "/control/tracked":
+            query = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).items()}
+            TRACKED[query["kind"]] = {"id": int(query["id"]), "progress": int(query["progress"]), "status": query["status"]}
+            return self.reply(b"ok", "text/plain")
         if path == "/trackers/state":
             return self.reply(json.dumps(TRACKED).encode(), "application/json")
         # The sign-in page of the small OAuth server sends the browser to the redirect URI with a code.

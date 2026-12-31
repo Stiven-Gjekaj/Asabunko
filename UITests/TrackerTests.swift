@@ -65,6 +65,16 @@ final class TrackerTests: XCTestCase {
             return entry["id"] as? Int == 101 && entry["progress"] as? Int == 1 && entry["status"] as? String == "COMPLETED"
         }
         wait(for: [sent], timeout: 15)
+
+        // The user read more on another device. A new link of the book does not take that away.
+        _ = try Data(contentsOf: URL(string: server + "/control/tracked?kind=anilist&id=101&progress=50&status=COMPLETED")!)
+        app.button(containing: "Aidoku Sunrise").press(forDuration: 1.2)
+        app.buttons["Track"].tap()
+        XCTAssertTrue(hit.waitForExistence(timeout: 15))
+        hit.tap()
+        sleep(4)
+        let state = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(string: server + "/trackers/state")!)) as? [String: Any]
+        XCTAssertEqual((state?["anilist"] as? [String: Any])?["progress"] as? Int, 50, "AniList keeps the higher number.")
     }
 
     /// Reads the state of the fake trackers until the check is true.

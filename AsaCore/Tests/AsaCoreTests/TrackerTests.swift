@@ -22,6 +22,53 @@ private final class FakeSite: @unchecked Sendable {
     }
 }
 
+/// A site that keeps one entry of the user, as AniList and MyAnimeList do.
+private final class FakeList: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: (read: Int, status: String)?
+    private let total: Int?
+
+    init(read: Int, status: String, total: Int? = nil) { value = (read, status); self.total = total }
+    /// A list that does not have the title.
+    init(total: Int? = nil) { self.total = total }
+
+    var entry: String { lock.withLock { value.map { "\($0.read) \($0.status)" } ?? "none" } }
+
+    var fetcher: Fetcher {
+        { [self] request in
+            let answer: [String: Any] = lock.withLock {
+                if request.url!.host == "graphql.anilist.co" {
+                    let sent = (try? JSONSerialization.jsonObject(with: request.httpBody ?? Data())) as? [String: Any]
+                    let variables = sent?["variables"] as? [String: Any] ?? [:]
+                    if let read = variables["progress"] as? Int, let status = variables["status"] as? String {
+                        value = (read, status)
+                        return ["data": ["SaveMediaListEntry": ["id": 1, "progress": read]]]
+                    }
+                    let item: Any = value.map { ["progress": $0.read, "status": $0.status] as [String: Any] } ?? NSNull()
+                    return ["data": ["Media": ["chapters": total ?? NSNull(), "mediaListEntry": item] as [String: Any]]]
+                }
+                if request.httpMethod == "PATCH" {
+                    let sent = Dictionary(uniqueKeysWithValues: (URLComponents(string: "x://x?" + body(request))?.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+                    value = (Int(sent["num_chapters_read"] ?? "") ?? -1, sent["status"] ?? "")
+                    return ["status": sent["status"] ?? ""]
+                }
+                var title: [String: Any] = ["id": 7, "title": "Sunrise", "num_chapters": total ?? 0]
+                if let value { title["my_list_status"] = ["num_chapters_read": value.read, "status": value.status] as [String: Any] }
+                return title
+            }
+            return (try JSONSerialization.data(withJSONObject: answer), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+    }
+
+    /// Sends a number of chapters, and gives the entry of the site after it.
+    func send(_ chapters: Int, to kind: TrackerKind) async throws -> String {
+        let link = TrackLink(kind: kind, id: 7, title: "Sunrise")
+        let answer = try await Tracker(kind: kind, clientID: "1", token: "t", fetcher: fetcher).setProgress(of: link, chapters: chapters)
+        #expect(entry.hasPrefix("\(answer) "), "The app gets the number that the site has.")
+        return entry
+    }
+}
+
 private func body(_ request: URLRequest) -> String { String(decoding: request.httpBody ?? Data(), as: UTF8.self) }
 
 @Suite struct TrackerTests {
@@ -39,10 +86,14 @@ private func body(_ request: URLRequest) -> String { String(decoding: request.ht
     }
 
     @Test func sendsTheProgressToAniListWithTheToken() async throws {
-        let site = FakeSite { _ in (200, ["data": ["SaveMediaListEntry": ["id": 1, "progress": 3]]]) }
+        let site = FakeSite { request in
+            body(request).contains("SaveMediaListEntry") ? (200, ["data": ["SaveMediaListEntry": ["id": 1, "progress": 3]]])
+                : (200, ["data": ["Media": ["chapters": NSNull(), "mediaListEntry": NSNull()]]])
+        }
         let tracker = Tracker(kind: .anilist, clientID: "1", token: "abc", fetcher: site.fetcher)
-        try await tracker.setProgress(of: TrackLink(kind: .anilist, id: 7, title: "Sunrise"), chapters: 3, finished: false)
-        let request = try #require(site.requests.first)
+        try await tracker.setProgress(of: TrackLink(kind: .anilist, id: 7, title: "Sunrise"), chapters: 3)
+        #expect(site.requests.count == 2, "The app reads the entry, and then changes it.")
+        let request = try #require(site.requests.last)
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer abc")
         let sent = try #require(try JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: Any])
         let variables = try #require(sent["variables"] as? [String: Any])
@@ -55,7 +106,7 @@ private func body(_ request: URLRequest) -> String { String(decoding: request.ht
         let site = FakeSite { _ in (200, [:]) }
         let tracker = Tracker(kind: .anilist, clientID: "1", token: nil, fetcher: site.fetcher)
         await #expect(throws: TrackerError.notSignedIn) {
-            try await tracker.setProgress(of: TrackLink(kind: .anilist, id: 7, title: "S"), chapters: 1, finished: false)
+            try await tracker.setProgress(of: TrackLink(kind: .anilist, id: 7, title: "S"), chapters: 1)
         }
         #expect(site.requests.isEmpty, "No request goes out with no token.")
     }
@@ -93,17 +144,56 @@ private func body(_ request: URLRequest) -> String { String(decoding: request.ht
     @Test func searchesAndPatchesMyAnimeListAtATestServer() async throws {
         let site = FakeSite { request in
             if request.httpMethod == "PATCH" { return (200, ["status": "reading", "num_chapters_read": 4]) }
+            if request.url?.lastPathComponent == "21" { return (200, ["id": 21, "title": "Sunrise", "num_chapters": 4]) }
             return (200, ["data": [["node": ["id": 21, "title": "Sunrise", "num_chapters": 0]]]])
         }
         let base = URL(string: "http://127.0.0.1:9/trackers")!
         let tracker = Tracker(kind: .myanimelist, clientID: "cid", token: "t", fetcher: site.fetcher, base: base)
         #expect(try await tracker.search("Sunrise") == [TrackerHit(id: 21, title: "Sunrise", chapters: nil)], "Zero chapters means that the count is not known.")
-        try await tracker.setProgress(of: TrackLink(kind: .myanimelist, id: 21, title: "Sunrise"), chapters: 4, finished: true)
-        let (search, patch) = (site.requests[0], site.requests[1])
+        try await tracker.setProgress(of: TrackLink(kind: .myanimelist, id: 21, title: "Sunrise"), chapters: 4)
+        let (search, read, patch) = (site.requests[0], site.requests[1], site.requests[2])
         #expect(search.url?.path == "/trackers/myanimelist/manga")
         #expect(search.value(forHTTPHeaderField: "Authorization") == "Bearer t")
+        #expect(read.url?.path == "/trackers/myanimelist/manga/21")
         #expect(patch.url?.path == "/trackers/myanimelist/manga/21/my_list_status")
         #expect(body(patch) == "num_chapters_read=4&status=completed")
+    }
+
+    @Test func doesNotTakeTheProgressOfTheSiteDown() async throws {
+        #expect(try await FakeList(read: 100, status: "COMPLETED", total: 100).send(5, to: .anilist) == "100 COMPLETED")
+        #expect(try await FakeList(read: 100, status: "completed", total: 100).send(5, to: .myanimelist) == "100 completed")
+        #expect(try await FakeList(read: 100, status: "CURRENT").send(100, to: .anilist) == "100 CURRENT")
+    }
+
+    @Test func sendsAHigherNumberThanTheSiteHas() async throws {
+        #expect(try await FakeList(read: 4, status: "PAUSED").send(5, to: .anilist) == "5 CURRENT")
+        #expect(try await FakeList(read: 4, status: "on_hold").send(5, to: .myanimelist) == "5 reading")
+        #expect(try await FakeList().send(5, to: .anilist) == "5 CURRENT", "The title was not in the list.")
+        #expect(try await FakeList().send(5, to: .myanimelist) == "5 reading")
+    }
+
+    @Test func keepsTheStatusOfATitleThatIsCompleteOrThatTheUserReadsAgain() async throws {
+        #expect(try await FakeList(read: 4, status: "REPEATING", total: 9).send(5, to: .anilist) == "5 REPEATING")
+        #expect(try await FakeList(read: 4, status: "COMPLETED").send(5, to: .anilist) == "5 COMPLETED")
+        #expect(try await FakeList(read: 4, status: "completed").send(5, to: .myanimelist) == "5 completed")
+    }
+
+    @Test func completesATitleOnlyWhenTheSiteCountsNoMoreChapters() async throws {
+        for (total, anilist, myanimelist) in [(nil, "CURRENT", "reading"), (12, "CURRENT", "reading"), (10, "COMPLETED", "completed")] as [(Int?, String, String)] {
+            #expect(try await FakeList(read: 9, status: "CURRENT", total: total).send(10, to: .anilist) == "10 \(anilist)")
+            #expect(try await FakeList(read: 9, status: "reading", total: total).send(10, to: .myanimelist) == "10 \(myanimelist)")
+        }
+    }
+
+    @Test func changesNothingWhenItCannotReadTheEntry() async {
+        for kind in TrackerKind.allCases {
+            let site = FakeSite { _ in (200, ["data": ["x": 1]]) }
+            let tracker = Tracker(kind: kind, clientID: "1", token: "t", fetcher: site.fetcher)
+            await #expect(throws: TrackerError.refused("no entry")) {
+                try await tracker.setProgress(of: TrackLink(kind: kind, id: 7, title: "S"), chapters: 5)
+            }
+            #expect(site.requests.count == 1)
+        }
     }
 
     @Test func treatsAnExpiredTokenAsSignedOut() async {

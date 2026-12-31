@@ -23,7 +23,7 @@ enum TrackerAccounts {
 }
 
 extension AppModel {
-    /// Sends the progress of a book to each of its trackers. A tracker gets only a number that goes up.
+    /// Sends the progress of a book to each of its trackers. A tracker gets only a number that is higher than its own.
     /// A failed call tries again at the next change of the book.
     func sendProgress(of id: Book.ID) {
         guard let book = book(id), !book.tracking.isEmpty else { return }
@@ -33,11 +33,11 @@ extension AppModel {
             else { continue }
             Task {
                 do {
-                    try await TrackerAccounts.tracker(link.kind).setProgress(of: link, chapters: chapters, finished: book.finished)
+                    let now = try await TrackerAccounts.tracker(link.kind).setProgress(of: link, chapters: chapters)
                     changeLibrary { library in
                         guard let index = library.books.firstIndex(where: { $0.id == id }),
                               let place = library.books[index].tracking.firstIndex(where: { $0.kind == link.kind }) else { return }
-                        library.books[index].tracking[place].sent = max(library.books[index].tracking[place].sent, chapters)
+                        library.books[index].tracking[place].sent = max(library.books[index].tracking[place].sent, now)
                     }
                 } catch TrackerError.notSignedIn {
                     fault = String(localized: "Sign in to \(link.kind.name) again in Settings to send your progress.")
