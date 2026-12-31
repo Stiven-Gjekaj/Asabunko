@@ -58,6 +58,17 @@ import Testing
         #expect(try Data(contentsOf: copy) == Data(contentsOf: url))
     }
 
+    @Test func keepsOneCopyOfADamagedLibrary() throws {
+        let url = try temporaryFolder().appendingPathComponent("library.json")
+        try Data("damaged".utf8).write(to: url)
+        let first = try LibraryStore.keepBroken(url, at: Date(timeIntervalSince1970: 1_800_000_000))
+        #expect(try LibraryStore.keepBroken(url, at: Date(timeIntervalSince1970: 1_800_000_100)).lastPathComponent == first.lastPathComponent)
+        try Data("damaged again".utf8).write(to: url)
+        let second = try LibraryStore.keepBroken(url, at: Date(timeIntervalSince1970: 1_800_000_200))
+        #expect(second.lastPathComponent != first.lastPathComponent)
+        #expect(try Data(contentsOf: second) == Data("damaged again".utf8))
+    }
+
     @Test func movesThePlacesOfABookWithItsChapters() {
         let book = Book(title: "A", format: .novel, fileName: "a", pageCount: 3, page: 1), other = Book(title: "B", format: .novel, fileName: "b", pageCount: 3, page: 1)
         var library = Library(books: [book, other])

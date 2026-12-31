@@ -404,11 +404,16 @@ public enum LibraryStore {
     }
 
     /// Copies a library file that the app cannot read next to it, as library.broken-<date>.json,
-    /// so that no save can write over it. It gives the URL of the copy.
+    /// so that no save can write over it. When a copy of the same file is there, it stays the only one.
+    /// It gives the URL of the copy.
     @discardableResult
     public static func keepBroken(_ url: URL, at date: Date = .now) throws -> URL {
+        let folder = url.deletingLastPathComponent()
+        let copies = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.hasPrefix("library.broken-") }
+        if let same = copies.first(where: { FileManager.default.contentsEqual(atPath: $0.path, andPath: url.path) }) { return same }
         let stamp = date.formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false)).replacingOccurrences(of: ":", with: "-")
-        let copy = url.deletingLastPathComponent().appendingPathComponent("library.broken-\(stamp).json")
+        let copy = folder.appendingPathComponent("library.broken-\(stamp).json")
         if FileManager.default.fileExists(atPath: copy.path) { try FileManager.default.removeItem(at: copy) }
         try FileManager.default.copyItem(at: url, to: copy)
         return copy
