@@ -154,10 +154,12 @@ public final class SuwayomiSource: OnlineSource, @unchecked Sendable {
 
     /// The filters of the source as options. The ID of an option is the position of its filter, and "3.1" is the
     /// filter 1 in the group 3. A group of checks is one choice of many values.
-    public func filterOptions() async -> [SourceOption] {
-        guard let reply = try? await server.query(Filters.self, """
+    public func filterOptions() async -> [SourceOption] { (try? await loadFilters()) ?? [] }
+
+    private func loadFilters() async throws -> [SourceOption] {
+        let reply = try await server.query(Filters.self, """
         query ($id: LongString!) { source(id: $id) { filters { \(Self.filterFields) ... on GroupFilter { name filters { \(Self.filterFields) } } } } }
-        """, ["id": info.id]) else { return [] }
+        """, ["id": info.id])
         var options: [SourceOption] = []
         for (index, filter) in reply.source.filters.enumerated() {
             if filter.__typename == "GroupFilter" {
@@ -238,7 +240,7 @@ public final class SuwayomiSource: OnlineSource, @unchecked Sendable {
 
     public func browse(page: Int, query: String, filters: [String: OptionValue]) async throws -> OnlinePage {
         guard !filters.isEmpty else { return query.isEmpty ? try await popular(page: page) : try await search(query, page: page) }
-        let changes = Self.changes(filters, options: await filterOptions())
+        let changes = Self.changes(filters, options: try await loadFilters())
         return try await list("SEARCH", page: page, query: query, filters: changes)
     }
 
