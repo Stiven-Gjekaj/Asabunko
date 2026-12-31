@@ -10,6 +10,7 @@
 _Your files and the sources of the community, in one warm app_
 
 <p align="center">
+  <a href="https://github.com/Stiven-Gjekaj/Asabunko/releases"><img src="https://img.shields.io/github/downloads/Stiven-Gjekaj/Asabunko/total?style=for-the-badge&label=downloads&labelColor=17130F&color=E34659&logo=github&logoColor=white" alt="Downloads"/></a>
   <img src="https://img.shields.io/badge/iOS-18%2B-17130F?style=for-the-badge&logo=apple&logoColor=white" alt="iOS 18 or newer"/>
   <img src="https://img.shields.io/badge/Swift-SwiftUI-17130F?style=for-the-badge&logo=swift&logoColor=white" alt="Swift and SwiftUI"/>
 </p>
