@@ -2,7 +2,7 @@
   <title id="title">Asabunko</title>
   <style>
     /* One line sets the color of one part. */
-    #background { fill: #000000; display: none; } /* Remove "display: none" to show the background. */
+    #background { fill: none; } /* Write a color, for example #000000, to show the background. */
     #tile { fill: #000000; }
     #sun { fill: #F93E52; }
     #clouds { fill: #000000; }
