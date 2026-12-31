@@ -23,3 +23,19 @@ public enum BrowserCheck {
         return host == domain || host.hasSuffix("." + domain)
     }
 }
+
+/// The hosts whose check the user passed in this session.
+public struct PassedChecks: Sendable {
+    /// A late answer of a host does not ask again in this time. After it, the check of the site can be out of date.
+    static let lateAnswer: TimeInterval = 60
+    private var times: [String: Date] = [:]
+
+    public init() {}
+
+    public mutating func pass(_ host: String, at now: Date = .now) { times[host] = now }
+
+    /// True when a check of the host is an answer from before the user passed it.
+    public func isLate(_ host: String, at now: Date = .now) -> Bool {
+        times[host].map { (0..<Self.lateAnswer).contains(now.timeIntervalSince($0)) } ?? false
+    }
+}

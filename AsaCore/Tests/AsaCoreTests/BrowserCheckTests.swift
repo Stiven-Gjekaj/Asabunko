@@ -34,4 +34,14 @@ import Testing
         #expect(!BrowserCheck.isFor(try cookie(".site.test"), host: "mysite.test"))
         #expect(!BrowserCheck.isFor(try cookie("www.site.test"), host: "site.test"))
     }
+
+    @Test func aSiteThatAsksAgainAfterAPassedCheckShowsItsCheck() {
+        let start = Date(timeIntervalSince1970: 1_000)
+        var passed = PassedChecks()
+        #expect(!passed.isLate("site.test", at: start), "The first check of a site shows.")
+        passed.pass("site.test", at: start)
+        #expect(passed.isLate("site.test", at: start + 5), "An answer from before the check does not ask again.")
+        #expect(!passed.isLate("other.test", at: start + 5))
+        #expect(!passed.isLate("site.test", at: start + 3_600), "The check of the site is out of date, so the site asks again.")
+    }
 }

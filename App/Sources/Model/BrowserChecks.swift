@@ -12,17 +12,17 @@ final class BrowserChecks {
     /// The page of the last site that asked for a check, until the user opens it or closes the banner.
     var pending: URL?
     /// The hosts that the user passed in this session, so that a late answer of the same host does not ask again.
-    private var passed: Set<String> = []
+    private var passed = PassedChecks()
     /// The number of checks that the user passed. A screen with a fault loads again when it changes.
     private(set) var passes = 0
 
     func report(_ url: URL) {
-        guard let host = url.host, !passed.contains(host), pending?.host != host else { return }
+        guard let host = url.host, !passed.isLate(host), pending?.host != host else { return }
         pending = url
     }
 
     func markPassed(_ host: String) {
-        passed.insert(host)
+        passed.pass(host)
         passes += 1
         if pending?.host == host { pending = nil }
     }
