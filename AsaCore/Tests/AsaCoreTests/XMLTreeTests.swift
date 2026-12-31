@@ -25,6 +25,11 @@ import Testing
         #expect(try #require(XMLElement.parse(Data(source.utf8))).allText == text)
     }
 
+    @Test func aPlaceForALineBreakDoesNotCutAWord() throws {
+        let source = "<a>Donau<wbr/>dampf<wbr/>schiff</a>"
+        #expect(try #require(XMLElement.parse(Data(source.utf8))).allText == "Donaudampfschiff")
+    }
+
     @Test func readsTheEncodingThatTheDocumentNames() throws {
         let source = "<?xml version=\"1.0\" encoding=\"windows-1251\"?><p>Глава&nbsp;первая</p>"
         let data = try #require(source.data(using: .windowsCP1251))

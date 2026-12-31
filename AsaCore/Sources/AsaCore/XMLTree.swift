@@ -19,7 +19,7 @@ public final class XMLElement: @unchecked Sendable {
     private static let inlineNames: Set<String> = [
         "a", "abbr", "acronym", "b", "bdi", "bdo", "big", "cite", "code", "del", "dfn", "em", "emphasis", "font", "i", "ins",
         "kbd", "mark", "q", "ruby", "s", "samp", "small", "span", "strike", "strikethrough", "strong", "style", "sub", "sup",
-        "time", "tt", "u", "var",
+        "time", "tt", "u", "var", "wbr",
     ]
 
     init(name: String, attributes: [String: String]) {
