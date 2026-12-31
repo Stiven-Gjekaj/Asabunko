@@ -12,6 +12,8 @@ final class SearchModel {
     private(set) var searching = false
     private(set) var asked = 0
     private(set) var answered = 0
+    /// The number of sources that did not answer.
+    private(set) var failed = 0
     private var task: Task<Void, Never>?
 
     /// Searches all installed sources. The results come as each source answers.
@@ -28,17 +30,24 @@ final class SearchModel {
         let novels = Set(sources.filter(\.info.novels).map(\.id))
         asked = sources.count
         answered = 0
+        failed = 0
         searching = true
         RecentSearches.add(next)
         task = Task { [weak self] in
             await app.search(next, in: sources) { id, items in
                 guard let self, !Task.isCancelled, self.query == next else { return }
-                self.results.add(items, from: id, novels: novels.contains(id))
+                if let items { self.results.add(items, from: id, novels: novels.contains(id)) } else { self.failed += 1 }
                 self.answered += 1
             }
             guard let self, !Task.isCancelled else { return }
             self.searching = false
         }
+    }
+
+    /// Searches again for the words of the last search, also when the text of the field changed.
+    func repeatSearch(_ app: AppModel) {
+        text = query
+        search(app)
     }
 
     func clear() {
@@ -152,8 +161,17 @@ struct SearchScreen: View {
                      text: "Type a title and press Search. Asabunko asks your \(app.library.installed.count) sources at the same time.")
         } else {
             kindPicker
+            if model.failed > 0 && !model.searching {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("\(model.failed) of \(model.asked) sources did not answer.")
+                        .font(Karla.font(14)).foregroundStyle(Palette.textSecondary)
+                    Button("Try again") { model.repeatSearch(app) }.buttonStyle(PillButtonStyle())
+                }
+            }
             if groups.isEmpty && !model.searching {
-                EmptyArt(covers: [], title: "Nothing found", text: "No source found \"\(model.query)\".")
+                if model.failed < model.asked {
+                    EmptyArt(covers: [], title: "Nothing found", text: "No source found \"\(model.query)\".")
+                }
             } else if !groups.isEmpty {
                 Text("\(groups.count) title\(groups.count == 1 ? "" : "s") for \"\(model.query)\"")
                     .font(Karla.font(14)).foregroundStyle(Palette.textSecondary)

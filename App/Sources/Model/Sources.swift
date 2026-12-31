@@ -328,14 +328,14 @@ extension AppModel {
 // MARK: Search in all sources
 
 extension AppModel {
-    /// Searches some sources at the same time. `found` gets the first results of each source when it answers.
-    func search(_ query: String, in sources: [InstalledSource], limit: Int = 12, found: @MainActor (String, [OnlineSeries]) -> Void) async {
-        await withTaskGroup(of: (String, [OnlineSeries]).self) { group in
-            func ask(_ installed: InstalledSource) -> @MainActor @Sendable () async -> (String, [OnlineSeries]) {
+    /// Searches some sources at the same time. `found` gets the first results of each source when it answers, or nil when it failed.
+    func search(_ query: String, in sources: [InstalledSource], limit: Int = 12, found: @MainActor (String, [OnlineSeries]?) -> Void) async {
+        await withTaskGroup(of: (String, [OnlineSeries]?).self) { group in
+            func ask(_ installed: InstalledSource) -> @MainActor @Sendable () async -> (String, [OnlineSeries]?) {
                 {
                     guard let source = try? await self.load(installed),
                           let page = try? await source.search(query, page: 1)
-                    else { return (installed.id, []) }
+                    else { return (installed.id, nil) }
                     return (installed.id, Array(page.items.prefix(limit)))
                 }
             }
@@ -358,7 +358,7 @@ extension AppModel {
     func search(_ query: String, in sources: [InstalledSource], limit: Int) async -> [[SearchHit]] {
         var all: [[SearchHit]] = []
         await search(query, in: sources, limit: limit) { id, items in
-            all.append(items.map { SearchHit(source: id, series: $0) })
+            all.append((items ?? []).map { SearchHit(source: id, series: $0) })
         }
         return all
     }
