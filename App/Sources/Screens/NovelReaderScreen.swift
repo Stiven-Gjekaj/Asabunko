@@ -318,7 +318,7 @@ struct NovelReaderScreen: View {
         let snippet: String
     }
 
-    /// Searches the chapters that are on the device. The text of a chapter is its HTML with no tags.
+    /// Searches the chapters that are on the device. The text of a chapter is what the page shows.
     private func search() {
         guard let novel, let folder else { return }
         let words = searchWords.trimmingCharacters(in: .whitespaces)
@@ -327,8 +327,7 @@ struct NovelReaderScreen: View {
         var absent = 0
         for (index, item) in novel.chapters.enumerated() {
             guard let html = try? String(contentsOf: folder.appendingPathComponent(item.path), encoding: .utf8) else { absent += 1; continue }
-            let text = html.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
-                .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+            let text = ChapterText.plain(html)
             guard let range = text.range(of: words, options: [.caseInsensitive, .diacriticInsensitive]) else { continue }
             let before = text[..<range.lowerBound].suffix(40), after = text[range.upperBound...].prefix(60)
             found.append(SearchResult(chapter: index, snippet: "…" + before + text[range] + after + "…"))
