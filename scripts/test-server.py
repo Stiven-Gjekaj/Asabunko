@@ -179,15 +179,15 @@ var source = (function (e) {
         { type: 'toggleRow', id: 'loud', title: 'Capital letters', isHidden: false, value: Application.getState('loud') ?? false, onValueChange: Application.Selector(this, 'setLoud') },
         { type: 'navigationRow', id: 'style', title: 'Title style', isHidden: false, value: Application.getState('style') ?? 'plain', form: new StyleForm() },
       ] }, { type: 'listSection', id: 'account', header: 'Account', items: [
-        Application.getState('token')
-          ? { type: 'labelRow', id: 'signed', title: 'Signed in', value: Application.getState('token'), isHidden: false }
+        Application.getSecureState('token')
+          ? { type: 'labelRow', id: 'signed', title: 'Signed in', value: Application.getSecureState('token'), isHidden: false }
           : { type: 'oauthButtonRow', id: 'login', title: 'Sign in with Quiet', isHidden: false, authorizeEndpoint: 'BASE/oauth/authorize', clientId: 'quiet',
               redirectUri: 'asabunkotest://signed-in', onSuccess: Application.Selector(this, 'signedIn'),
               responseType: { type: 'pkce', tokenEndpoint: 'BASE/oauth/token', pkceCodeLength: 64, pkceCodeMethod: 'S256', formEncodeGrant: true } },
       ] }];
     }
     async setLoud(value) { Application.setState(value, 'loud'); }
-    async signedIn(refresh, access) { Application.setState(access, 'token'); this.reloadForm && this.reloadForm(); }
+    async signedIn(refresh, access) { Application.setSecureState(access, 'token'); this.reloadForm && this.reloadForm(); }
   }
   // The settings change the titles of the list.
   function titled(title) {
