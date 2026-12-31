@@ -28,6 +28,9 @@ the app at once, and /trackers/state shows the progress that they got.
 Under /komga/, it acts as a Komga server with one book of four pages. The
 feed gives the last page that the user read, and a PATCH keeps a new one.
 
+Under /locked/, each path of the server asks for the user name and password
+of /opds/.
+
 /control/slow?match=TEXT&seconds=N holds each answer with TEXT in its path, and
 /control/fail?match=TEXT gives a fault. /control/reset removes these rules.
 
@@ -539,6 +542,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.wfile.write(challenge)
             self.path = self.path[3:]
             path = path[3:]
+        if path.startswith("/locked/"):
+            if self.headers.get("Authorization") != AUTH:
+                self.send_response(401)
+                self.end_headers()
+                return
+            self.path = self.path[7:]
+            path = path[7:]
         if path in ("/control/slow", "/control/fail"):
             query = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).items()}
             RULES.append({"match": query["match"], "seconds": float(query.get("seconds", "0")), "fail": path.endswith("fail")})

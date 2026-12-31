@@ -128,7 +128,7 @@ extension AppModel {
         func lineIsHere() -> Bool { library.sources.contains { $0.id == link.id } }
         // A source of a server runs on the server, so it has no code on the device.
         if link.kind != .suwayomi {
-            let code = try await Network.data(for: URLRequest(url: info.code))
+            let code = try await Network.data(for: AppModel.request(info.code, source: link))
             guard lineIsHere() else { return }
             let file = codeFile(of: installed)
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
