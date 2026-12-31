@@ -49,6 +49,8 @@ extension AppModel {
         // A restore is the way out of a library file that did not load.
         unlockLibrary()
         changeLibrary { $0 = plan.library }
+        // The old library on the disk still has the removed books, so the new one comes first.
+        flush()
         // The dialog of the restore named these books.
         for book in removed { removeFolder(of: book.id) }
         var failed: [String] = []
