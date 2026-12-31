@@ -39,8 +39,25 @@ struct SeededLibrary {
     }
 
     /// Writes the pages of a comic. Each page shows its number.
-    func comic(_ id: UUID, _ sizes: [CGSize]) throws {
-        let folder = try folder(id)
+    func comic(_ id: UUID, _ sizes: [CGSize]) throws { try pages(sizes, in: folder(id)) }
+
+    /// Writes a series whose chapters are on the device. Each chapter has the sizes of its pages.
+    func series(_ id: UUID, _ chapters: [[CGSize]]) throws {
+        let list = chapters.indices.map { ["title": "Part \($0 + 1)", "path": "chapters/c\($0)", "remote": "c\($0)"] }
+        try JSONSerialization.data(withJSONObject: ["title": "Series", "rightToLeft": false, "chapters": list] as [String: Any])
+            .write(to: folder(id).appendingPathComponent("novel.json"))
+        for (index, sizes) in chapters.enumerated() where !sizes.isEmpty { try download(id, chapter: index, sizes) }
+    }
+
+    /// Writes the pages of one chapter of a series, as a download does.
+    func download(_ id: UUID, chapter: Int, _ sizes: [CGSize]) throws {
+        let folder = try folder(id).appendingPathComponent("chapters/c\(chapter)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try pages(sizes, in: folder)
+        try Data().write(to: folder.appendingPathComponent(".complete"))
+    }
+
+    private func pages(_ sizes: [CGSize], in folder: URL) throws {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         for (index, size) in sizes.enumerated() {

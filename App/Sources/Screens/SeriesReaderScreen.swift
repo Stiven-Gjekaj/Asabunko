@@ -42,12 +42,9 @@ struct SeriesReaderScreen: View {
             guard let book else { return }
             novel = app.novel(of: book)
             chapter = min(book.page, max((novel?.chapters.count ?? 1) - 1, 0))
-            await load(startAt: book.position)
+            await load()
         }
-        .onChange(of: page) { _, page in
-            let count = max(content?.count ?? 1, 1)
-            app.update(bookID) { $0.read(chapter: chapter, position: count > 1 ? Double(page) / Double(count - 1) : 1) }
-        }
+        .onChange(of: page) { keepPlace() }
         // A check for new chapters can put one before the open chapter, which then has a new place.
         .onChange(of: book?.pageCount) {
             guard let old = novel, let new = book.flatMap(app.novel(of:)), let place = new.place(of: chapter, from: old) else { return }
@@ -57,13 +54,26 @@ struct SeriesReaderScreen: View {
         .sheet(isPresented: $showChapters) { chapterList }
     }
 
+    /// Keeps the page that shows as the place in the chapter. A chapter of one page is at its end.
+    private func keepPlace() {
+        guard let count = content?.count, count > 0 else { return }
+        app.update(bookID) { $0.read(chapter: chapter, position: count > 1 ? Double(page) / Double(count - 1) : 1) }
+    }
+
+    /// Shows the pages at the place that the library keeps. To open a chapter is to read it.
+    private func show(_ pages: [PageSource]) {
+        let last = Double(max(pages.count - 1, 0))
+        page = Int(((book?.position ?? 0) * last).rounded())
+        content = .images(pages)
+        keepPlace()
+    }
+
     /// The pages of the chapter, from the source.
-    private func load(startAt place: Double = 0) async {
+    private func load() async {
         // A chapter that downloaded opens from its files, with no network.
         if let files = app.downloadedPages(bookID, index: chapter) {
             fault = nil
-            page = min(Int((place * Double(max(files.count - 1, 0))).rounded()), max(files.count - 1, 0))
-            content = .images(files.map(PageSource.file))
+            show(files.map(PageSource.file))
             return
         }
         guard let book, let novel, novel.chapters.indices.contains(chapter),
@@ -84,9 +94,7 @@ struct SeriesReaderScreen: View {
             )
             guard asked == opened else { return }
             guard case let .pages(requests) = result else { throw JSRuntimeError.badAnswer("The chapter has no pages.") }
-            let pages = requests.map(PageSource.remote)
-            page = min(Int((place * Double(max(pages.count - 1, 0))).rounded()), max(pages.count - 1, 0))
-            content = .images(pages)
+            show(requests.map(PageSource.remote))
         } catch {
             if asked == opened { fault = error.localizedDescription }
         }
