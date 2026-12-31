@@ -459,7 +459,7 @@ struct OnlineSeriesScreen: View {
             }
         } header: {
             HStack {
-                Text(details.chapters.count == 1 ? "1 chapter" : "\(details.chapters.count) chapters")
+                Text("\(details.chapters.count) chapters")
                 Spacer()
                 Button(newestFirst ? "Oldest first" : "Newest first") { newestFirst.toggle() }.font(Karla.font(13, .bold))
             }
@@ -476,7 +476,7 @@ struct OnlineSeriesScreen: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(name).font(Karla.font(16, .bold))
-                                Text(volume.chapters.count == 1 ? "1 chapter" : "\(volume.chapters.count) chapters")
+                                Text("\(volume.chapters.count) chapters")
                                     .font(Karla.font(12)).foregroundStyle(Palette.textSecondary)
                             }
                             Spacer()
@@ -611,7 +611,7 @@ struct OnlineSeriesScreen: View {
         let name = app.library.installed.first { $0.id == hit.source }?.info.name ?? String(localized: "Source")
         if let details = answers[hit.source] {
             let count = SourceChoice.distinctChapters(details.chapters)
-            return count == 1 ? String(localized: "\(name) · 1 chapter") : String(localized: "\(name) · \(count) chapters")
+            return String(localized: "\(name) · \(count) chapters")
         }
         if faults[hit.source] != nil { return String(localized: "\(name) · no answer") }
         return String(localized: "\(name) · loading")

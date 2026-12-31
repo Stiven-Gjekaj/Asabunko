@@ -244,7 +244,7 @@ struct SourcesScreen: View {
         editing = false
         let list = app.saveSources(draft)
         draft = SourceList.format(list)
-        saved = list.count == 1 ? String(localized: "Saved 1 source.") : String(localized: "Saved \(list.count) sources.")
+        saved = String(localized: "Saved \(list.count) sources.")
     }
 }
 

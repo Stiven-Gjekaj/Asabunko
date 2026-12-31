@@ -148,22 +148,6 @@
         }
       }
     },
-    "%@ · 1 chapter": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "%@ · 1 話"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ · 1 章"
-          }
-        }
-      }
-    },
     "%@ · loading": {
       "localizations": {
         "ja": {
@@ -385,6 +369,24 @@
     },
     "%lld new chapters": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld new chapter"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld new chapters"
+                }
+              }
+            }
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "translated",
@@ -401,6 +403,24 @@
     },
     "%lld new chapters.": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld new chapter."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld new chapters."
+                }
+              }
+            }
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "needs_review",
@@ -527,54 +547,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld-%2$lld / %3$lld"
-          }
-        }
-      }
-    },
-    "1 chapter": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 話"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 章"
-          }
-        }
-      }
-    },
-    "1 new chapter": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新しい話 1 件"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 章新章节"
-          }
-        }
-      }
-    },
-    "1 new chapter.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "新しい話が 1 件あります。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "有 1 章新章节。"
           }
         }
       }
@@ -4216,6 +4188,24 @@
     },
     "Saved %lld sources.": {
       "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Saved %lld source."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Saved %lld sources."
+                }
+              }
+            }
+          }
+        },
         "ja": {
           "stringUnit": {
             "state": "needs_review",
@@ -4226,22 +4216,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已保存 %lld 个来源。"
-          }
-        }
-      }
-    },
-    "Saved 1 source.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "1 件のソースを保存しました。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已保存 1 个来源。"
           }
         }
       }

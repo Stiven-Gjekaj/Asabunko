@@ -124,9 +124,8 @@ struct LibraryScreen: View {
 
     /// The new chapters of the checks, in one list.
     private var updatesLink: some View {
-        let count = app.library.shownUpdates.count
-        return NavigationLink { UpdatesScreen { book in reading = book } } label: {
-            ShelfRow(title: "Updates", symbol: "sparkles.rectangle.stack", detail: count == 1 ? "1 new chapter" : "\(count) new chapters")
+        NavigationLink { UpdatesScreen { book in reading = book } } label: {
+            ShelfRow(title: "Updates", symbol: "sparkles.rectangle.stack", detail: "\(app.library.shownUpdates.count) new chapters")
         }
         .accessibilityElement(children: .combine)
     }
@@ -146,7 +145,7 @@ struct LibraryScreen: View {
 
     /// The result of a check of all books, such as "3 new chapters. 1 books did not update."
     private static func report(added: Int, failed: Int) -> String {
-        let chapters = added == 1 ? String(localized: "1 new chapter.") : String(localized: "\(added) new chapters.")
+        let chapters = String(localized: "\(added) new chapters.")
         return failed == 0 ? chapters : chapters + " " + String(localized: "\(failed) books did not update.")
     }
 

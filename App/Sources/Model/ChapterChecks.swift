@@ -37,7 +37,7 @@ enum ChapterChecks {
         for (book, added) in found where added > 0 {
             let content = UNMutableNotificationContent()
             content.title = book.title
-            content.body = added == 1 ? String(localized: "1 new chapter") : String(localized: "\(added) new chapters")
+            content.body = String(localized: "\(added) new chapters")
             content.threadIdentifier = book.id.uuidString
             content.userInfo = ["book": book.id.uuidString]
             try? await center.add(UNNotificationRequest(identifier: "chapters-\(book.id.uuidString)", content: content, trigger: nil))
