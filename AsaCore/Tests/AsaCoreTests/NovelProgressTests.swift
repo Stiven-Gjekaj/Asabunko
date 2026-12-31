@@ -12,6 +12,18 @@ import Testing
         #expect(book.finished)
     }
 
+    /// JSON has no such number, so one of them in the library stops each later save.
+    @Test func savesALibraryAfterAPlaceThatIsNotANumber() throws {
+        var book = Book(title: "N", format: .novel, fileName: "n.epub", pageCount: 4)
+        book.read(chapter: 1, position: .nan)
+        #expect(book.position == 0)
+        let mark = BookMark(book: book.id, chapter: 1, position: .nan, text: "", kind: .bookmark)
+        #expect(mark.position == 0)
+        var library = Library(books: [book])
+        library.marks = [mark]
+        #expect(throws: Never.self) { try JSONEncoder().encode(library) }
+    }
+
     @Test func readsABookOfVersion010WithNoPosition() throws {
         let json = #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","title":"A","format":"comic","fileName":"a","pageCount":2,"added":"2026-10-23T00:00:00Z","page":1,"finished":false}"#
         let decoder = JSONDecoder()

@@ -171,7 +171,7 @@ public struct Book: Codable, Sendable, Identifiable, Equatable {
     /// Keeps the chapter and the place in it. The end of the last chapter marks the novel as finished.
     public mutating func read(chapter: Int, position newPosition: Double, at date: Date = .now) {
         page = min(max(chapter, 0), max(pageCount - 1, 0))
-        position = min(max(newPosition, 0), 1)
+        position = newPosition.isNaN ? 0 : min(max(newPosition, 0), 1)
         lastRead = date
         if page == pageCount - 1 && position >= 0.98 { finished = true }
     }
@@ -231,7 +231,7 @@ public struct BookMark: Codable, Sendable, Equatable, Identifiable {
     public var start: Int?
 
     public init(id: UUID = UUID(), book: UUID, chapter: Int, position: Double, text: String, kind: Kind, created: Date = .now, start: Int? = nil) {
-        self.id = id; self.book = book; self.chapter = chapter; self.position = min(max(position, 0), 1)
+        self.id = id; self.book = book; self.chapter = chapter; self.position = position.isNaN ? 0 : min(max(position, 0), 1)
         self.text = text; self.kind = kind; self.created = created; self.start = start
     }
 }
