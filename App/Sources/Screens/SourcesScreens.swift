@@ -139,14 +139,14 @@ private struct DetectScreen: View {
         .asaScreen()
         .task {
             do {
-                let data = try await Network.data(for: AppModel.request(link.url, source: link))
-                if let kind = SourceKind.detect(data) {
+                if let kind = try await app.detect(link) {
                     app.learn(link.id, kind: kind, name: nil)
-                } else {
+                } else if !Task.isCancelled {
                     fault = String(localized: "The URL does not give an OPDS catalog or a source list that Asabunko knows.")
                 }
             } catch {
-                fault = error.localizedDescription
+                // The task stops when the screen leaves, and it runs again when the screen comes back.
+                if !Task.isCancelled { fault = error.localizedDescription }
             }
         }
     }

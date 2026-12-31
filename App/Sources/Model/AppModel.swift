@@ -246,7 +246,7 @@ final class AppModel {
         var failed: [String] = []
         for var link in links {
             if link.kind == nil {
-                guard let kind = await detect(link) else {
+                guard let kind = try? await detect(link) else {
                     failed.append(link.shortAddress)
                     continue
                 }
@@ -296,12 +296,18 @@ final class AppModel {
     }
 
     /// The kind of a line from its content. A Paperback repository can be a folder with a versioning.json in it.
-    private func detect(_ link: SourceLink) async -> SourceKind? {
-        if let data = try? await Network.data(for: AppModel.request(link.url, source: link)), let kind = SourceKind.detect(data) { return kind }
+    /// It throws the error of the address of the line when no address gives an answer that the app knows.
+    func detect(_ link: SourceLink) async throws -> SourceKind? {
+        let answer: Result<Data, Error>
+        do { answer = .success(try await Network.data(for: AppModel.request(link.url, source: link))) } catch { answer = .failure(error) }
+        if let data = try? answer.get(), let kind = SourceKind.detect(data) { return kind }
         guard link.url.pathExtension.isEmpty,
               let data = try? await Network.data(for: AppModel.request(link.url.appendingPathComponent("versioning.json"), source: link)),
               SourceKind.detect(data) == .paperback
-        else { return nil }
+        else {
+            _ = try answer.get()
+            return nil
+        }
         return .paperback
     }
 
