@@ -113,4 +113,12 @@ import WebKit
         _ = try await page.run("window.asabunko.marks([{ words: 'Lantern' }])")
         #expect(try await marked(page) == ["a: Lantern"])
     }
+
+    @Test func theRulesOfABookFromAFileCompile() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = try #require(WKContentRuleListStore(url: folder))
+        #expect(try await store.compileContentRuleList(forIdentifier: "book", encodedContentRuleList: ChapterPage.noServer) != nil)
+    }
 }

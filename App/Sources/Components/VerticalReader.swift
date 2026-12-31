@@ -91,6 +91,7 @@ private struct VerticalPage: View {
     let index: Int
     let shape: CGFloat
     @State private var image: UIImage?
+    @State private var failed = false
 
     init(source: PageSource, index: Int, shape: CGFloat) {
         self.source = source
@@ -105,20 +106,35 @@ private struct VerticalPage: View {
     var body: some View {
         Group {
             if let image {
-                Image(uiImage: image).resizable().aspectRatio(image.size, contentMode: .fit)
+                Image(uiImage: image).resizable().aspectRatio(image.size, contentMode: .fit).accessibilityLabel("Page \(index + 1)")
             } else {
                 Rectangle().fill(Palette.surface).aspectRatio(shape, contentMode: .fit)
-                    .overlay(ProgressView())
+                    .overlay {
+                        if failed {
+                            VStack(spacing: 14) {
+                                Text("The page did not load").font(Karla.font(16, .bold)).foregroundStyle(Palette.textPrimary)
+                                Button("Try again") {
+                                    failed = false
+                                    Task { await load() }
+                                }
+                                .buttonStyle(PillButtonStyle())
+                            }
+                        } else {
+                            ProgressView().accessibilityLabel("Page \(index + 1)")
+                        }
+                    }
             }
         }
         .frame(maxWidth: .infinity)
         .onAppear { if image == nil { FrameMeter.shared.note("placeholders") } }
-        .task(id: source) {
-            let shown = image == nil ? shape : nil
-            image = await PageImages.shared.image(source, maxPixels: Self.pixels)
-            // The page changes its height when the image has another shape than the placeholder.
-            if let shown, let image, abs(image.size.width / image.size.height - shown) / shown > 0.05 { FrameMeter.shared.note("jumps") }
-        }
-        .accessibilityLabel("Page \(index + 1)")
+        .task(id: source) { await load() }
+    }
+
+    private func load() async {
+        let shown = image == nil ? shape : nil
+        image = await PageImages.shared.image(source, maxPixels: Self.pixels)
+        failed = image == nil
+        // The page changes its height when the image has another shape than the placeholder.
+        if let shown, let image, abs(image.size.width / image.size.height - shown) / shown > 0.05 { FrameMeter.shared.note("jumps") }
     }
 }

@@ -147,4 +147,25 @@ final class ReaderPlaceTests: XCTestCase {
         sleep(2)
         XCTAssertEqual(page.frame.height, app.windows.firstMatch.frame.height, accuracy: 2)
     }
+
+    /// Opens a comic of three pages. The file of the second page is damaged, and a good file comes before "Try again".
+    private func tryAgain(_ mode: String) throws {
+        try library.comic(id, Array(repeating: CGSize(width: 800, height: 1200), count: 3))
+        let file = library.root.appendingPathComponent("Books/\(id.uuidString)/0002.jpg")
+        let page = try Data(contentsOf: file)
+        try Data("not an image".utf8).write(to: file)
+        try library.write([library.book(id, "Test Comic", format: "comic", count: 3, extra: ["mode": mode, "page": 1, "lastRead": "2026-01-02T10:00:00Z"])])
+        app.launch()
+        open("Test Comic")
+        XCTAssertTrue(app.staticTexts["The page did not load"].firstMatch.waitForExistence(timeout: 10))
+        try page.write(to: file)
+        app.buttons["Try again"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["The page did not load"].firstMatch.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["2 of 3"].exists, "The tap on the button does not turn the page.")
+        XCTAssertTrue(app.images["Page 2"].firstMatch.exists)
+    }
+
+    func testAPageThatDidNotLoadGetsAnotherTry() throws { try tryAgain("leftToRight") }
+
+    func testAPageOfTheColumnThatDidNotLoadGetsAnotherTry() throws { try tryAgain("vertical") }
 }

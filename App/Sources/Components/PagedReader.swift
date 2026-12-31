@@ -158,6 +158,8 @@ final class PageController: UIViewController, UIScrollViewDelegate {
     private let scrollView = UIScrollView()
     private let content = UIView()
     private var imageViews: [UIImageView] = []
+    /// The message in place of each page that did not load.
+    private var faults: [UIImageView: UIContentUnavailableView] = [:]
     /// True after the first layout, which sets the start of the scroll.
     private var placed = false
 
@@ -206,19 +208,39 @@ final class PageController: UIViewController, UIScrollViewDelegate {
         single.require(toFail: double)
         scrollView.addGestureRecognizer(single)
 
+        for (imageView, page) in zip(imageViews, rightToLeft ? pages.reversed() : pages) { load(page.source, into: imageView) }
+    }
+
+    private func load(_ source: PageSource, into imageView: UIImageView) {
         let crop = layout.crop
-        for (imageView, page) in zip(imageViews, rightToLeft ? pages.reversed() : pages) {
-            let source = page.source
-            Task { [weak self, weak imageView] in
-                var image = await PageImages.shared.image(source, maxPixels: PageImages.screenPixels)
-                if crop, let full = image { image = await Self.cropped(full) }
-                imageView?.image = image
-                imageView?.accessibilityValue = image == nil ? String(localized: "Not loaded") : String(localized: "Loaded")
-                // The real shape of the page sets the start of the scroll again.
-                self?.placed = false
-                self?.view.setNeedsLayout()
-            }
+        Task { [weak self, weak imageView] in
+            var image = await PageImages.shared.image(source, maxPixels: PageImages.screenPixels)
+            if crop, let full = image { image = await Self.cropped(full) }
+            guard let self, let imageView else { return }
+            imageView.image = image
+            imageView.accessibilityValue = image == nil ? String(localized: "Not loaded") : String(localized: "Loaded")
+            if image == nil { showFault(of: source, over: imageView) }
+            // The real shape of the page sets the start of the scroll again.
+            placed = false
+            view.setNeedsLayout()
         }
+    }
+
+    /// Tells that the page did not load, with a button to try again.
+    private func showFault(of source: PageSource, over imageView: UIImageView) {
+        var message = UIContentUnavailableConfiguration.empty()
+        message.text = String(localized: "The page did not load")
+        message.button = .borderedProminent()
+        message.button.title = String(localized: "Try again")
+        message.buttonProperties.primaryAction = UIAction { [weak self, weak imageView] _ in
+            guard let self, let imageView else { return }
+            faults.removeValue(forKey: imageView)?.removeFromSuperview()
+            imageView.accessibilityValue = String(localized: "Loading")
+            load(source, into: imageView)
+        }
+        let fault = UIContentUnavailableView(configuration: message)
+        faults[imageView] = fault
+        content.addSubview(fault)
     }
 
     /// The page with no plain border. The search runs on a small copy, away from the main thread.
@@ -255,6 +277,7 @@ final class PageController: UIViewController, UIScrollViewDelegate {
         for (view, part) in zip(imageViews, shapes) {
             let width = fitted.height * part
             view.frame = CGRect(x: x, y: 0, width: width, height: fitted.height)
+            faults[view]?.frame = view.frame
             x += width
         }
         // The content stays at the origin, because the zoom scales it from there. Insets center a small spread.

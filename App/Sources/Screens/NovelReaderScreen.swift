@@ -59,6 +59,7 @@ struct NovelReaderScreen: View {
                 ChapterView(
                     file: file,
                     folder: folder,
+                    online: book?.origin != nil,
                     css: style.css(dark: colorScheme == .dark),
                     place: place,
                     onPosition: { [shown = opened] value in

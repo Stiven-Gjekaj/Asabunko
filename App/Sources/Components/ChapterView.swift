@@ -7,6 +7,8 @@ import WebKit
 struct ChapterView: UIViewRepresentable {
     let file: URL
     let folder: URL
+    /// True for a chapter of a source, whose images can be on a server. A book from a file asks no server.
+    let online: Bool
     let css: String
     /// The place to go to when the chapter opens.
     let place: ChapterPlace
@@ -42,7 +44,16 @@ struct ChapterView: UIViewRepresentable {
         view.backgroundColor = .clear
         view.scrollView.backgroundColor = .clear
         view.scrollView.contentInsetAdjustmentBehavior = .never
-        context.coordinator.load(in: view)
+        let coordinator = context.coordinator
+        if online {
+            coordinator.load(in: view)
+        } else {
+            WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "book", encodedContentRuleList: ChapterPage.noServer) { [weak view] rules, _ in
+                guard let view else { return }
+                if let rules { controller.add(rules) }
+                coordinator.load(in: view)
+            }
+        }
         return view
     }
 
@@ -86,7 +97,8 @@ struct ChapterView: UIViewRepresentable {
 
         func webView(_ view: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
             guard action.navigationType == .linkActivated, let url = action.request.url else {
-                decisionHandler(.allow)
+                // A frame of a chapter can name a page of a server. That page does not load.
+                decisionHandler(["http", "https"].contains(action.request.url?.scheme?.lowercased()) ? .cancel : .allow)
                 return
             }
             decisionHandler(.cancel)
