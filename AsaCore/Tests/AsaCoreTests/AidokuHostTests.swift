@@ -274,4 +274,19 @@ private func fakeSource() throws -> Data {
             #expect(codes == [0, -1, 0])
         }
     }
+
+    @Test(arguments: [
+        ("text/html; charset=gbk", ""), ("text/html; Charset=GBK", ""), ("text/html;charset=\"gbk\"; x=1", ""), ("text/html", "<meta charset=gbk>"),
+    ]) func readsAPageInTheEncodingThatItsHeaderOrItsTextNames(type: String, start: String) throws {
+        let page = Data(start.utf8) + Data([0x3C, 0x70, 0x3E, 0xB6, 0xAB, 0x3C, 0x2F, 0x70, 0x3E])
+        let host = try host("(func (export \"go\") (param i32) (result i32) (call $html (local.get 0)))",
+                            imports: #"(import "net" "html" (func $html (param i32) (result i32)))"#)
+        let request = AidokuHost.Request()
+        request.response = (200, nil, ["Content-Type": type], page)
+        try host.queue.sync {
+            let id = AidokuHost.i32(try host.invoke("go", [.i32(UInt32(host.add(.request(request))))])[0])
+            guard case let .document(document)? = host.item(id) else { Issue.record("no document"); return }
+            #expect(try document.text() == "\u{4E1C}")
+        }
+    }
 }

@@ -421,6 +421,15 @@ final class AidokuHost: @unchecked Sendable {
         return nil
     }
 
+    /// The text of a web page, in the encoding of its header, or else in the encoding that the page names.
+    private static func pageText(_ body: Data, headers: [String: String]) -> String {
+        let type = headers.first { $0.key.lowercased() == "content-type" }?.value.lowercased() ?? ""
+        guard let match = type.firstMatch(of: /charset\s*=\s*["']?([^\s"';]+)/) else { return TextDecoding.decodeMarkup(body) }
+        let name = String(match.1)
+        guard !name.hasPrefix("utf-"), let encoding = TextDecoding.encoding(named: name) else { return TextDecoding.decode(body) }
+        return TextDecoding.decode(body, as: encoding)
+    }
+
     private func installNet(define: (String, String, [ValueType], [ValueType], @escaping ([Value]) throws -> [Value]) -> Void) {
         let i32 = Self.i32
         let result = Self.result
@@ -500,7 +509,7 @@ final class AidokuHost: @unchecked Sendable {
         }
         define("net", "html", [.i32], [.i32]) { [unowned self] a in
             guard let response = request(i32(a[0]))?.response else { return result(-8) }
-            guard let document = try? SwiftSoup.parse(TextDecoding.decode(response.body), response.url?.absoluteString ?? "") else { return result(-5) }
+            guard let document = try? SwiftSoup.parse(Self.pageText(response.body, headers: response.headers), response.url?.absoluteString ?? "") else { return result(-5) }
             return result(add(.document(document)))
         }
         define("net", "get_image", [.i32], [.i32]) { _ in result(-12) }
