@@ -34,8 +34,7 @@ struct DiscoverScreen: View {
                         ForEach(feed.rows) { row in
                             CoverRow(
                                 title: row.title, items: row.items,
-                                name: \.hit.series.title, detail: { $0.sourceName }, cover: \.cover,
-                                destination: { OnlineSeriesScreen(item: $0, app: app) }
+                                name: \.hit.series.title, detail: { $0.sourceName }, cover: \.cover
                             )
                         }
                     }
@@ -44,6 +43,7 @@ struct DiscoverScreen: View {
             }
             .ignoresSafeArea(edges: feed.rows.isEmpty ? [] : .top)
             .asaScreen()
+            .navigationDestination(for: DiscoverFeed.Item.self) { OnlineSeriesScreen(hit: $0.hit) }
             .toolbar(feed.rows.isEmpty ? .automatic : .hidden, for: .navigationBar)
             .refreshable { await feed.load(app, force: true) }
             .onChange(of: BrowserChecks.shared.passes) { Task { await feed.load(app, force: true) } }
@@ -62,19 +62,10 @@ struct DiscoverScreen: View {
     }
 }
 
-extension OnlineSeriesScreen {
-    /// A title of Discover, from the source that gave it.
-    init?(item: DiscoverFeed.Item, app: AppModel) {
-        guard let installed = app.library.installed.first(where: { $0.id == item.hit.source }) else { return nil }
-        self.init(installed: installed, series: item.hit.series)
-    }
-}
-
 /// The large banner at the top of Discover, after the home banner of ZettaStream: the blurred cover as the art,
 /// the cover, the facts, a short summary, and the buttons. The banner moves to the next title after a time.
 struct DiscoverHero: View {
     let items: [DiscoverFeed.Featured]
-    @Environment(AppModel.self) private var app
     @State private var index = 0
 
     private static let slideTime: Duration = .seconds(8)
@@ -139,10 +130,8 @@ struct DiscoverHero: View {
                         .lineLimit(3)
                 }
                 HStack(spacing: 10) {
-                    if let screen = OnlineSeriesScreen(item: shown.item, app: app) {
-                        NavigationLink { screen } label: { Label("Read", systemImage: "book.fill") }
-                            .buttonStyle(PillButtonStyle())
-                    }
+                    NavigationLink(value: shown.item) { Label("Read", systemImage: "book.fill") }
+                        .buttonStyle(PillButtonStyle())
                 }
                 .padding(.top, 2)
             }

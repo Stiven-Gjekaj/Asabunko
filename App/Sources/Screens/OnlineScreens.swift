@@ -155,7 +155,7 @@ struct OnlineSourceScreen: View {
                     CoverGrid(
                         items: items, title: \.title, subtitle: { _ in nil },
                         cover: { $0.cover.map(source.imageRequest) },
-                        destination: { OnlineSeriesScreen(installed: installed, series: $0) }
+                        destination: { OnlineSeriesScreen(hit: SearchHit(source: installed.id, series: $0)) }
                     )
                 }
                 PageEnd(pages: pages) { Task { await pages.loadMore { try await answer($0) } } }
@@ -302,8 +302,7 @@ struct OnlineSeriesScreen: View {
     @State private var range: Int?
 
     /// One series of one source. The page also looks for the title in the other sources.
-    init(installed: InstalledSource, series: OnlineSeries) {
-        let hit = SearchHit(source: installed.id, series: series)
+    init(hit: SearchHit) {
         _hits = State(initialValue: [hit])
         _chosen = State(initialValue: hit)
         findOthers = true

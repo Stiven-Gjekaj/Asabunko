@@ -168,13 +168,13 @@ struct SplashArt: View {
 }
 
 /// A row of covers that scrolls from the side, with a title over it.
-struct CoverRow<Item: Identifiable, Destination: View>: View {
+/// A tap gives the item to the navigation of the screen, so the page of a title stays open when the row changes.
+struct CoverRow<Item: Identifiable & Hashable>: View {
     let title: String
     let items: [Item]
     let name: (Item) -> String
     let detail: (Item) -> String?
     let cover: (Item) -> URLRequest?
-    let destination: (Item) -> Destination
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -185,7 +185,7 @@ struct CoverRow<Item: Identifiable, Destination: View>: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 14) {
                     ForEach(items) { item in
-                        NavigationLink { destination(item) } label: {
+                        NavigationLink(value: item) {
                             VStack(alignment: .leading, spacing: 6) {
                                 RemoteCover(request: cover(item), title: name(item))
                                 Text(name(item)).font(Karla.font(14, .bold)).lineLimit(2).multilineTextAlignment(.leading)
