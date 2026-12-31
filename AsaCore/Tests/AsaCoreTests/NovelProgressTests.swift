@@ -76,4 +76,15 @@ import Testing
         #expect(library.book(from: origin)?.title == "Dawn")
         #expect(library.book(from: BookOrigin(list: origin.list, source: "quiet", series: "other")) == nil)
     }
+
+    @Test func thePlaceInTheSourceFollowsTheChapterWhenTheSourceRemovesOne() {
+        var novel = Novel(title: "N", chapters: [])
+        novel.merge(online("a", "b", "c", "d"))
+        let now = online("b", "d")
+        #expect(novel.index(of: 1, in: now) == 0)
+        #expect(novel.index(of: 2, in: now) == 1, "The source removed c, so d is the next one.")
+        #expect(novel.index(of: 3, in: online("a", "b")) == 1)
+        #expect(novel.index(of: 4, in: now) == nil)
+        #expect(novel.index(of: 0, in: []) == nil)
+    }
 }

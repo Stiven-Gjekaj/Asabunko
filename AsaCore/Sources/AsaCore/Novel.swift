@@ -267,6 +267,16 @@ extension Novel {
         return merged
     }
 
+    /// The place in the list of the source of the chapter at `place` in the book. The two are not the same number, because
+    /// the book keeps the chapters that the source removed. For such a chapter, it is the next chapter that the source has,
+    /// or the last one before it.
+    public func index(of place: Int, in online: [OnlineChapter]) -> Int? {
+        guard chapters.indices.contains(place) else { return nil }
+        let indices = Dictionary(online.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        func index(_ chapter: Chapter) -> Int? { chapter.remote.flatMap { indices[$0] } }
+        return chapters[place...].lazy.compactMap(index).first ?? chapters[..<place].reversed().lazy.compactMap(index).first
+    }
+
     /// Writes the novel into the folder of its book, in the place of the novel that is there.
     /// The file of a chapter stays only when the old novel has the same chapter at the same path.
     /// With `sameSource` false, no file stays, because two sources can use the same ID for two chapters.

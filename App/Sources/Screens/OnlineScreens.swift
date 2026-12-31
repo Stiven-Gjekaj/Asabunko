@@ -456,7 +456,7 @@ struct OnlineSeriesScreen: View {
                 .listRowBackground(Color.clear)
             }
             if shownVolumes == nil && ranges.count > 1 {
-                rangeChips(ranges)
+                rangeChips(ranges, details)
             }
         } header: {
             HStack {
@@ -490,7 +490,7 @@ struct OnlineSeriesScreen: View {
                 }
             }
         } else {
-            let shown = ranges.isEmpty ? 0..<0 : ranges[min(range ?? defaultRange(ranges), ranges.count - 1)]
+            let shown = ranges.isEmpty ? 0..<0 : ranges[min(range ?? defaultRange(ranges, details), ranges.count - 1)]
             Section {
                 ForEach(newestFirst ? Array(shown.reversed()) : Array(shown), id: \.self) { index in
                     chapterRow(index, details).listRowBackground(Palette.surface)
@@ -500,8 +500,8 @@ struct OnlineSeriesScreen: View {
     }
 
     /// The chips of the ranges, such as 1-50 and 51-100.
-    private func rangeChips(_ ranges: [Range<Int>]) -> some View {
-        let selected = min(range ?? defaultRange(ranges), ranges.count - 1)
+    private func rangeChips(_ ranges: [Range<Int>], _ details: OnlineDetails) -> some View {
+        let selected = min(range ?? defaultRange(ranges, details), ranges.count - 1)
         let order = newestFirst ? Array(ranges.indices.reversed()) : Array(ranges.indices)
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
@@ -523,27 +523,29 @@ struct OnlineSeriesScreen: View {
     }
 
     /// The range of the chapter that the user reads, or the first range.
-    private func defaultRange(_ ranges: [Range<Int>]) -> Int {
+    private func defaultRange(_ ranges: [Range<Int>], _ details: OnlineDetails) -> Int {
         guard let book, book.lastRead != nil else { return newestFirst ? ranges.count - 1 : 0 }
-        return ranges.firstIndex { $0.contains(book.page) } ?? 0
+        guard let current = app.novel(of: book)?.index(of: book.page, in: details.chapters) else { return 0 }
+        return ranges.firstIndex { $0.contains(current) } ?? 0
     }
 
     /// The first chapter of a volume that the user did not read, or its first chapter.
     private func start(of volume: ChapterGroups.Volume) -> Int {
         guard let book, book.lastRead != nil else { return volume.chapters[0] }
-        return volume.chapters.first { $0 >= book.page } ?? volume.chapters[0]
+        return volume.chapters.first { (position(of: $0, in: book) ?? -1) >= book.page } ?? volume.chapters[0]
     }
 
     private func chapterRow(_ index: Int, _ details: OnlineDetails) -> some View {
         let chapter = details.chapters[index]
+        let current = isCurrent(index)
         return Button { Task { await open(chapter: index, details: details) } } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(chapter.title).font(Karla.font(15, isCurrent(index) ? .bold : .regular))
+                    Text(chapter.title).font(Karla.font(15, current ? .bold : .regular))
                     if let date = chapter.date { Text(date).font(Karla.font(12)).foregroundStyle(Palette.textSecondary) }
                 }
                 Spacer()
-                if isCurrent(index) { Image(systemName: "bookmark.fill").foregroundStyle(Palette.accent) }
+                if current { Image(systemName: "bookmark.fill").foregroundStyle(Palette.accent) }
                 downloadMark(index)
             }
             .opacity(isRead(index) ? 0.55 : 1)
@@ -641,7 +643,7 @@ struct OnlineSeriesScreen: View {
 
     private func isCurrent(_ index: Int) -> Bool {
         guard let book, book.lastRead != nil else { return false }
-        return book.page == index
+        return book.page == position(of: index, in: book)
     }
 
     /// The source of the chosen hit, for its covers and its chapters.
