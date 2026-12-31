@@ -109,11 +109,4 @@ final class DownloadTests: XCTestCase {
         retry.tap()
         XCTAssertTrue(app.images["Downloaded"].waitForExistence(timeout: 20), "The chapter downloads on the second try.")
     }
-
-    private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
 }

@@ -73,11 +73,4 @@ final class CatalogTests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Server Sunrise 1'")).firstMatch.waitForExistence(timeout: 10))
         shot("5 Library with the download")
     }
-
-    private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
 }

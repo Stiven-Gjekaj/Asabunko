@@ -43,11 +43,4 @@ final class SourceOptionsTests: XCTestCase {
         app.button(containing: "Quiet Novels").tap()
         XCTAssertTrue(app.button(containing: "\u{2605} Dawn Tea").waitForExistence(timeout: 10), "The plugin reads the new value of the setting.")
     }
-
-    private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
 }

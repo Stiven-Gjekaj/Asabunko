@@ -67,11 +67,4 @@ final class ServerComicTests: XCTestCase {
         app.buttons["Apply"].tap()
         XCTAssertTrue(app.button(containing: "\u{2605} Morning Strip").waitForExistence(timeout: 10), "The server keeps the new preference.")
     }
-
-    private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
 }

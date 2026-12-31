@@ -80,13 +80,6 @@ final class PaperbackTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["token-42"].waitForExistence(timeout: 20), "The extension gets the token of the sign-in.")
         shot("7 Signed in with OAuth")
     }
-
-    private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
 }
 
 private extension XCUIElement {

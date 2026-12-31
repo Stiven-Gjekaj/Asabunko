@@ -79,11 +79,4 @@ final class BackupTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5), "The line of the backup is back.")
         shot("3 Restored source list")
     }
-
-    private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
 }

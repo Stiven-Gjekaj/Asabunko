@@ -85,11 +85,4 @@ final class UpdatesTests: XCTestCase {
         XCTAssertEqual(page.value as? String, "Loaded", "The new chapter reads from the device with the server off.")
         shot("3 New chapter with no network")
     }
-
-    private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
 }

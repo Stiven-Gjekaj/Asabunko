@@ -124,11 +124,4 @@ final class AidokuTests: XCTestCase {
         app.buttons["Filters"].tap()
         XCTAssertEqual(app.textFields["Year, from"].value as? String, "2001", "The sheet keeps the applied range.")
     }
-
-    private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
 }

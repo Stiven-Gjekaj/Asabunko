@@ -104,11 +104,4 @@ final class FilesTests: XCTestCase {
         }
         return image.jpegData(compressionQuality: 0.7)!
     }
-
-    private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
 }

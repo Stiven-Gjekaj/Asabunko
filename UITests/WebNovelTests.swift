@@ -46,11 +46,4 @@ final class WebNovelTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Read list"].exists, "The bookmarked novel is in the read list.")
         shot("5 Library with a web novel")
     }
-
-    private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
 }

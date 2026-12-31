@@ -44,11 +44,4 @@ final class ServerProgressTests: XCTestCase {
         XCTAssertEqual(progress["page"] as? Int, 4, "Komga gets the new page, from 1.")
         XCTAssertEqual(progress["completed"] as? Bool, true)
     }
-
-    private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
 }

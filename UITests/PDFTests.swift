@@ -59,11 +59,4 @@ final class PDFTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["3 of 3"].waitForExistence(timeout: 5))
         XCTAssertEqual(library.savedBook(id)["finished"] as? Bool, true)
     }
-
-    private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
 }

@@ -20,14 +20,14 @@ final class LayoutTests: XCTestCase {
             // An iPad shows the tabs at the top, not in a tab bar.
             app.buttons[tab].firstMatch.tap()
             sleep(1)
-            shot(app, tab)
+            shot(tab)
         }
         app.buttons["Library"].firstMatch.tap()
         book.tap()
         XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 10))
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(4)
-        shot(app, "Reader in landscape")
+        shot("Reader in landscape")
         // The cover is alone in its spread, at the middle of the screen.
         let cover = app.images["Page 1"], screen = app.windows.firstMatch.frame
         XCTAssertTrue(cover.waitForExistence(timeout: 5))
@@ -43,12 +43,5 @@ final class LayoutTests: XCTestCase {
             context.fill(CGRect(origin: .zero, size: size))
         }
         return image.jpegData(compressionQuality: 0.7)!
-    }
-
-    private func shot(_ app: XCUIApplication, _ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
     }
 }

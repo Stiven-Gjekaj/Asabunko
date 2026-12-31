@@ -50,11 +50,4 @@ final class NovelTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Chapter 3 of 3"].waitForExistence(timeout: 5), "Continue reading shows the chapter.")
         shot("5 Library with a novel")
     }
-
-    private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
 }

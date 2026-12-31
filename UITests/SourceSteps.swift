@@ -1,5 +1,15 @@
 import XCTest
 
+extension XCTestCase {
+    /// Keeps a picture of the app in the result of the test.
+    func shot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIApplication().screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}
+
 /// The steps that many tests share: the source list in Settings, and the search.
 extension XCUIApplication {
     /// The button of a tab. An iPad and an iPhone Duo show the tabs outside a tab bar, so the search is for the button.

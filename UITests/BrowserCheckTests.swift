@@ -34,11 +34,4 @@ final class BrowserCheckTests: XCTestCase {
         XCTAssertTrue(app.button(containing: "All books").waitForExistence(timeout: 15), "The catalog loads again by itself, with the cookie of the check.")
         shot("2 Catalog after the check")
     }
-
-    private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
 }

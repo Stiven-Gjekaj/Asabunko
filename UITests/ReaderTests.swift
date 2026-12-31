@@ -89,13 +89,6 @@ final class ReaderTests: XCTestCase {
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)).tap()
     }
 
-    private func shot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
-
     /// A page with its number, so that a screenshot shows which page is open.
     private static func page(_ number: Int) -> Data {
         let size = CGSize(width: 800, height: 1200)
