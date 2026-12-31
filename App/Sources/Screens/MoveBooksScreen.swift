@@ -8,7 +8,8 @@ struct MoveBooksScreen: View {
     @State private var chosen: Set<Book.ID> = []
     @State private var target: InstalledSource.ID?
     @State private var matches: [Book.ID: Match] = [:]
-    @State private var finding = false
+    /// The search for the titles that runs now.
+    @State private var search: Task<Void, Never>?
     @State private var moved: Int?
 
     struct Match {
@@ -22,7 +23,7 @@ struct MoveBooksScreen: View {
                 ForEach(books) { book in
                     Button {
                         if chosen.contains(book.id) { chosen.remove(book.id) } else { chosen.insert(book.id) }
-                        matches = [:]
+                        clearMatches()
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -44,11 +45,11 @@ struct MoveBooksScreen: View {
                     Text("Choose a source").tag(InstalledSource.ID?.none)
                     ForEach(app.library.installed) { installed in Text(installed.info.name).tag(Optional(installed.id)) }
                 }
-                .onChange(of: target) { matches = [:] }
-                Button("Find the titles") { Task { await find() } }
-                    .disabled(chosen.isEmpty || target == nil || finding)
+                .onChange(of: target) { clearMatches() }
+                Button("Find the titles") { search = Task { await find() } }
+                    .disabled(chosen.isEmpty || target == nil || search != nil)
             }
-            if finding { Section { ProgressView("Searching") } }
+            if search != nil { Section { ProgressView("Searching") } }
             if !matches.isEmpty {
                 Section {
                     ForEach(books.filter { chosen.contains($0.id) }) { book in
@@ -99,24 +100,33 @@ struct MoveBooksScreen: View {
         .disabled(match?.details == nil)
     }
 
+    /// A match is for one source and for the chosen books, so a change of them also stops the search.
+    private func clearMatches() {
+        search?.cancel()
+        search = nil
+        matches = [:]
+    }
+
     /// Searches the new source for each book. A title must start with the title of the book, or be the same.
     private func find() async {
         guard let installed else { return }
-        finding = true
-        defer { finding = false }
+        // A search that the user stopped changes nothing on the screen, because a newer search can run.
+        defer { if !Task.isCancelled { search = nil } }
         moved = nil
         guard let source = try? await app.load(installed) else {
+            if Task.isCancelled { return }
             app.fault = String(localized: "\(installed.info.name) did not load.")
             return
         }
         var found: [Book.ID: Match] = [:]
         for book in books where chosen.contains(book.id) {
+            if Task.isCancelled { return }
             let page = try? await source.search(book.title, page: 1)
             let best = (page?.items ?? []).map { ($0, TitleMatch.score($0.title, query: book.title)) }.filter { $0.1 >= 2 }.max { $0.1 < $1.1 }?.0
             let details = if let best { try? await source.details(of: best) } else { OnlineDetails?.none }
             found[book.id] = Match(details: details, use: details != nil)
         }
-        matches = found
+        if !Task.isCancelled { matches = found }
     }
 
     private func move() {
