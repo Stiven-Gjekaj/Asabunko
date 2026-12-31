@@ -24,6 +24,11 @@ import Testing
         #expect(SourceLanguages.pick(sources, preferred: ["en"], adult: true).map(\.id) == ["1", "2"])
     }
 
+    @Test func anEmptyListRemovesNoSource() {
+        let plan = SourceLanguages.sync([], installed: ["one", "two"], adult: false)
+        #expect(plan.remove.isEmpty && plan.install.isEmpty)
+    }
+
     @Test func aSaveInstallsTheMissingEnglishSourcesAndRemovesTheSourcesThatLeftTheList() {
         let code = URL(string: "https://list.test/code")!
         func info(_ id: String, _ language: String, adult: Bool = false) -> SourceInfo {

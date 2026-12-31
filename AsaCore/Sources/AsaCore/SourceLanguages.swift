@@ -26,7 +26,8 @@ public enum SourceLanguages {
     /// installed sources stay as they are, so a save does not download them again.
     public static func sync(_ available: [SourceInfo], installed: Set<String>, adult: Bool) -> (install: [SourceInfo], remove: Set<String>) {
         let install = pick(available, preferred: ["en"], adult: adult).filter { !installed.contains($0.id) }
-        let remove = installed.subtracting(available.map(\.id))
+        // A list with no sources is most likely a fault of its server, and a source that goes takes its settings with it.
+        let remove = available.isEmpty ? [] : installed.subtracting(available.map(\.id))
         return (install, remove)
     }
 
