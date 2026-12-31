@@ -411,10 +411,12 @@ struct PublicationScreen: View {
     let publication: OPDSPublication
     @Environment(AppModel.self) private var app
     @State private var reading = false
-    @State private var downloading = false
-    @State private var downloaded = false
     @State private var page = 0
     @State private var mode = ReadingMode.rightToLeft
+
+    private var entry: BookOrigin { BookOrigin(list: source.id, source: "", series: publication.id) }
+    private var downloading: Bool { app.downloadingPublications.contains(entry) }
+    private var downloaded: Bool { app.library.hasBook(of: entry) }
 
     var body: some View {
         ScrollView {
@@ -438,11 +440,8 @@ struct PublicationScreen: View {
                     }
                     if let download = publication.download {
                         Button(downloaded ? "In the library" : downloading ? "Downloading" : "Download") {
-                            downloading = true
                             Task {
-                                await app.download(AppModel.request(download.url, source: source), title: publication.title, fileExtension: download.fileExtension)
-                                downloading = false
-                                downloaded = app.fault == nil
+                                await app.download(entry, AppModel.request(download.url, source: source), title: publication.title, fileExtension: download.fileExtension)
                             }
                         }
                         .buttonStyle(PillButtonStyle())

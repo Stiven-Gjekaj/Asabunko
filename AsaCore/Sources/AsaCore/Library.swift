@@ -71,6 +71,8 @@ public struct Book: Codable, Sendable, Identifiable, Equatable {
     public var mode: ReadingMode?
     /// The online source of the book, or nil for a book from a file.
     public var origin: BookOrigin?
+    /// The entry of an OPDS catalog that gave the file, or nil. Its series is the ID of the entry. The book itself is a file.
+    public var publication: BookOrigin?
     /// True when the book is in the read list. A series that the user only opened is not.
     public var listed: Bool
     /// True when each new chapter that a check finds downloads with no question.
@@ -85,7 +87,7 @@ public struct Book: Codable, Sendable, Identifiable, Equatable {
         format: BookFormat = .comic, fileName: String, pageCount: Int, added: Date = .now,
         lastRead: Date? = nil, page: Int = 0, position: Double = 0, finished: Bool = false, mode: ReadingMode? = nil,
         origin: BookOrigin? = nil, listed: Bool = true, autoDownload: Bool = false, categories: [UUID] = [],
-        tracking: [TrackLink] = []
+        tracking: [TrackLink] = [], publication: BookOrigin? = nil
     ) {
         self.id = id
         self.title = title
@@ -105,10 +107,11 @@ public struct Book: Codable, Sendable, Identifiable, Equatable {
         self.autoDownload = autoDownload
         self.categories = categories
         self.tracking = tracking
+        self.publication = publication
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, author, summary, format, fileName, pageCount, added, lastRead, page, position, finished, mode, origin, listed, autoDownload, categories, tracking
+        case id, title, author, summary, format, fileName, pageCount, added, lastRead, page, position, finished, mode, origin, listed, autoDownload, categories, tracking, publication
     }
 
     /// A field that an older version did not write gets its first value.
@@ -128,6 +131,7 @@ public struct Book: Codable, Sendable, Identifiable, Equatable {
         finished = try c.decode(Bool.self, forKey: .finished)
         mode = try c.decodeIfPresent(ReadingMode.self, forKey: .mode)
         origin = try c.decodeIfPresent(BookOrigin.self, forKey: .origin)
+        publication = try c.decodeIfPresent(BookOrigin.self, forKey: .publication)
         // Before the read list, the user added each book on purpose.
         listed = try c.decodeIfPresent(Bool.self, forKey: .listed) ?? true
         autoDownload = try c.decodeIfPresent(Bool.self, forKey: .autoDownload) ?? false
@@ -364,6 +368,11 @@ public struct Library: Codable, Sendable, Equatable {
     /// The book of a series or a novel of a source, when the library has it.
     public func book(from origin: BookOrigin) -> Book? {
         books.first { $0.origin == origin }
+    }
+
+    /// True when a book came from this entry of a catalog.
+    public func hasBook(of publication: BookOrigin) -> Bool {
+        books.contains { $0.publication == publication }
     }
 
     /// Links each book of a list that left the source list to an installed source with the same ID.

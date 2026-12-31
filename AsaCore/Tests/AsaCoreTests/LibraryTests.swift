@@ -224,4 +224,15 @@ import Testing
         #expect(book.page == 0 && book.position == 0 && !book.finished && book.lastRead == nil)
         #expect(book.progress == 0)
     }
+
+    @Test func aBookKeepsTheEntryOfTheCatalogThatGaveIt() throws {
+        let entry = BookOrigin(list: UUID(), source: "", series: "urn:moon")
+        var library = Library()
+        #expect(!library.hasBook(of: entry))
+        library.books = [Book(title: "Moon", fileName: "Moon.cbz", pageCount: 1, publication: entry)]
+        let read = try JSONDecoder().decode(Library.self, from: JSONEncoder().encode(library))
+        #expect(read.hasBook(of: entry))
+        #expect(read.books[0].origin == nil, "The book is a file, and not a book of a source.")
+        #expect(!read.hasBook(of: BookOrigin(list: UUID(), source: "", series: "urn:moon")), "Two catalogs can use one ID.")
+    }
 }

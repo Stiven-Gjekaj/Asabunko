@@ -34,6 +34,8 @@ final class AppModel {
     @ObservationIgnored private var novels: [Book.ID: (date: Date?, novel: Novel)] = [:]
     /// The last shelf that the widget got, so that a save does not read the file of the widget again.
     @ObservationIgnored var shelf: Shelf?
+    /// The books of the catalogs that download now.
+    private(set) var downloadingPublications: Set<BookOrigin> = []
     /// The adds of online books that run now, so that two taps add one book.
     var adding: [BookOrigin: Task<Book, Error>] = [:]
 
@@ -156,8 +158,8 @@ final class AppModel {
 
     // MARK: Import
 
-    /// Imports each file or folder. A fault stops only its own file.
-    func importItems(_ urls: [URL]) async {
+    /// Imports each file or folder. A fault stops only its own file. `publication` is the entry of a catalog that gave the file.
+    func importItems(_ urls: [URL], publication: BookOrigin? = nil) async {
         guard !urls.isEmpty else { return }
         // No save writes the library now, so the book would not be there after the next start.
         guard !libraryLocked else {
@@ -184,7 +186,7 @@ final class AppModel {
             case let .success(imported):
                 library.books.append(Book(
                     id: id, title: imported.title, author: imported.author, summary: imported.summary,
-                    format: imported.format, fileName: url.lastPathComponent, pageCount: imported.pageCount, mode: imported.mode
+                    format: imported.format, fileName: url.lastPathComponent, pageCount: imported.pageCount, mode: imported.mode, publication: publication
                 ))
                 save()
             case let .failure(error):
@@ -336,8 +338,10 @@ final class AppModel {
         return request
     }
 
-    /// Downloads a book from the network and imports it into the library.
-    func download(_ request: URLRequest, title: String, fileExtension: String) async {
+    /// Downloads a book of a catalog and imports it into the library.
+    func download(_ publication: BookOrigin, _ request: URLRequest, title: String, fileExtension: String) async {
+        guard downloadingPublications.insert(publication).inserted else { return }
+        defer { downloadingPublications.remove(publication) }
         do {
             let (temporary, response) = try await Network.session.download(for: request)
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
@@ -349,7 +353,7 @@ final class AppModel {
             let safe = title.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
             let file = folder.appendingPathComponent("\(safe.isEmpty ? "Book" : safe).\(fileExtension)")
             try FileManager.default.moveItem(at: temporary, to: file)
-            await importItems([file])
+            await importItems([file], publication: publication)
         } catch {
             fault = "The book was not downloaded: \(error.localizedDescription)"
         }
