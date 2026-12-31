@@ -916,3 +916,21 @@ The choices:
   entry then shows "In the library", also after the app starts again. A book
   that an older version downloaded does not have this ID, so its page still
   offers the download.
+
+## 2026-12-31: The sign-ins of the sources, and an open reader
+
+- This adds to "The limits and the state of the JavaScript sources". An Aidoku
+  source also keeps its sign-in in the Keychain, in one entry for each source.
+  The app moves the values of an older version out of the file when the
+  Keychain has them. The entry goes when the user removes the source.
+- The settings file of an Aidoku source has only the settings with an initial
+  value in the package. Each other value goes into the Keychain.
+- Reason: a source can keep a token under a key that only the source knows, so
+  a list of the keys of a sign-in is not complete.
+- An open reader stays at its chapter when a check for new chapters puts a
+  chapter before it. The page does not load again.
+- A comic file and a PDF send no number to a tracker, and their menu has no
+  "Track". A file that has a link already keeps the row, so that the user can
+  remove the link.
+- Reason: the place in such a file is a page, and a tracker counts chapters.
+  The app sent page 57 as chapter 57.
