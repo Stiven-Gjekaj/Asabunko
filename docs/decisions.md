@@ -174,6 +174,12 @@ The choices:
 - A TXT file gets a chapter at each line such as "Chapter 12", "Prologue",
   or "第十二章", when it has two such lines or more. Else a long text gets
   parts of about 60000 characters.
+- After "chapter", "chap.", "part", "volume", or "book", a heading needs a
+  number: digits, a Roman numeral, a number word, or "the First". Any text can
+  follow digits. A number in letters needs the end of the line, a separator,
+  or a space and no small letter after it.
+- Reason: a TXT file with hard line breaks has lines of prose such as "part of
+  the crew" and "part one of the plan". Such a line is not a chapter.
 - A TXT file that is not UTF-8 is read as Shift JIS when it gives kana, as
   GB18030 when many of its bytes are above 0x7F, or as Windows-1252.
 - An EPUB with an encrypted chapter does not import. The app reads only books
