@@ -24,4 +24,14 @@ import Testing
         #expect(!BrowserCheck.passed([try cookie("cf_clearance", ".other.test")], host: "mangasite.test"))
         #expect(!BrowserCheck.passed([try cookie("session", ".mangasite.test")], host: "mangasite.test"))
     }
+
+    @Test func aCookieOfASiteWithALikeNameIsNotForTheHost() throws {
+        func cookie(_ domain: String) throws -> HTTPCookie {
+            try #require(HTTPCookie(properties: [.name: "session", .value: "x", .domain: domain, .path: "/"]))
+        }
+        #expect(BrowserCheck.isFor(try cookie(".site.test"), host: "www.site.test"))
+        #expect(BrowserCheck.isFor(try cookie("site.test"), host: "site.test"))
+        #expect(!BrowserCheck.isFor(try cookie(".site.test"), host: "mysite.test"))
+        #expect(!BrowserCheck.isFor(try cookie("www.site.test"), host: "site.test"))
+    }
 }

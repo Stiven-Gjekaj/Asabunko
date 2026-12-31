@@ -99,7 +99,7 @@ private struct CheckWebView: UIViewRepresentable {
     @MainActor
     static func copyCookies(for host: String) async {
         let cookies = await WKWebsiteDataStore.default().httpCookieStore.allCookies()
-        for cookie in cookies where host.hasSuffix(cookie.domain.trimmingCharacters(in: CharacterSet(charactersIn: "."))) {
+        for cookie in cookies where BrowserCheck.isFor(cookie, host: host) {
             HTTPCookieStorage.shared.setCookie(cookie)
         }
     }

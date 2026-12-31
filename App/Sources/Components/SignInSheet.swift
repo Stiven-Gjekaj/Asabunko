@@ -1,3 +1,4 @@
+import AsaCore
 import SwiftUI
 import WebKit
 
@@ -29,10 +30,9 @@ struct SignInSheet: View {
     /// Removes the cookies of a site from the web views and from the session of the sources, at a sign-out.
     @MainActor
     static func removeCookies(of host: String) async {
-        func matches(_ cookie: HTTPCookie) -> Bool { host.hasSuffix(cookie.domain.trimmingCharacters(in: CharacterSet(charactersIn: "."))) }
         let store = WKWebsiteDataStore.default().httpCookieStore
-        for cookie in await store.allCookies() where matches(cookie) { await store.deleteCookie(cookie) }
-        for cookie in HTTPCookieStorage.shared.cookies ?? [] where matches(cookie) { HTTPCookieStorage.shared.deleteCookie(cookie) }
+        for cookie in await store.allCookies() where BrowserCheck.isFor(cookie, host: host) { await store.deleteCookie(cookie) }
+        for cookie in HTTPCookieStorage.shared.cookies ?? [] where BrowserCheck.isFor(cookie, host: host) { HTTPCookieStorage.shared.deleteCookie(cookie) }
     }
 }
 
@@ -43,7 +43,7 @@ struct SignInSheet: View {
     func result(for host: String, keys: [String]) async -> (cookies: [String: String], storage: [String: String]) {
         var cookies: [String: String] = [:]
         for cookie in await WKWebsiteDataStore.default().httpCookieStore.allCookies()
-        where host.hasSuffix(cookie.domain.trimmingCharacters(in: CharacterSet(charactersIn: "."))) {
+        where BrowserCheck.isFor(cookie, host: host) {
             cookies[cookie.name] = cookie.value
             HTTPCookieStorage.shared.setCookie(cookie)
         }
