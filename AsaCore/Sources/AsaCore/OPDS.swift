@@ -232,6 +232,9 @@ public enum OPDS {
                 } else if rel == streamRel, let href = link["href"] {
                     stream = .init(template: absolute(href, base: base), count: Int(link["count"] ?? link["pse:count"] ?? "") ?? 0,
                                    lastRead: Int(link["lastRead"] ?? link["pse:lastRead"] ?? ""))
+                } else if rel == "self" {
+                    // A link of the entry to itself is not the feed that the entry opens.
+                    continue
                 } else if type.contains("application/atom+xml") || type.contains("opds-catalog") {
                     navigation = navigation ?? resolve(link["href"])
                 }
