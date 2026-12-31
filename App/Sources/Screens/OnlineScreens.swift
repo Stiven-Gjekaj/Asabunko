@@ -543,6 +543,9 @@ struct OnlineSeriesScreen: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(chapter.title).font(Karla.font(15, current ? .bold : .regular))
                     if let date = chapter.date { Text(date).font(Karla.font(12)).foregroundStyle(Palette.textSecondary) }
+                    if let book, let place = position(of: index, in: book), let fault = app.downloads.fault(book.id, place) {
+                        Text(fault).font(Karla.font(12)).foregroundStyle(Palette.danger)
+                    }
                 }
                 Spacer()
                 if current { Image(systemName: "bookmark.fill").foregroundStyle(Palette.accent) }
