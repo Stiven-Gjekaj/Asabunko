@@ -862,3 +862,22 @@ The choices:
   app does not keep it.
 - Reason: a source that hangs, or that gives an empty answer, must not stay
   in that state until the user removes the book or starts the app again.
+
+## 2026-12-31: The library, the restore, and the trackers
+
+- The app reads the entry of a tracker before it sends a number. It sends
+  only a number that is higher than the number of the site, and it never
+  takes the progress down. The status is "completed" only when the user read
+  each chapter that the site counts. A title that is completed, or that the
+  user reads again, keeps its status. If the app cannot read the entry, it
+  sends nothing and tries again at the next change of the book.
+- Reason: the user can read in other apps too. A new link of a book sent
+  the place of this device, and it took the place of a higher number.
+- A new chapter goes to its place in the order of the source. The place of
+  the user, the marks, the history, and the updates move with their
+  chapters. If the source changed its order, the new chapters go to the end.
+- A restore still puts the backup in the place of the library. The question
+  before it now names the books that are not in the backup. These books
+  leave the device with their files.
+- A restored online book has the chapters of the backup. A downloaded
+  chapter stays only when it is the same chapter of the same source.
