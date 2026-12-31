@@ -33,7 +33,9 @@ public enum ChapterText {
 
         while at < bytes.count {
             let byte = bytes[at]
-            if byte != 0x3C {
+            // A "<" starts a tag only before a letter, "/", "!", or "?". In "I <3 you", it is a part of the text.
+            let next = at + 1 < bytes.count ? bytes[at + 1] : 0x20
+            if byte != 0x3C || !(isLetter(next) || [0x2F, 0x21, 0x3F].contains(next)) {
                 if byte == 0x20 || (0x09...0x0D).contains(byte) { space() } else { out.append(byte) }
                 at += 1
                 continue
@@ -65,5 +67,6 @@ public enum ChapterText {
     }
 
     private static func lower(_ byte: UInt8) -> UInt8 { (0x41...0x5A).contains(byte) ? byte + 0x20 : byte }
-    private static func isLetterOrDigit(_ byte: UInt8) -> Bool { (0x30...0x39).contains(byte) || (0x61...0x7A).contains(lower(byte)) }
+    private static func isLetter(_ byte: UInt8) -> Bool { (0x61...0x7A).contains(lower(byte)) }
+    private static func isLetterOrDigit(_ byte: UInt8) -> Bool { (0x30...0x39).contains(byte) || isLetter(byte) }
 }
