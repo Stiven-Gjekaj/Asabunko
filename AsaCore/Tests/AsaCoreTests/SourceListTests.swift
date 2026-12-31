@@ -19,6 +19,12 @@ import Testing
         #expect(lines.map(\.link.kind) == [.opds, .lnreader, .aidoku, .paperback, .suwayomi])
     }
 
+    @Test func knowsACatalogWithTheNameOfAnotherKind() {
+        #expect(SourceKind.guess(URL(string: "https://books.test/paperback/opds")!) == .opds)
+        #expect(SourceKind.guess(URL(string: "https://paperback.test/list")!) == .paperback)
+        #expect(SourceKind.guess(URL(string: "https://books.test/opds/plugins.min.json")!) == .lnreader)
+    }
+
     @Test func takesTheUserAndThePasswordOutOfTheURL() throws {
         let line = try #require(SourceList.parse("https://asa:sun%40rise@kavita.local/api/opds/key").first)
         #expect(line.link.url == URL(string: "https://kavita.local/api/opds/key"))

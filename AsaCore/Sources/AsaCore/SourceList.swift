@@ -17,10 +17,14 @@ public enum SourceKind: String, Codable, Sendable, CaseIterable {
     public static func guess(_ url: URL) -> SourceKind? {
         let text = url.absoluteString.lowercased()
         let path = url.path.lowercased()
-        if path.hasSuffix("plugins.min.json") || path.hasSuffix("plugins.json") || text.contains("lnreader") { return .lnreader }
-        if path.hasSuffix("versioning.json") || text.contains("paperback") || text.contains("inkdex") { return .paperback }
-        if path.hasSuffix("index.min.json") || text.contains("aidoku") { return .aidoku }
+        // The path tells more than a name in the address, such as a catalog on a server with the name "paperback".
+        if path.hasSuffix("plugins.min.json") || path.hasSuffix("plugins.json") { return .lnreader }
+        if path.hasSuffix("versioning.json") { return .paperback }
+        if path.hasSuffix("index.min.json") { return .aidoku }
         if path.contains("/opds") { return .opds }
+        if text.contains("lnreader") { return .lnreader }
+        if text.contains("paperback") || text.contains("inkdex") { return .paperback }
+        if text.contains("aidoku") { return .aidoku }
         if text.contains("suwayomi") || text.contains("tachidesk") || url.port == 4567 || path.hasSuffix("/api/graphql") { return .suwayomi }
         return nil
     }
