@@ -8,9 +8,9 @@ struct UpdatesScreen: View {
 
     var body: some View {
         List {
-            ForEach(days, id: \.day) { group in
+            ForEach(app.library.shownUpdates.byDay(\.found), id: \.day) { group in
                 Section(group.day.formatted(.dateTime.weekday(.wide).day().month(.wide))) {
-                    ForEach(group.updates) { update in
+                    ForEach(group.items) { update in
                         if let book = app.book(update.book) { row(update, book) }
                     }
                 }
@@ -31,17 +31,6 @@ struct UpdatesScreen: View {
                 ContentUnavailableView("No updates", systemImage: "sparkles", description: Text("New chapters of your books show here after a check."))
             }
         }
-    }
-
-    /// The updates by the day of the check.
-    private var days: [(day: Date, updates: [ChapterUpdate])] {
-        let calendar = Calendar.current
-        var groups: [(day: Date, updates: [ChapterUpdate])] = []
-        for update in app.library.shownUpdates {
-            let day = calendar.startOfDay(for: update.found)
-            if groups.last?.day == day { groups[groups.count - 1].updates.append(update) } else { groups.append((day, [update])) }
-        }
-        return groups
     }
 
     private func row(_ update: ChapterUpdate, _ book: Book) -> some View {

@@ -9,13 +9,13 @@ struct HistoryScreen: View {
 
     var body: some View {
         List {
-            ForEach(days, id: \.day) { group in
+            ForEach(app.library.shownHistory.byDay(\.date), id: \.day) { group in
                 Section(group.day.formatted(.dateTime.weekday(.wide).day().month(.wide))) {
-                    ForEach(group.entries) { entry in
+                    ForEach(group.items) { entry in
                         if let book = app.book(entry.book) { row(entry, book) }
                     }
                     .onDelete { offsets in
-                        let ids = Set(offsets.map { group.entries[$0].id })
+                        let ids = Set(offsets.map { group.items[$0].id })
                         app.changeLibrary { $0.history.removeAll { ids.contains($0.id) } }
                     }
                 }
@@ -40,16 +40,6 @@ struct HistoryScreen: View {
                 ContentUnavailableView("No history", systemImage: "clock", description: Text("The chapters that you open show here."))
             }
         }
-    }
-
-    private var days: [(day: Date, entries: [HistoryEntry])] {
-        let calendar = Calendar.current
-        var groups: [(day: Date, entries: [HistoryEntry])] = []
-        for entry in app.library.shownHistory {
-            let day = calendar.startOfDay(for: entry.date)
-            if groups.last?.day == day { groups[groups.count - 1].entries.append(entry) } else { groups.append((day, [entry])) }
-        }
-        return groups
     }
 
     /// The title of the chapter of an entry, from the list of the chapters of the book.
