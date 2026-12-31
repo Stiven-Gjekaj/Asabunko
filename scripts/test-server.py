@@ -41,6 +41,7 @@ import json
 import urllib.parse
 import struct
 import sys
+import time
 import zipfile
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -414,7 +415,13 @@ class Handler(BaseHTTPRequestHandler):
                 entry = tracked("anilist", variables.get("id"))
                 media = title and {"chapters": title["chapters"], "mediaListEntry": entry and {"progress": entry["progress"], "status": entry["status"]}}
                 return self.reply(json.dumps({"data": {"Media": media}}).encode(), "application/json")
-            media = [{"id": t["id"], "chapters": t["chapters"], "title": {"userPreferred": t["title"]}} for t in tracker_search(variables.get("search", ""))]
+            words = variables.get("search", "")
+            found = tracker_search(words)
+            # The search for "sea" is slow and has a title that only AniList has, so that a test can choose the other tracker before the answer.
+            if words == "sea":
+                time.sleep(6)
+                found = [{"id": 103, "title": "Sea of AniList", "chapters": 5}]
+            media = [{"id": t["id"], "chapters": t["chapters"], "title": {"userPreferred": t["title"]}} for t in found]
             return self.reply(json.dumps({"data": {"Page": {"media": media}}}).encode(), "application/json")
         if path == "/trackers/myanimelist/token":
             ok = self.form().get("code") == "mal-code"

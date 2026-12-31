@@ -28,23 +28,11 @@ final class TrackerTests: XCTestCase {
         XCTAssertTrue(app.buttons["Add to the read list"].waitForExistence(timeout: 10))
         app.buttons["Add to the read list"].tap()
 
-        // The sign-in. The Keychain of the simulator can keep a token of an older run.
         app.tab("Settings").tap()
         if app.navigationBars["Sources"].exists { app.goBack() }
-        let field = app.textFields["AniList client ID"]
-        app.tapAfterScroll(app.buttons["Trackers"], opens: field)
-        if app.buttons["Sign out of AniList"].exists { app.buttons["Sign out of AniList"].tap() }
-        if (field.value as? String ?? "").isEmpty || field.value as? String == "Client ID" {
-            field.tap()
-            field.typeText("test-client\n")
-        }
-        // A new simulator shows a tip of the keyboard one time.
-        if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
-        app.buttons["Sign in to AniList"].tap()
-        // iOS asks before the sign-in page opens. That question is not part of the app.
-        let proceed = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Continue"]
-        if proceed.waitForExistence(timeout: 10) { proceed.tap() }
-        XCTAssertTrue(app.buttons["Sign out of AniList"].waitForExistence(timeout: 20), "The app keeps the token of the sign-in.")
+        app.tapAfterScroll(app.buttons["Trackers"], opens: app.textFields["AniList client ID"])
+        signIn("AniList")
+        signIn("MyAnimeList")
         shot("1 Signed in")
 
         // The link of the book. The sheet searches with the title of the book.
@@ -54,6 +42,22 @@ final class TrackerTests: XCTestCase {
         let hit = app.button(containing: "1 chapters")
         XCTAssertTrue(hit.waitForExistence(timeout: 15), "AniList has the title.")
         shot("2 Search")
+
+        // AniList answers slowly. The user chooses the other tracker before the answer.
+        let field = app.textFields["Title"]
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20) + "sea\n")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tracker'")).firstMatch.tap()
+        app.buttons["MyAnimeList"].firstMatch.tap()
+        XCTAssertTrue(app.button(containing: "Sunrise at Sea").waitForExistence(timeout: 5), "MyAnimeList has the title.")
+        sleep(8)
+        XCTAssertFalse(app.button(containing: "Sea of AniList").exists, "The late answer of AniList does not show under MyAnimeList.")
+        shot("3 The other tracker")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tracker'")).firstMatch.tap()
+        app.buttons["AniList"].firstMatch.tap()
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "sunrise\n")
+        XCTAssertTrue(hit.waitForExistence(timeout: 15))
         hit.tap()
 
         // A finished book sends all of its chapters.
@@ -75,6 +79,25 @@ final class TrackerTests: XCTestCase {
         sleep(4)
         let state = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(string: server + "/trackers/state")!)) as? [String: Any]
         XCTAssertEqual((state?["anilist"] as? [String: Any])?["progress"] as? Int, 50, "AniList keeps the higher number.")
+    }
+
+    /// Signs in to a tracker on the screen Trackers. The Keychain of the simulator can keep a token of an older run.
+    private func signIn(_ name: String) {
+        let field = app.textFields["\(name) client ID"]
+        app.reveal(field)
+        if app.buttons["Sign out of \(name)"].exists { app.buttons["Sign out of \(name)"].tap() }
+        if (field.value as? String ?? "").isEmpty || field.value as? String == "Client ID" {
+            field.tap()
+            field.typeText("test-client\n")
+        }
+        // A new simulator shows a tip of the keyboard one time.
+        if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
+        app.reveal(app.buttons["Sign in to \(name)"])
+        app.buttons["Sign in to \(name)"].tap()
+        // iOS asks before the sign-in page opens. That question is not part of the app.
+        let proceed = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Continue"]
+        if proceed.waitForExistence(timeout: 10) { proceed.tap() }
+        XCTAssertTrue(app.buttons["Sign out of \(name)"].waitForExistence(timeout: 20), "The app keeps the token of the sign-in.")
     }
 
     /// Reads the state of the fake trackers until the check is true.

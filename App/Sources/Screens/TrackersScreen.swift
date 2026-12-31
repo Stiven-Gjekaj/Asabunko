@@ -93,8 +93,16 @@ struct TrackSheet: View {
     @State private var kind = TrackerKind.allCases.first { TrackerAccounts.token($0) != nil } ?? .anilist
     @State private var query = ""
     @State private var hits: [TrackerHit] = []
+    /// The search that runs or that ran last. A new search or another tracker stops the old search.
+    @State private var search: Search?
     @State private var searching = false
     @State private var failure: String?
+
+    private struct Search: Equatable {
+        let id = UUID()
+        let kind: TrackerKind
+        let words: String
+    }
 
     var body: some View {
         NavigationStack {
@@ -113,8 +121,8 @@ struct TrackSheet: View {
                 } else {
                     Section {
                         HStack {
-                            TextField("Title", text: $query).onSubmit { Task { await search() } }
-                            Button("Search") { Task { await search() } }.disabled(query.isEmpty || searching)
+                            TextField("Title", text: $query).onSubmit { search = Search(kind: kind, words: query) }
+                            Button("Search") { search = Search(kind: kind, words: query) }.disabled(query.isEmpty || searching)
                         }
                         if searching { ProgressView() }
                         if let failure { Text(failure).foregroundStyle(Palette.danger) }
@@ -141,23 +149,29 @@ struct TrackSheet: View {
             .navigationTitle("Track")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .task(id: kind) {
+            .onChange(of: kind, initial: true) {
                 if query.isEmpty { query = app.book(bookID)?.title ?? "" }
                 hits = []
-                if TrackerAccounts.token(kind) != nil { await search() }
+                failure = nil
+                search = TrackerAccounts.token(kind) == nil ? nil : Search(kind: kind, words: query)
             }
+            .task(id: search) { await find() }
         }
     }
 
-    private func search() async {
-        searching = true
+    private func find() async {
+        searching = search != nil
+        guard let search else { return }
         failure = nil
-        defer { searching = false }
+        var found: [TrackerHit] = [], fault: String?
         do {
-            hits = try await TrackerAccounts.tracker(kind).search(query)
-            if hits.isEmpty { failure = String(localized: "\(kind.name) has no title with these words.") }
+            found = try await TrackerAccounts.tracker(search.kind).search(search.words)
+            if found.isEmpty { fault = String(localized: "\(search.kind.name) has no title with these words.") }
         } catch {
-            failure = error.localizedDescription
+            fault = error.localizedDescription
         }
+        // The titles of an old search do not go into the list of a new one.
+        guard !Task.isCancelled, search == self.search else { return }
+        (hits, failure, searching) = (found, fault, false)
     }
 }
