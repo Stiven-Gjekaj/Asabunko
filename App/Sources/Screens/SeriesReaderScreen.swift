@@ -13,7 +13,6 @@ struct SeriesReaderScreen: View {
     @State private var page = 0
     @State private var fault: String?
     @State private var showChapters = false
-    @State private var chapterQuery = ""
     @Environment(\.dismiss) private var dismiss
 
     private var book: Book? { app.book(bookID) }
@@ -51,7 +50,9 @@ struct SeriesReaderScreen: View {
             novel = new
             chapter = place
         }
-        .sheet(isPresented: $showChapters) { chapterList }
+        .sheet(isPresented: $showChapters) {
+            ChapterListSheet(chapters: novel?.chapters ?? [], current: chapter, name: { novel?.chapters[$0].title ?? book?.chapterName($0) ?? "" }, onOpen: go(to:))
+        }
     }
 
     /// Keeps the page that shows as the place in the chapter. A chapter of one page is at its end.
@@ -125,44 +126,6 @@ struct SeriesReaderScreen: View {
                 }
             }
             .padding(.bottom, 96)
-        }
-    }
-
-    /// The chapters of the list, or the chapters whose title or number has the text of the search.
-    private var shownChapters: [(offset: Int, element: Novel.Chapter)] {
-        let all = Array((novel?.chapters ?? []).enumerated())
-        let query = chapterQuery.trimmingCharacters(in: .whitespaces)
-        guard !query.isEmpty else { return all }
-        return all.filter { index, item in
-            String(index + 1) == query || (item.title ?? "").localizedCaseInsensitiveContains(query)
-        }
-    }
-
-    private var chapterList: some View {
-        NavigationStack {
-            ScrollViewReader { proxy in
-                List(shownChapters, id: \.offset) { index, item in
-                    Button {
-                        go(to: index)
-                        showChapters = false
-                    } label: {
-                        HStack {
-                            Text(item.title ?? book?.chapterName(index) ?? "").font(Karla.font(16, index == chapter ? .bold : .regular))
-                            Spacer()
-                            if index == chapter { Image(systemName: "bookmark.fill").foregroundStyle(Palette.accent) }
-                        }
-                    }
-                    .listRowBackground(Palette.surface)
-                    .id(index)
-                }
-                .asaForm()
-                .onAppear { proxy.scrollTo(chapter, anchor: .center) }
-            }
-            .navigationTitle("Chapters")
-            .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $chapterQuery, placement: .navigationBarDrawer(displayMode: .always), prompt: "Title or number")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showChapters = false } } }
-            .asaScreen()
         }
     }
 }
