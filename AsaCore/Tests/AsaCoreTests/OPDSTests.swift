@@ -130,6 +130,22 @@ import Testing
         #expect(throws: OPDSError.notAFeed) { try OPDS.parse(Data("<html><body>Login</body></html>".utf8), base: base) }
     }
 
+    @Test func resolvesTheTemplateOfASearch() {
+        for (href, base, link) in [
+            ("//cdn.test/s?q={searchTerms}", "https://x.test/opds/v2/catalog", "https://cdn.test/s?q={searchTerms}"),
+            ("?q={searchTerms}", "https://x.test/opds/v2/catalog", "https://x.test/opds/v2/catalog?q={searchTerms}"),
+            ("s{?query}", "http://[::1]:8080/opds/a", "http://[::1]:8080/opds/s{?query}"),
+            ("s?q={searchTerms}&p={startPage?}", "https://x.test/my%20books/a", "https://x.test/my%20books/s?q={searchTerms}&p={startPage?}"),
+            ("/p/{pageNumber}?w={maxWidth}", "https://x.test/opds/a", "https://x.test/p/{pageNumber}?w={maxWidth}"),
+        ] { #expect(OPDS.absolute(href, base: URL(string: base)!) == link) }
+    }
+
+    @Test func putsTheWordsIntoATemplateWithMoreFields() {
+        #expect(OPDS.searchURL(template: "https://x.test/search{?query,title,author}", query: "tea")?.absoluteString == "https://x.test/search?query=tea")
+        #expect(OPDS.searchURL(template: "https://x.test/search?a=1{&page,query}", query: "tea")?.absoluteString == "https://x.test/search?a=1&query=tea")
+        #expect(OPDS.searchURL(template: "https://x.test/search?q={searchTerms}{&page}", query: "tea")?.absoluteString == "https://x.test/search?q=tea")
+    }
+
     @Test func readsAListOfRelationsAndATextInManyLanguages() throws {
         let json = #"{"metadata":{"title":{"en":"Shelf"}},"links":[{"rel":["next"],"href":"/p2"},{"rel":["search"],"href":"/s{?query}","templated":true}],"publications":[{"metadata":{"title":{"en":"Tea"},"author":{"name":{"en":"Asa"}}},"links":[]}]}"#
         let feed = try OPDS.parse(Data(json.utf8), base: URL(string: "https://x.test/")!)

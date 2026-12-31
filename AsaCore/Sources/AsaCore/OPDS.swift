@@ -151,9 +151,12 @@ public enum OPDS {
     public static func searchURL(template: String, query: String) -> URL? {
         let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlQueryValueAllowed) ?? query
         var text = template.replacingOccurrences(of: "{searchTerms}", with: encoded)
-        if let range = text.range(of: "{?query}") {
+        // "{?query,title}" is a list of parameters. The app fills in only the words of the search.
+        while let range = text.range(of: #"\{[?&][^}]*\}"#, options: .regularExpression) {
+            let names = text[range].dropFirst(2).dropLast().split(separator: ",").map { $0.prefix { $0 != "*" && $0 != ":" } }
+            let name = names.first { $0 == "query" || $0 == "searchTerms" }
             let joiner = text[..<range.lowerBound].contains("?") ? "&" : "?"
-            text.replaceSubrange(range, with: joiner + "query=" + encoded)
+            text.replaceSubrange(range, with: name.map { joiner + $0 + "=" + encoded } ?? "")
         }
         text = text.replacingOccurrences(of: "{query}", with: encoded)
         // The other parameters of a template, such as {startPage?}, are not used.
@@ -170,12 +173,16 @@ public enum OPDS {
 
     /// Makes a link absolute as text. A template keeps its braces, which `URL` does not take.
     static func absolute(_ href: String, base: URL) -> String {
-        if href.hasPrefix("http://") || href.hasPrefix("https://") { return href }
-        var origin = "\(base.scheme ?? "https")://\(base.host ?? "")"
-        if let port = base.port { origin += ":\(port)" }
-        if href.hasPrefix("/") { return origin + href }
-        let directory = base.path.hasSuffix("/") ? base.path : (base.path as NSString).deletingLastPathComponent
-        return origin + (directory.hasSuffix("/") ? directory : directory + "/") + href
+        // Each field in braces gets a plain word while `URL` resolves the link.
+        var text = href, fields: [(word: String, field: String)] = []
+        while let range = text.range(of: #"\{[^}]*\}"#, options: .regularExpression) {
+            let word = "asabunko-field-\(fields.count)-"
+            fields.append((word, String(text[range])))
+            text.replaceSubrange(range, with: word)
+        }
+        guard var link = URL(string: text, relativeTo: base)?.absoluteString else { return href }
+        for (word, field) in fields { link = link.replacingOccurrences(of: word, with: field) }
+        return link
     }
 
     /// Puts the links that give the full book for free before the links to buy or to borrow it.
