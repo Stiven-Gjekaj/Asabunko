@@ -13,7 +13,7 @@ public enum LNReaderIndex {
     }
 
     public static func parse(_ data: Data) throws -> [SourceInfo] {
-        try JSONDecoder().decode([Item].self, from: data).compactMap { item in
+        try JSONDecoder().decode([ReadableEntry<Item>].self, from: data).compactMap(\.value).compactMap { item in
             guard let code = URL(lenient: item.url) else { return nil }
             return SourceInfo(
                 id: item.id, name: item.name,

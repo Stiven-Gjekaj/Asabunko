@@ -176,3 +176,10 @@ extension URL {
         }
     }
 }
+
+/// One entry of a list of sources. An entry that is not correct gives nil and does not hide the other entries.
+struct ReadableEntry<Value: Decodable>: Decodable {
+    let value: Value?
+
+    init(from decoder: Decoder) throws { value = try? Value(from: decoder) }
+}
