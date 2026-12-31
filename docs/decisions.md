@@ -898,3 +898,21 @@ The choices:
   shows a message.
 - Reason: the app does not save the library in this state, so the book would
   be lost at the next start.
+
+## 2026-12-31: The sources, the search, and the downloads
+
+- A list that comes in pages keeps the pages that loaded when a later page
+  fails. "Try again" loads only the page that failed. A change of the tab is
+  not an error.
+- The app keeps the queue of the downloads in a file. The downloads go on
+  after the app starts again. A chapter that the user removes while it
+  downloads does not stay on the device.
+- The app does not remove the sources of a list that comes with no sources.
+- Reason: an empty list is most likely a fault of its server, and a source
+  that goes takes its settings with it.
+- The search and Discover say when sources did not answer. Discover keeps its
+  titles when no source answers a refresh.
+- A book that comes from a catalog keeps the ID of its entry. The page of the
+  entry then shows "In the library", also after the app starts again. A book
+  that an older version downloaded does not have this ID, so its page still
+  offers the download.
