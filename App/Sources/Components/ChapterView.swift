@@ -97,7 +97,8 @@ struct ChapterView: UIViewRepresentable {
 
         func webView(_ view: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
             guard action.navigationType == .linkActivated, let url = action.request.url else {
-                decisionHandler(.allow)
+                // A frame of a chapter can name a page of a server. That page does not load.
+                decisionHandler(["http", "https"].contains(action.request.url?.scheme?.lowercased()) ? .cancel : .allow)
                 return
             }
             decisionHandler(.cancel)

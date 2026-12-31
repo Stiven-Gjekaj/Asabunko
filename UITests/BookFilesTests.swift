@@ -44,4 +44,11 @@ final class BookFilesTests: XCTestCase {
         try open(body, extra: ["origin": ["list": UUID().uuidString, "source": "test", "series": "s"]])
         XCTAssertGreaterThan(picture, 200)
     }
+
+    func testAChapterShowsNoPageOfAServerInAFrame() throws {
+        try open("<p>Before the picture</p><iframe width=\"300\" height=\"300\" src=\"\(server)/site/list\"></iframe>",
+                 extra: ["origin": ["list": UUID().uuidString, "source": "test", "series": "s"]])
+        XCTAssertLessThan(picture, 200)
+        XCTAssertEqual(app.webViews.links.count, 0, "The frame is empty.")
+    }
 }
