@@ -30,6 +30,8 @@ final class DiscoverFeed {
     private(set) var featured: [Featured] = []
     private(set) var rows: [Row] = []
     private(set) var loading = false
+    /// True when no source answered the last load. The titles of an older load stay.
+    private(set) var failed = false
     /// The installed sources of the last load. A change of the sources loads the feed again.
     private var loadedFor: [String] = []
 
@@ -75,6 +77,7 @@ final class DiscoverFeed {
             rows = []
             featured = []
             loadedFor = []
+            failed = false
             return
         }
 
@@ -110,6 +113,18 @@ final class DiscoverFeed {
         }
         // A load that a newer load stopped does not write its rows.
         guard !Task.isCancelled else { return }
+        failed = next.isEmpty
+        guard !failed else {
+            // The titles of the sources that are still installed stay. The next visit asks again.
+            let ids = Set(installed.map(\.id))
+            rows = rows.compactMap { row in
+                let items = row.items.filter { ids.contains($0.hit.source) }
+                return items.isEmpty ? nil : Row(id: row.id, title: row.title, items: items)
+            }
+            featured.removeAll { !ids.contains($0.item.hit.source) }
+            loadedFor = []
+            return
+        }
         rows = next
         loadedFor = installed.map(\.id)
 

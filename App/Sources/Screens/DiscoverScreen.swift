@@ -31,6 +31,14 @@ struct DiscoverScreen: View {
                         }
                     } else {
                         DiscoverHero(items: feed.featured)
+                        if feed.failed {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("No source answered").font(Karla.font(16, .bold))
+                                Text("Pull down to ask again.").font(Karla.font(14)).foregroundStyle(Palette.textSecondary)
+                            }
+                            .padding(.horizontal, gutter)
+                            .accessibilityElement(children: .combine)
+                        }
                         ForEach(feed.rows) { row in
                             CoverRow(
                                 title: row.title, items: row.items,
