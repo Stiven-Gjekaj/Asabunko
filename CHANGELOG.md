@@ -11,6 +11,58 @@ the decisions.
 A tag such as `v0.1.0` builds the unsigned IPA and attaches it to a release on
 GitHub as `Asabunko.ipa`.
 
+## 3.2.0 (2026-12-31)
+
+Repairs in each part of the app. All 77 UI tests that can run without the web
+pass, on an iPhone 17 simulator with iOS 27.3. Two of them failed in the full
+run, because the tests had faults. They pass after a correction of the tests.
+The two tests that need real sources from the web did not run.
+
+After this update, sign in to your Paperback sources again. Their sign-in is
+now in the Keychain of the device.
+
+Books and files:
+
+- MOBI, AZW3, EPUB, FB2, PDF, HTML, and TXT files with damage or with unusual
+  data open more often, and do not stop the app. The app finds more encodings
+  of a TXT file.
+- The pages of a comic stay in their order in more archives. A comic that you
+  share keeps its author, its summary, and its direction.
+- A long text with no line breaks gets parts, and each paragraph shows once.
+
+Reading:
+
+- The reader keeps your place in more cases: after a turn of the device, after
+  "Try again", in the history, in vertical text, and when a source adds a
+  chapter before the open one.
+- A comic counts as finished when its last two pages show together, and when
+  the last page of a column is short.
+- A highlight shows on the words that you selected, also over two paragraphs.
+- The search of a novel reads the words as the page shows them.
+- Reading aloud goes on in the next chapter.
+
+Sources:
+
+- A list of titles shows its error and a button to try again.
+- Downloads go on after the app starts again, and tell why a chapter failed.
+  New chapters that came with no Wi-Fi download at the next check.
+- Many corrections for Aidoku, Paperback, LNReader, Suwayomi, and OPDS
+  sources. Aidoku chapters can show text between the images, and pages from a
+  ZIP file.
+- A book that moves to another source keeps its marks, its history, and its
+  finished state.
+- Secret settings of the sources are in the Keychain and not in a file.
+
+Library, backup, and trackers:
+
+- A restore names the books that it removes. A backup that is not saved tells
+  you so. The app keeps a copy of a library file that it cannot read.
+- A tracker gets the chapters in their order, and shows only the titles that
+  you chose. The app sends no page of a comic file or of a PDF as a chapter.
+- The widget shows the page that you left, and no cover of a deleted book.
+- Numbers use the correct singular. More faults have a translation, but no
+  native speaker has read the new Japanese and Chinese texts yet.
+
 ## 3.1.1 (2026-12-29)
 
 Better text in Simplified Chinese. The four UI tests for Chinese pass, on an
