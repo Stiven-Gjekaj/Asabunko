@@ -119,7 +119,7 @@ private func body(_ request: URLRequest) -> String { String(decoding: request.ht
 
     @Test func readsTheTokenOfAniListFromTheFragment() async throws {
         let tracker = Tracker(kind: .anilist, clientID: "1", token: nil, fetcher: FakeSite { _ in (200, [:]) }.fetcher)
-        let token = try await tracker.token(from: URL(string: "asabunko://anilist#access_token=xyz&token_type=Bearer&expires_in=3600")!, verifier: "")
+        let token = try await tracker.token(from: URL(string: "asabunko://anilist#access_token=xyz&token_type=Bearer&expires_in=3600")!, verifier: "", state: "mine")
         #expect(token == "xyz")
         let page = tracker.signInURL(verifier: "", state: "")
         #expect(page.absoluteString == "https://anilist.co/api/v2/oauth/authorize?client_id=1&response_type=token")
@@ -134,7 +134,7 @@ private func body(_ request: URLRequest) -> String { String(decoding: request.ht
         #expect(items["code_challenge"] == verifier, "MyAnimeList takes the plain method, so the challenge is the verifier.")
         #expect(items["code_challenge_method"] == "plain")
         #expect(items["redirect_uri"] == "asabunko://myanimelist")
-        let token = try await tracker.token(from: URL(string: "asabunko://myanimelist?code=c0de&state=s1")!, verifier: verifier)
+        let token = try await tracker.token(from: URL(string: "asabunko://myanimelist?code=c0de&state=s1")!, verifier: verifier, state: "s1")
         #expect(token == "mal-token")
         let request = try #require(site.requests.first)
         #expect(request.url?.absoluteString == "https://myanimelist.net/v1/oauth2/token")
@@ -194,6 +194,21 @@ private func body(_ request: URLRequest) -> String { String(decoding: request.ht
             }
             #expect(site.requests.count == 1)
         }
+    }
+
+    @Test func refusesASignInThatTheAppDidNotStart() async {
+        let site = FakeSite { _ in (200, ["access_token": "of-another-person"]) }
+        let myanimelist = Tracker(kind: .myanimelist, clientID: "1", token: nil, fetcher: site.fetcher)
+        for callback in ["asabunko://myanimelist?code=c&state=other", "asabunko://myanimelist?code=c"] {
+            await #expect(throws: TrackerError.refused("another sign-in")) {
+                _ = try await myanimelist.token(from: URL(string: callback)!, verifier: "v", state: "mine")
+            }
+        }
+        await #expect(throws: TrackerError.refused("another sign-in")) {
+            _ = try await Tracker(kind: .anilist, clientID: "1", token: nil, fetcher: site.fetcher)
+                .token(from: URL(string: "asabunko://anilist#access_token=x&state=other")!, verifier: "v", state: "mine")
+        }
+        #expect(site.requests.isEmpty)
     }
 
     @Test func givesTheMessageOfARefusalOfAniList() async {

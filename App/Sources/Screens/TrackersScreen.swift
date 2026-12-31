@@ -69,7 +69,7 @@ private struct TrackerSection: View {
         do {
             let callback = try await webAuthentication.authenticate(
                 using: tracker.signInURL(verifier: verifier, state: state), callbackURLScheme: "asabunko", preferredBrowserSession: .shared)
-            let token = try await tracker.token(from: callback, verifier: verifier)
+            let token = try await tracker.token(from: callback, verifier: verifier, state: state)
             TrackerAccounts.setToken(token, for: kind)
             signedIn = true
         } catch ASWebAuthenticationSessionError.canceledLogin {

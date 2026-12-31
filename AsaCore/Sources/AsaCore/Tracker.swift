@@ -87,10 +87,14 @@ public struct Tracker: Sendable {
         }
     }
 
-    /// The token of the callback. AniList puts it in the fragment. MyAnimeList gives a code, which changes into a token.
-    public func token(from callback: URL, verifier: String) async throws -> String {
+    /// The token of the callback. The callback must have the state of the sign-in that the app started.
+    /// AniList does not say in its documentation that it gives a state back, so the app sends it none, and a callback of AniList has none.
+    /// AniList puts it in the fragment. MyAnimeList gives a code, which changes into a token.
+    public func token(from callback: URL, verifier: String, state: String) async throws -> String {
         let fragment = URLComponents(string: "x://x?" + (callback.fragment ?? ""))?.queryItems ?? []
         let query = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let given = (query + fragment).first { $0.name == "state" }?.value
+        guard given == (kind == .anilist ? nil : state) else { throw TrackerError.refused("another sign-in") }
         switch kind {
         case .anilist:
             guard let token = fragment.first(where: { $0.name == "access_token" })?.value else { throw TrackerError.refused("no token") }
