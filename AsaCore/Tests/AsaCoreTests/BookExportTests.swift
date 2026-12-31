@@ -96,4 +96,13 @@ import Testing
         #expect(!BookExport.canShare(.novel, folder: folder))
         #expect(try BookExport.file(of: .novel, title: "T", folder: folder, into: work) == nil)
     }
+
+    @Test func aLongTitleFitsIntoTheNameOfAFile() throws {
+        let folder = try temporaryFolder()
+        try pngData().write(to: folder.appendingPathComponent("0001.png"))
+        for title in ["とても長い題名😀", "Long title ", "e\u{301}"] {
+            let file = try #require(try BookExport.file(of: .comic, title: String(repeating: title, count: 200), folder: folder, into: temporaryFolder()))
+            #expect(file.pathExtension == "cbz" && FileManager.default.fileExists(atPath: file.path))
+        }
+    }
 }
