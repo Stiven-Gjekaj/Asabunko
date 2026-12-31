@@ -35,6 +35,7 @@ struct AsabunkoApp: App {
                     NotificationHandler.shared.app = app
                     // The widget gets the books of Continue reading, also from a library of an older version.
                     app.updateShelf()
+                    app.resumeDownloads()
                     UNUserNotificationCenter.current().delegate = NotificationHandler.shared
                     // A UI test runs the check of the background at the start, because the simulator has no background tasks.
                     if ProcessInfo.processInfo.environment["ASABUNKO_CHECK_NOW"] == "1" { await app.backgroundCheck() }

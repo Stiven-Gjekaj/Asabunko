@@ -55,6 +55,12 @@ final class AppModel {
         }
     }
 
+    /// Goes on with the downloads that waited when the app stopped. A library that did not load has no books for them.
+    func resumeDownloads() {
+        guard !libraryLocked else { return }
+        downloads.resume(from: root.appendingPathComponent("downloads.json"), app: self)
+    }
+
     func unlockLibrary() { libraryLocked = false }
 
     /// Starts an empty library in place of a file that did not load. The copy of the old file stays.

@@ -46,7 +46,7 @@ public enum ChapterDownload {
         guard !requests.isEmpty else { throw JSRuntimeError.badAnswer("The chapter has no pages.") }
         let manager = FileManager.default
         let folder = folder(of: chapter, in: book)
-        let staging = folder.deletingLastPathComponent().appendingPathComponent(folder.lastPathComponent + ".part", isDirectory: true)
+        let staging = staging(of: chapter, in: book)
         try? manager.removeItem(at: staging)
         try manager.createDirectory(at: staging, withIntermediateDirectories: true)
         do {
@@ -92,9 +92,16 @@ public enum ChapterDownload {
         return CGImageSourceGetCount(source) > 0 && CGImageSourceGetType(source) != nil
     }
 
-    /// Removes the pages of a chapter.
+    /// Removes the pages of a chapter, also the pages of a download that did not finish.
     public static func remove(_ chapter: Novel.Chapter, in book: URL) {
         try? FileManager.default.removeItem(at: folder(of: chapter, in: book))
+        try? FileManager.default.removeItem(at: staging(of: chapter, in: book))
+    }
+
+    /// The folder of the pages while the chapter downloads.
+    private static func staging(of chapter: Novel.Chapter, in book: URL) -> URL {
+        let folder = folder(of: chapter, in: book)
+        return folder.deletingLastPathComponent().appendingPathComponent(folder.lastPathComponent + ".part", isDirectory: true)
     }
 }
 

@@ -49,6 +49,15 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: book.appendingPathComponent("chapters/00001.part").path))
     }
 
+    @Test func removesThePagesOfADownloadThatStoppedWithTheApp() throws {
+        let book = try temporaryFolder()
+        let half = book.appendingPathComponent("chapters/00001.part")
+        try FileManager.default.createDirectory(at: half, withIntermediateDirectories: true)
+        try tinyPNG(1).write(to: half.appendingPathComponent("0001.png"))
+        ChapterDownload.remove(chapter, in: book)
+        #expect(!FileManager.default.fileExists(atPath: half.path))
+    }
+
     @Test func refusesAPageOfHTMLThatCameWithTheCode200() async throws {
         let book = try temporaryFolder()
         let fetcher: Fetcher = { request in

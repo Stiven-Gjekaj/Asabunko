@@ -69,6 +69,18 @@ import Testing
         #expect(queue.waiting == [job(1)])
     }
 
+    @Test func aSavedQueueStartsAgainWithItsActiveChapter() throws {
+        let file = try temporaryFolder().appendingPathComponent("downloads.json")
+        #expect(DownloadQueue(file: file).jobs.isEmpty)
+        var queue = queue([job(0), job(1)])
+        _ = queue.start()
+        try queue.save(to: file)
+        var read = DownloadQueue(file: file)
+        let first = read.start()
+        #expect(first == job(0))
+        #expect(read.waiting == [job(1)])
+    }
+
     @Test func theChaptersMoveToTheirNewPlaces() {
         var queue = queue([job(0), job(1), job(1, of: other)])
         _ = queue.start()

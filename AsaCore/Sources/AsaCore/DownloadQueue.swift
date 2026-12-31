@@ -20,6 +20,17 @@ public struct DownloadQueue: Sendable, Equatable {
 
     public init() {}
 
+    /// The queue of a file. A file that is not there or that is damaged gives an empty queue.
+    public init(file: URL) {
+        let jobs = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([Job].self, from: $0) } ?? []
+        jobs.forEach { add($0) }
+    }
+
+    /// Writes the chapters that did not finish, so that the downloads go on after the app starts again.
+    public func save(to file: URL) throws {
+        try JSONEncoder().encode(jobs).write(to: file, options: .atomic)
+    }
+
     /// Each chapter that did not finish, in order.
     public var jobs: [Job] { (active.map { [$0] } ?? []) + waiting }
 

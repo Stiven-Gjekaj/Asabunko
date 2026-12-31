@@ -9,7 +9,11 @@ final class Downloads {
     typealias Job = DownloadQueue.Job
 
     /// The chapters that wait, and the one that downloads now.
-    private var queue = DownloadQueue()
+    private var queue = DownloadQueue() {
+        didSet { if let file, queue.jobs != oldValue.jobs { try? queue.save(to: file) } }
+    }
+    /// The file that keeps the queue when the app stops.
+    @ObservationIgnored private var file: URL?
     /// The pages of the chapter that downloads now.
     private(set) var progress: (done: Int, total: Int)?
     /// A number that changes when a chapter finishes, so that the screens read the files again.
@@ -26,11 +30,26 @@ final class Downloads {
     func failedCount(_ book: Book.ID) -> Int { failed.keys.filter { $0.book == book }.count }
 
     func enqueue(_ jobs: [Job], app: AppModel) {
-        for job in jobs where !queue.contains(job) {
+        var next = queue
+        for job in jobs where !next.contains(job) {
             failed[job] = nil
-            queue.add(job)
+            next.add(job)
         }
-        guard !running else { return }
+        queue = next
+        start(app)
+    }
+
+    /// Reads the chapters that waited when the app stopped, and downloads them.
+    func resume(from file: URL, app: AppModel) {
+        // A second window asks again.
+        guard self.file == nil else { return }
+        queue = DownloadQueue(file: file)
+        self.file = file
+        start(app)
+    }
+
+    private func start(_ app: AppModel) {
+        guard !running, !queue.jobs.isEmpty else { return }
         running = true
         Task { await run(app) }
     }
