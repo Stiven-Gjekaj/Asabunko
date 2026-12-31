@@ -74,17 +74,17 @@ public final class JSRuntime: @unchecked Sendable {
                     let message = value.forProperty("message").flatMap { $0.isUndefined ? nil : $0.toString() } ?? value.toString() ?? "error"
                     once.run { continuation.resume(throwing: JSRuntimeError.script(message)) }
                 }
+                // On a busy device, the script can stop at its limit before the block above runs.
+                let start = ContinuousClock.now, limit = Duration.seconds(timeout)
+                let fail = { (error: String) in
+                    let late = ContinuousClock.now - start >= limit
+                    once.run { continuation.resume(throwing: late ? JSRuntimeError.timeout : .script(error)) }
+                }
                 lastError = nil
                 let target = context.evaluateScript("(\(function))")
-                if let error = lastError {
-                    once.run { continuation.resume(throwing: JSRuntimeError.script(error)) }
-                    return
-                }
+                if let error = lastError { return fail(error) }
                 let promise = context.objectForKeyedSubscript("__invoke").call(withArguments: [target as Any] + arguments)
-                if let error = lastError {
-                    once.run { continuation.resume(throwing: JSRuntimeError.script(error)) }
-                    return
-                }
+                if let error = lastError { return fail(error) }
                 promise?.invokeMethod("then", withArguments: [JSValue(object: resolve, in: context) as Any, JSValue(object: reject, in: context) as Any])
             }
         }

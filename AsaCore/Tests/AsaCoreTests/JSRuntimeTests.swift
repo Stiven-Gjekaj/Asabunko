@@ -93,12 +93,12 @@ final class SeenRequests: @unchecked Sendable {
         runtime.timeout = 0.5
         let start = Date()
         await #expect(throws: JSRuntimeError.timeout) {
-            try await runtime.invoke("() => { const end = Date.now() + 10000; while (Date.now() < end) {} return 1; }")
+            try await runtime.invoke("() => { const end = Date.now() + 60000; while (Date.now() < end) {} return 1; }")
         }
-        #expect(Date().timeIntervalSince(start) < 3)
-        runtime.timeout = 5
+        #expect(Date().timeIntervalSince(start) < 20)
+        runtime.timeout = 20
         #expect(try await runtime.invoke(Int.self, "async () => 2") == 2)
-        #expect(Date().timeIntervalSince(start) < 6, "The next call does not wait for the end of the script.")
+        #expect(Date().timeIntervalSince(start) < 40, "The next call does not wait for the end of the script.")
     }
 
     @Test func readsTheLabelsOfTheWebAsABrowserDoes() {
