@@ -35,13 +35,6 @@ import WebKit
         return "<html><head><style>\(style)</style></head><body>\(body)</body></html>"
     }
 
-    @Test func findsWordsAndMovesThePageToThem() async throws {
-        let page = await Page(Self.paragraphs(60))
-        #expect(try await page.run("return window.asabunko.find('Line 50.')") as? Bool == true)
-        #expect(try await page.run("return document.getElementById('p50').getBoundingClientRect().top < window.innerHeight") as? Bool == true)
-        #expect(try await page.run("return window.asabunko.find('not in the chapter')") as? Bool == false)
-    }
-
     private func place(_ page: Page) async throws -> Double { try #require(try await page.run("return window.asabunko.place()") as? Double) }
 
     @Test(arguments: ["", "html { writing-mode: vertical-rl; }", "body { writing-mode: vertical-rl; }", "html { writing-mode: vertical-lr; }"])
@@ -54,7 +47,7 @@ import WebKit
         // Larger text makes the chapter longer, and the place stays at the same part.
         _ = try await page.run("window.asabunko.applyStyle('body { font-size: 30px }')")
         #expect(abs(try await place(page) - 0.5) < 0.02)
-        #expect(try await page.run("return window.asabunko.find('Line 50.')") as? Bool == true)
+        try await go(.words("line 50."), in: page)
         let shows = "const r = document.getElementById('p50').getBoundingClientRect(); return r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight"
         #expect(try await page.run(shows) as? Bool == true)
         _ = try await page.run("window.asabunko.go({ part: 1 })")
@@ -94,5 +87,16 @@ import WebKit
         let before = try await place(page)
         try await go(.element("not in the chapter"), in: page)
         #expect(try await place(page) == before)
+    }
+
+    /// The text that has the color of the marks, with the ID of the paragraph where each mark starts.
+    private func marked(_ page: Page) async throws -> [String] {
+        try #require(try await page.run("return Array.from(CSS.highlights.get('asabunko-marks') || [], (r) => r.startContainer.parentElement.closest('p').id + ': ' + r.toString())") as? [String])
+    }
+
+    @Test func marksWordsOverTwoParagraphs() async throws {
+        let page = await Page("<body><p id=\"a\">Alpha first part.</p><p id=\"b\">Alpha sec\u{ad}ond part.</p></body>")
+        _ = try await page.run("window.asabunko.marks(['first part.\\n\\nAlpha second part.', 'not in the chapter'])")
+        #expect(try await marked(page) == ["a: first part.Alpha sec\u{ad}ond part."])
     }
 }
