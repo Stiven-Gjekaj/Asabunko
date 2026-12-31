@@ -61,6 +61,8 @@ final class WidgetTests: XCTestCase {
         continueAfterFailure = false
         let library = try SeededLibrary(), id = UUID()
         try library.comic(id, Array(repeating: CGSize(width: 600, height: 900), count: 9))
+        let folder = library.root.appendingPathComponent("Books/\(id.uuidString)")
+        try FileManager.default.copyItem(at: folder.appendingPathComponent("0001.jpg"), to: folder.appendingPathComponent("cover.jpg"))
         try library.write([library.book(id, "Shelf Harbor", format: "comic", count: 9)])
         let app = XCUIApplication()
         app.launchEnvironment["ASABUNKO_ROOT"] = library.root.path
@@ -79,19 +81,37 @@ final class WidgetTests: XCTestCase {
         let page = try XCTUnwrap(library.savedBook(id)["page"] as? Int)
         XCTAssertGreaterThan(page, 0)
         XCTAssertEqual(try shelfPlace(of: id), "Page \(page + 1) of 9")
+        XCTAssertFalse(try shelfFiles("\(id.uuidString).jpg").isEmpty, "The widget has the cover of the book.")
+
+        // The cover goes with its book.
+        app.activate()
+        app.buttons["Close"].tap()
+        XCTAssertTrue(tile.waitForExistence(timeout: 10))
+        tile.press(forDuration: 1.2)
+        app.buttons["Delete"].firstMatch.tap()
+        let confirm = app.buttons.matching(NSPredicate(format: "label == 'Delete'")).firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        sleep(3)
+        XCTAssertNil(try shelfPlace(of: id))
+        XCTAssertTrue(try shelfFiles("\(id.uuidString).jpg").isEmpty, "The cover of a deleted book leaves the widget.")
     }
 
-    /// The place of the book in the file of the widget, from the App Group of the app in this simulator.
+    /// The place of the book in the file of the widget.
     private func shelfPlace(of id: UUID) throws -> String? {
-        var data = URL(fileURLWithPath: NSHomeDirectory())
-        while data.lastPathComponent != "Containers", data.path != "/" { data.deleteLastPathComponent() }
-        let groups = try FileManager.default.contentsOfDirectory(at: data.appendingPathComponent("Shared/AppGroup"), includingPropertiesForKeys: nil)
-        for group in groups {
-            guard let file = try? Data(contentsOf: group.appendingPathComponent("Shelf/shelf.json")),
-                  let shelf = try JSONSerialization.jsonObject(with: file) as? [String: Any], let items = shelf["items"] as? [[String: Any]],
+        for file in try shelfFiles("shelf.json") {
+            guard let shelf = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any], let items = shelf["items"] as? [[String: Any]],
                   let item = items.first(where: { $0["id"] as? String == id.uuidString }) else { continue }
             return item["place"] as? String
         }
         return nil
+    }
+
+    /// The files with this name in the shelf of the widget, from the App Group of the app in this simulator.
+    private func shelfFiles(_ name: String) throws -> [URL] {
+        var data = URL(fileURLWithPath: NSHomeDirectory())
+        while data.lastPathComponent != "Containers", data.path != "/" { data.deleteLastPathComponent() }
+        return try FileManager.default.contentsOfDirectory(at: data.appendingPathComponent("Shared/AppGroup"), includingPropertiesForKeys: nil)
+            .map { $0.appendingPathComponent("Shelf/\(name)") }.filter { FileManager.default.fileExists(atPath: $0.path) }
     }
 }

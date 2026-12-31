@@ -3,6 +3,8 @@ import Foundation
 import WidgetKit
 
 extension AppModel {
+    private static let shelfWrites = DispatchQueue(label: "shelf", qos: .utility)
+
     /// Writes the first books of Continue reading for the widget, with a small cover of each.
     /// The widget reloads only when the shelf changes.
     func updateShelf() {
@@ -15,11 +17,17 @@ extension AppModel {
         guard new != shelf else { return }
         shelf = new
         let covers = library.continueReading.prefix(4).map { (cover(of: $0), folder.appendingPathComponent("\($0.id.uuidString).jpg")) }
-        Task.detached(priority: .utility) {
+        // One shelf after the other, so that an older shelf does not take the place of a newer one.
+        Self.shelfWrites.async {
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             // A widget has a small memory limit, so it gets small covers.
             for (source, target) in covers where !FileManager.default.fileExists(atPath: target.path) {
                 try? Thumbnail.make(from: source, to: target, maxPixels: 600)
+            }
+            // The cover of a book that is not on the shelf now, such as a book that the user deleted, goes away.
+            let shown = Set(new.items.compactMap(\.cover))
+            for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where name.hasSuffix(".jpg") && !shown.contains(name) {
+                try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
             }
             try? new.save()
             WidgetCenter.shared.reloadTimelines(ofKind: Shelf.widgetKind)
