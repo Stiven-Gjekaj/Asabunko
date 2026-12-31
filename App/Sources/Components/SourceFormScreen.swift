@@ -69,32 +69,28 @@ struct SourceFormScreen: View {
     }
 
     private func act(_ row: SourceForm.Row, _ input: FormInput) {
-        guard let form else { return }
-        busy = true
-        Task {
-            defer { busy = false }
-            do {
-                self.form = try await source.formAction(form.id, row: row.id, input: input)
-                fault = nil
-                onChange()
-            } catch {
-                fault = error.localizedDescription
-            }
+        run { form in
+            self.form = try await source.formAction(form.id, row: row.id, input: input)
+            fault = nil
+            onChange()
         }
     }
 
     private func save() {
+        run { form in
+            try await source.submitForm(form.id)
+            onChange()
+            dismiss()
+        }
+    }
+
+    /// Does the work of a tap. The form takes no other tap until the source answers.
+    private func run(_ work: @escaping (SourceForm) async throws -> Void) {
         guard let form else { return }
         busy = true
         Task {
             defer { busy = false }
-            do {
-                try await source.submitForm(form.id)
-                onChange()
-                dismiss()
-            } catch {
-                fault = error.localizedDescription
-            }
+            do { try await work(form) } catch { fault = error.localizedDescription }
         }
     }
 }
