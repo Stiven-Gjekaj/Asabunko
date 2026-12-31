@@ -351,6 +351,8 @@ extension AppModel {
             let new = merged.added.map { (index: $0, title: novel.chapters[$0].title) }
             let waits: Bool? = self.book(book.id)?.autoDownload == true ? true : nil
             changeLibrary { $0.record(new, of: book.id, waits: waits) }
+            // The new chapters are on the disk, so the new places of the user come right after them.
+            flush()
             downloadWaitingChapters()
         }
         return merged.added.count
