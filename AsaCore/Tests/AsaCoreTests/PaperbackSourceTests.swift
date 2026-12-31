@@ -29,14 +29,6 @@ private func load(_ code: String, body: String = "", seen: SeenRequests? = nil) 
     }
 }
 
-/// The place of a secret in memory. With `works` false, it refuses each secret.
-private final class SecretBox: @unchecked Sendable {
-    private let works: Bool
-    private(set) var value: String?
-    init(works: Bool = true) { self.works = works }
-    var secrets: SourceSecrets { SourceSecrets(read: { self.value }, write: { if self.works { self.value = $0 } }) }
-}
-
 @Suite struct PaperbackSourceTests {
     @Test func keepsTheChaptersOfTwoSeriesApart() async throws {
         let source = try await load(bundle(chapters: "[{ chapterId: 'chapter-1', sourceManga, chapNum: 1 }]"))

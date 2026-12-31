@@ -226,4 +226,59 @@ import Testing
         #expect(updated["url"] == Data([2]))
         #expect(updated["hd"] == Data([0]))
     }
+
+    private func text(_ value: String) -> Data { var w = PostcardWriter(); w.string(value); return w.data }
+
+    @Test func keepsTheSignInInTheSecretsOfTheDevice() throws {
+        let file = try temporaryFolder().appendingPathComponent("settings.json")
+        let box = SecretBox()
+        func open() -> AidokuDefaults { AidokuDefaults(file: file, secrets: box.secrets, initial: ["server": text("a"), "token": text("")]) }
+        let defaults = open(), settings = settings(defaults)
+        try settings.act(form: "root", row: "login", input: .login(username: "mina", password: "tea"), token: nil, host: nil)
+        try settings.act(form: "root", row: "token", input: .text("my-token"), token: nil, host: nil)
+        try settings.act(form: "select:server", row: "b", input: .tap, token: nil, host: nil)
+        // A source can keep the answer of its sign-in under a key that no setting has.
+        defaults["session"] = text("my-session")
+        #expect(try saved(file) == ["server": text("b")])
+
+        let next = open(), form = self.settings(next)
+        #expect(next["login.password"] == text("tea"))
+        #expect(next["token"] == text("my-token"))
+        #expect(next["session"] == text("my-session"))
+        #expect(next["server"] == text("b"))
+        try form.act(form: "root", row: "login", input: .logout, token: nil, host: nil)
+        next["session"] = nil
+        next["token"] = nil
+        #expect(next["token"] == text(""))
+        #expect(box.value == nil, "A source with no secret value keeps no entry.")
+    }
+
+    @Test func movesTheSignInOfAnOlderVersion() throws {
+        let file = try temporaryFolder().appendingPathComponent("settings.json")
+        let old = ["login": text("logged_in"), "login.password": text("tea"), "token": text("my-token"), "server": text("b")]
+        try JSONEncoder().encode(old).write(to: file)
+        func open(_ box: SecretBox) -> AidokuDefaults {
+            let defaults = AidokuDefaults(file: file, secrets: box.secrets, initial: ["server": text("a"), "token": text("")])
+            _ = settings(defaults)
+            return defaults
+        }
+        // The device refuses the secrets, so the only copy stays in the file.
+        let kept = open(SecretBox(works: false))
+        #expect(kept["login.password"] == text("tea") && kept["token"] == text("my-token"))
+        kept["server"] = text("c")
+        #expect(try saved(file) == old.merging(["server": text("c")]) { $1 })
+
+        let box = SecretBox()
+        for defaults in [open(box), open(box)] {
+            #expect(defaults["login"] == text("logged_in"))
+            #expect(defaults["login.password"] == text("tea"))
+            #expect(defaults["token"] == text("my-token"))
+            #expect(defaults["server"] == text("c"))
+            #expect(try saved(file) == ["server": text("c")])
+        }
+    }
+
+    private func saved(_ file: URL) throws -> [String: Data] {
+        try JSONDecoder().decode([String: Data].self, from: Data(contentsOf: file))
+    }
 }

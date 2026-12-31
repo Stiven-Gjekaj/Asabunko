@@ -81,3 +81,11 @@ func chapterText(_ folder: URL) throws -> String {
         .map { try String(contentsOf: folder.appendingPathComponent($0.path), encoding: .utf8) }
         .joined(separator: "\n")
 }
+
+/// The place of a secret in memory. With `works` false, it refuses each secret.
+final class SecretBox: @unchecked Sendable {
+    private let works: Bool
+    private(set) var value: String?
+    init(works: Bool = true) { self.works = works }
+    var secrets: SourceSecrets { SourceSecrets(read: { self.value }, write: { if self.works { self.value = $0 } }) }
+}

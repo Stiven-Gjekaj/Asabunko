@@ -6,28 +6,42 @@ import WasmKit
 
 /// The settings of one Aidoku source, as the postcard bytes of each value. The values that changed stay in a file.
 /// The initial values come from the package each time, so an update of the source can change them.
+/// Only a value that has an initial value in the package goes into the file. The others can be a part of a sign-in,
+/// also under a key that only the source knows, so they stay in the secrets of the device.
 final class AidokuDefaults: @unchecked Sendable {
     private var initial: [String: Data]
+    /// The keys whose values can be in the file.
+    private var plain: Set<String>
     private var changed: [String: Data]
+    private var secret: SecretValues<Data>
     private let file: URL?
 
-    init(file: URL?, initial: [String: Data]) {
+    init(file: URL?, secrets: SourceSecrets? = nil, initial: [String: Data]) {
         self.file = file
         self.initial = initial
+        let plain = Set(initial.keys)
+        self.plain = plain
         let saved = file.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode([String: Data].self, from: $0) } ?? [:]
-        // The file of an older version has the initial values too.
-        changed = saved.filter { $1 != initial[$0] }
+        // The file of an older version has the initial values too, and the values of the sign-in.
+        changed = saved.filter { plain.contains($0.key) && $0.value != initial[$0.key] }
+        let old = saved.filter { !plain.contains($0.key) }
+        secret = SecretValues(secrets, old: old)
+        if secret.left != old { save() }
     }
 
     /// The source reads the values on its queue, and the settings screen reads them on the main thread.
     private let lock = NSLock()
 
     subscript(key: String) -> Data? {
-        get { lock.withLock { changed[key] ?? initial[key] } }
+        get { lock.withLock { secret[key] ?? changed[key] ?? initial[key] } }
         set {
             lock.withLock {
-                changed[key] = newValue == initial[key] ? nil : newValue
-                if let file, let data = try? JSONEncoder().encode(changed) { try? data.write(to: file, options: .atomic) }
+                let value = newValue == initial[key] ? nil : newValue
+                let isPlain = plain.contains(key)
+                changed[key] = isPlain ? value : nil
+                // The key can be plain only since an update of the source.
+                if !isPlain || secret[key] != nil { secret[key] = isPlain ? nil : value }
+                save()
             }
         }
     }
@@ -37,8 +51,26 @@ final class AidokuDefaults: @unchecked Sendable {
         lock.withLock {
             guard initial[key] == nil else { return }
             initial[key] = value
-            if changed[key] == value { changed[key] = nil }
+            if secret[key] == value {
+                secret[key] = nil
+                save()
+            }
         }
+    }
+
+    /// Keeps the value of a key out of the file, also when the package gives an initial value for it.
+    func keepSecret(_ key: String) {
+        lock.withLock {
+            guard plain.remove(key) != nil, let value = changed.removeValue(forKey: key) else { return }
+            secret.move(value, for: key)
+            save()
+        }
+    }
+
+    /// Writes the changed values, and the secret values that the device refused.
+    private func save() {
+        guard let file, let data = try? JSONEncoder().encode(changed.merging(secret.left) { value, _ in value }) else { return }
+        try? data.write(to: file, options: .atomic)
     }
 }
 

@@ -69,8 +69,13 @@ extension AppModel {
         return pluginsFolder.appendingPathComponent(installed.list.uuidString).appendingPathComponent(safe + ".code")
     }
 
-    /// The name of the entry of a source in the Keychain, for the secure state of a Paperback extension.
-    nonisolated private static func secretName(of installed: InstalledSource) -> String { "paperback." + installed.id }
+    /// The name of the entry of a source in the Keychain, for its secret values.
+    nonisolated private static func secretName(of installed: InstalledSource) -> String { "source." + installed.id }
+
+    private static func secrets(of installed: InstalledSource) -> SourceSecrets {
+        let name = secretName(of: installed)
+        return SourceSecrets(read: { Keychain.secret(name) }, write: { Keychain.setSecret($0, for: name) })
+    }
 
     /// The fetcher of a server with an account: it adds the user name and the password of its line.
     nonisolated static func fetcher(for link: SourceLink) -> Fetcher {
@@ -167,17 +172,17 @@ extension AppModel {
         case .paperback:
             let file = codeFile(of: installed)
             let code = String(decoding: try Data(contentsOf: file), as: UTF8.self)
-            let name = Self.secretName(of: installed)
             source = try await PaperbackExtension(
                 info: installed.info, code: code, stateFile: file.deletingPathExtension().appendingPathExtension("settings.json"),
-                secrets: SourceSecrets(read: { Keychain.secret(name) }, write: { Keychain.setSecret($0, for: name) }),
+                secrets: Self.secrets(of: installed),
                 userAgent: Network.userAgent, fetcher: appFetcher
             )
         case .aidoku:
             let file = codeFile(of: installed)
             let settings = file.deletingPathExtension().appendingPathExtension("settings.json")
+            let secrets = Self.secrets(of: installed)
             source = try await Task.detached {
-                try AidokuSource(info: installed.info, package: file, settings: settings, fetcher: appFetcher)
+                try AidokuSource(info: installed.info, package: file, settings: settings, secrets: secrets, fetcher: appFetcher)
             }.value
         case .suwayomi:
             guard let link = link(of: installed) else { throw SuwayomiServer.Failure.graphQL("The server is not in the source list.") }

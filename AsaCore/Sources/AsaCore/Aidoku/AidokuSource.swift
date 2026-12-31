@@ -160,12 +160,13 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
     }
 
     /// `package` is the .aix file. `settings` is the file of the values of the settings.
-    public init(info: SourceInfo, package file: URL, settings: URL?, fetcher: @escaping Fetcher) throws {
+    /// `secrets` keep the values of the sign-in.
+    public init(info: SourceInfo, package file: URL, settings: URL?, secrets: SourceSecrets? = nil, fetcher: @escaping Fetcher) throws {
         _ = Self.removesOldPages
         let package = try AidokuPackage(file)
         self.info = info
         self.fetcher = fetcher
-        let host = try AidokuHost(name: info.id, wasm: package.wasm, defaults: AidokuDefaults(file: settings, initial: package.initialDefaults), fetcher: fetcher)
+        let host = try AidokuHost(name: info.id, wasm: package.wasm, defaults: AidokuDefaults(file: settings, secrets: secrets, initial: package.initialDefaults), fetcher: fetcher)
         self.host = host
         var listings = (package.manifest.listings ?? []).map { Aidoku.Listing(id: $0.id, name: $0.name ?? $0.id, kind: $0.kind ?? 0) }
         if listings.isEmpty, host.exports.contains("get_listings"), let dynamic = try? host.queue.sync(execute: { try host.call("get_listings", []) }) {

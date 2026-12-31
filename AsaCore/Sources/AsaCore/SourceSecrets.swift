@@ -36,6 +36,13 @@ struct SecretValues<Value: Codable & Equatable> {
         }
     }
 
+    /// Adds a value that was in the file until now.
+    mutating func move(_ value: Value, for key: String) {
+        values[key] = value
+        left[key] = value
+        save()
+    }
+
     /// Puts the values into the secrets. A value of the file goes only when the secrets have it, so that no sign-in is lost.
     private mutating func save() {
         let text = values.isEmpty ? nil : (try? JSONEncoder().encode(values)).map { String(decoding: $0, as: UTF8.self) }
