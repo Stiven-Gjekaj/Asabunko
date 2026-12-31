@@ -18,9 +18,12 @@ public final class XMLElement: @unchecked Sendable {
     /// The elements of XHTML and FB2 that mark words in a line. The text goes on through them with no space.
     private static let inlineNames: Set<String> = [
         "a", "abbr", "acronym", "b", "bdi", "bdo", "big", "cite", "code", "del", "dfn", "em", "emphasis", "font", "i", "ins",
-        "kbd", "mark", "q", "ruby", "s", "samp", "small", "span", "strike", "strikethrough", "strong", "style", "sub", "sup",
+        "kbd", "mark", "q", "rb", "ruby", "s", "samp", "small", "span", "strike", "strikethrough", "strong", "style", "sub", "sup",
         "time", "tt", "u", "var", "wbr",
     ]
+
+    /// The reading above a word of Japanese or Chinese, and the brackets around it. It is a note and not a part of the line.
+    private static let readingNames: Set<String> = ["rt", "rtc", "rp"]
 
     init(name: String, attributes: [String: String]) {
         self.name = name
@@ -51,6 +54,7 @@ public final class XMLElement: @unchecked Sendable {
     }
 
     /// The text of this element and of all elements below it, in the order of the document, with the spaces made one.
+    /// The reading of a word in <ruby> is not in it.
     public var allText: String {
         var text = ""
         addText(to: &text)
@@ -62,6 +66,7 @@ public final class XMLElement: @unchecked Sendable {
             switch part {
             case let .text(own): text += own
             case let .child(child):
+                if Self.readingNames.contains(child.name) { continue }
                 // An element such as a paragraph or a line break is apart from the text around it.
                 let space = Self.inlineNames.contains(child.name) ? "" : " "
                 text += space

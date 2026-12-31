@@ -30,6 +30,14 @@ import Testing
         #expect(try #require(XMLElement.parse(Data(source.utf8))).allText == "Donaudampfschiff")
     }
 
+    @Test(arguments: [
+        ("<a><ruby>東<rt>とう</rt>京<rt>きょう</rt></ruby>の朝</a>", "東京の朝"),
+        ("<a><ruby><rb>漢</rb><rp>(</rp><rt>かん</rt><rp>)</rp></ruby>字</a>", "漢字"),
+    ])
+    func theReadingAboveAWordIsNotInTheText(source: String, text: String) throws {
+        #expect(try #require(XMLElement.parse(Data(source.utf8))).allText == text)
+    }
+
     @Test func readsTheEncodingThatTheDocumentNames() throws {
         let source = "<?xml version=\"1.0\" encoding=\"windows-1251\"?><p>Глава&nbsp;первая</p>"
         let data = try #require(source.data(using: .windowsCP1251))
