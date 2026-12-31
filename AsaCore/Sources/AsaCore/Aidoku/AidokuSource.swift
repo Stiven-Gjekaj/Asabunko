@@ -447,10 +447,29 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
     /// Downloads the images of a source that changes its pages, and gives each image to `process_page_image`,
     /// which can put the parts of a page in order again. The reader gets the result as files.
     private func processed(_ pages: [PreparedPage], in folder: URL, process: Bool) async throws -> [URLRequest] {
+        let missing = pages.filter { page in
+            switch page {
+            case .text, .zip, .missing: true
+            case .request, .file: false
+            }
+        }
+        guard missing.count < pages.count else { throw Self.noPages }
+        // A full chapter can be too large for the memory, so a small group of pages goes at a time.
+        let size = 8
+        var requests: [URLRequest] = []
+        for start in stride(from: 0, to: pages.count, by: size) {
+            requests += try await processed(Array(pages.enumerated())[start..<min(start + size, pages.count)], in: folder, process: process)
+        }
+        Self.removeOldChapters(besides: folder)
+        return requests
+    }
+
+    /// One group of pages, each with its number in the chapter.
+    private func processed(_ pages: ArraySlice<(offset: Int, element: PreparedPage)>, in folder: URL, process: Bool) async throws -> [URLRequest] {
         let fetcher = fetcher
         // The downloads run at the same time. The drawing runs on the queue of the source.
         let downloads = await withTaskGroup(of: (Int, Data?, HTTPURLResponse?).self) { group in
-            for (index, page) in pages.enumerated() {
+            for (index, page) in pages {
                 guard case let .request(request, _) = page, process else { continue }
                 group.addTask {
                     guard let (data, response) = try? await fetcher(request) else { return (index, nil, nil) }
@@ -464,8 +483,7 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
         let host = host
         return try await run {
             var requests: [URLRequest] = []
-            var missing = 0
-            for (index, page) in pages.enumerated() {
+            for (index, page) in pages {
                 switch page {
                 case let .file(png):
                     requests.append(try Self.write(png, index: index, in: folder))
@@ -499,11 +517,8 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
                 case .text, .zip, .missing:
                     // This file does not exist. The reader shows a page that did not load, and a download fails.
                     requests.append(URLRequest(url: folder.appendingPathComponent("missing-\(index)")))
-                    missing += 1
                 }
             }
-            guard missing < pages.count else { throw Self.noPages }
-            Self.removeOldChapters(besides: folder)
             return requests
         }
     }

@@ -295,4 +295,25 @@ private func pages(of source: AidokuSource, chapter: OnlineChapter = chapterOne)
         """)
         #expect(try await source.details(of: seriesA).chapters.map(\.number) == [10.1])
     }
+
+    /// The pages of a long chapter are too large to have all of them in the memory.
+    @Test func processesAChapterInSmallGroupsOfPages() async throws {
+        let lock = NSLock()
+        nonisolated(unsafe) var now = 0, most = 0
+        let list = pageList((1...30).map { urlPage("https://x.test/\($0)") })
+        let source = try makeSource("""
+        (data (i32.const 1024) "\(wat(list))")
+        (data (i32.const 4096) "\(wat(manga()))")
+        (func (export "get_manga_update") (param i32 i32 i32) (result i32) (i32.const 4096))
+        (func (export "get_page_list") (param i32 i32) (result i32) (i32.const 1024))
+        (func (export "process_page_image") (param i32 i32) (result i32) (i32.const -1))
+        """, fetcher: { request in
+            lock.withLock { now += 1; most = max(most, now) }
+            try await Task.sleep(for: .milliseconds(20))
+            lock.withLock { now -= 1 }
+            return try await answer(pngData())(request)
+        })
+        #expect(try await pages(of: source).map { $0.url?.absoluteString } == (1...30).map { "https://x.test/\($0)" })
+        #expect(most <= 8)
+    }
 }
