@@ -121,10 +121,6 @@ extension AppModel {
         library.sources.first { $0.id == installed.list }
     }
 
-    func isInstalled(_ info: SourceInfo, from link: SourceLink) -> Bool {
-        library.installed.contains { $0.list == link.id && $0.info.id == info.id }
-    }
-
     /// Downloads the code of a source and keeps it on the device.
     func install(_ info: SourceInfo, from link: SourceLink) async throws {
         let installed = InstalledSource(list: link.id, info: info)

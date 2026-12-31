@@ -59,6 +59,22 @@ final class SourceUpdateTests: XCTestCase {
         app.waitForInstalled(1)
         app.button(containing: "Test Aidoku").tap()
         XCTAssertTrue(app.staticTexts["Aidoku Sunrise"].firstMatch.waitForExistence(timeout: 15), "The old code runs.")
+        app.goBack()
+
+        // The button of the list tells why a source did not update, and it can try again.
+        openList()
+        XCTAssertTrue(element("Version 2 is available").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("Version 1").exists, "The list shows the version on the device.")
+        shot("1 An update in the list")
+        app.buttons["Update"].tap()
+        let fault = app.alerts.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Test Aidoku did not update'")).firstMatch
+        XCTAssertTrue(fault.waitForExistence(timeout: 10))
+        app.alerts.buttons["OK"].tap()
+        XCTAssertTrue(element("Version 2 is available").exists)
+        try control("aidoku?version=2")
+        app.buttons["Update"].tap()
+        XCTAssertTrue(app.buttons["Update"].waitForNonExistence(timeout: 15), "The source has the version of the list.")
+        XCTAssertTrue(element("Version 2").exists)
     }
 
     func testTheFirstStartOfADayUpdatesOnlyTheInstalledSources() throws {

@@ -98,6 +98,22 @@
         }
       }
     },
+    "%@ did not update: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@ を更新できませんでした: %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "未能更新 %1$@：%2$@"
+          }
+        }
+      }
+    },
     "%@ has no title with these words.": {
       "localizations": {
         "ja": {
@@ -6074,6 +6090,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "未读优先"
+          }
+        }
+      }
+    },
+    "Update": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "更新"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "更新"
           }
         }
       }

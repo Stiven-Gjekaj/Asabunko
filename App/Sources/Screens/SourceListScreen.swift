@@ -48,23 +48,38 @@ struct SourceListScreen: View {
     }
 
     private func row(_ info: SourceInfo) -> some View {
-        HStack(spacing: 12) {
+        let installed = app.library.installed.first { $0.list == link.id && $0.info.id == info.id }
+        let isOld = installed.map { $0.info.version != info.version } ?? false
+        let version = (installed?.info ?? info).version
+        return HStack(spacing: 12) {
             SourceIcon(url: info.icon)
             VStack(alignment: .leading, spacing: 2) {
                 Text(info.name).font(Karla.font(16, .bold))
-                Text([info.version.isEmpty ? nil : String(localized: "Version \(info.version)"), info.adult ? "18+" : nil].compactMap { $0 }.joined(separator: " · "))
+                Text([version.isEmpty ? nil : String(localized: "Version \(version)"), info.adult ? "18+" : nil].compactMap { $0 }.joined(separator: " · "))
                     .font(Karla.font(12)).foregroundStyle(Palette.textSecondary)
+                if isOld && !info.version.isEmpty {
+                    Text("Version \(info.version) is available").font(Karla.font(12)).foregroundStyle(Palette.textSecondary)
+                }
             }
             Spacer()
             if working.contains(info.id) {
                 ProgressView()
-            } else if app.isInstalled(info, from: link) {
-                Button(link.kind == .suwayomi ? "Hide" : "Remove") {
-                    if let installed = app.library.installed.first(where: { $0.list == link.id && $0.info.id == info.id }) { app.uninstall(installed) }
+            } else if let installed {
+                if isOld {
+                    Button("Update") {
+                        working.insert(info.id)
+                        Task {
+                            do { try await app.update(info, from: link) } catch { app.fault = String(localized: "\(info.name) did not update: \(error.localizedDescription)") }
+                            working.remove(info.id)
+                        }
+                    }
+                    .font(Karla.font(14, .bold))
+                    .buttonStyle(.borderless)
                 }
-                .font(Karla.font(14, .bold))
-                .foregroundStyle(Palette.danger)
-                .buttonStyle(.borderless)
+                Button(link.kind == .suwayomi ? "Hide" : "Remove") { app.uninstall(installed) }
+                    .font(Karla.font(14, .bold))
+                    .foregroundStyle(Palette.danger)
+                    .buttonStyle(.borderless)
             } else {
                 Button(link.kind == .suwayomi ? "Show" : "Install") {
                     working.insert(info.id)
@@ -77,7 +92,8 @@ struct SourceListScreen: View {
                 .buttonStyle(.borderless)
             }
         }
-        .accessibilityElement(children: .combine)
+        // One element can have only one button.
+        .accessibilityElement(children: isOld ? .contain : .combine)
     }
 }
 
