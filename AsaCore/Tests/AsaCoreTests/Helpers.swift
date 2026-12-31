@@ -86,6 +86,8 @@ func chapterText(_ folder: URL) throws -> String {
 final class SecretBox: @unchecked Sendable {
     private let works: Bool
     private(set) var value: String?
+    /// True while the device cannot read the secret.
+    var busy = false
     init(works: Bool = true) { self.works = works }
-    var secrets: SourceSecrets { SourceSecrets(read: { self.value }, write: { if self.works { self.value = $0 } }) }
+    var secrets: SourceSecrets { SourceSecrets(read: { self.busy ? nil : self.value }, write: { if self.works { self.value = $0 } }) }
 }
