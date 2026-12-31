@@ -11,6 +11,24 @@ the decisions.
 A tag such as `v0.1.0` builds the unsigned IPA and attaches it to a release on
 GitHub as `Asabunko.ipa`.
 
+## 3.2.1 (2026-12-31)
+
+Five repairs, and a new drawing of the logo. All 77 UI tests that can run
+without the web pass, on an iPhone 17 simulator with iOS 27.3. The two tests
+that need real sources from the web did not run.
+
+- A TXT novel starts a chapter at a word with a number, such as "Chapter 12".
+  A line of prose such as "part of the ..." stays in the text. A heading with
+  no number, such as "Part A", does not start a chapter now.
+- Blank lines at the end of a TXT chapter do not join its paragraphs.
+- An FB2 paragraph keeps the order of its words when it has italic or bold
+  text.
+- A folder of images keeps its full name as its title, also with a dot, such
+  as "Chapter 10.5".
+- The function of `setInterval` runs in the JavaScript sources.
+- The logo is now a vector drawing. The app icon and the empty shelf use it,
+  and the README shows a logo that is clear on a light page.
+
 ## 3.2.0 (2026-12-31)
 
 Repairs in each part of the app. All 77 UI tests that can run without the web
