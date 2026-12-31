@@ -309,30 +309,41 @@ final class AidokuHost: @unchecked Sendable {
 
     // MARK: The network, which blocks the queue of the source
 
-    func send(_ request: Request) -> Int32 {
+    func send(_ request: Request) -> Int32 { send([request])[0] }
+
+    /// Sends the requests at the same time, and gives a code for each of them.
+    func send(_ requests: [Request]) -> [Int32] {
         // The answer of an earlier send is not the answer of this one.
-        request.response = nil
-        guard let urlRequest = request.urlRequest else { return -4 }
-        guard !current.isCancelled else { return -10 }
+        for request in requests { request.response = nil }
+        guard !current.isCancelled else { return requests.map { _ in -10 } }
         let semaphore = DispatchSemaphore(value: 0)
         let box = ResultBox()
-        let fetcher = fetcher
+        let fetcher = fetcher, urlRequests = requests.map(\.urlRequest)
         let task = Task.detached {
-            do { box.value = .success(try await fetcher(urlRequest)) } catch { box.value = .failure(error) }
+            box.value = await withTaskGroup(of: (Int, (Data, HTTPURLResponse)?).self) { group in
+                for (index, request) in urlRequests.enumerated() {
+                    guard let request else { continue }
+                    group.addTask { (index, try? await fetcher(request)) }
+                }
+                return await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
+            }
             semaphore.signal()
         }
         current.wait(for: semaphore, stop: { task.cancel() })
         // The task can still write its result when the user left the call.
-        guard !current.isCancelled else { return -10 }
-        guard case let .success((data, response))? = box.value else { return -10 }
-        var headers: [String: String] = [:]
-        for (key, value) in response.allHeaderFields { headers["\(key)"] = "\(value)" }
-        request.response = (response.statusCode, response.url ?? urlRequest.url, headers, data)
-        return 0
+        guard !current.isCancelled else { return requests.map { _ in -10 } }
+        return requests.enumerated().map { index, request in
+            guard let urlRequest = urlRequests[index] else { return -4 }
+            guard let (data, response) = box.value[index] else { return -10 }
+            var headers: [String: String] = [:]
+            for (key, value) in response.allHeaderFields { headers["\(key)"] = "\(value)" }
+            request.response = (response.statusCode, response.url ?? urlRequest.url, headers, data)
+            return 0
+        }
     }
 
     private final class ResultBox: @unchecked Sendable {
-        var value: Result<(Data, HTTPURLResponse), Error>?
+        var value: [Int: (Data, HTTPURLResponse)] = [:]
     }
 
     // MARK: Imports
@@ -447,11 +458,15 @@ final class AidokuHost: @unchecked Sendable {
             return result(send(request))
         }
         define("net", "send_all", [.i32, .i32], [.i32]) { [unowned self] a in
-            let pointer = i32(a[0]), count = i32(a[1])
+            let pointer = i32(a[0]), count = max(i32(a[1]), 0)
+            // A list that is not in the memory has no slots.
+            guard count <= Int32.max / 4, read(pointer, count * 4).count == Int(count) * 4 else { return result(-11) }
+            let slots = (0..<count).map { pointer + $0 * 4 }
+            let requests = slots.map { request(int32(at: $0)) }
+            var sent = send(requests.compactMap { $0 })[...]
             var failed = false
-            for index in 0..<max(count, 0) {
-                let slot = pointer + index * 4
-                let code = request(int32(at: slot)).map(send) ?? -1
+            for (slot, request) in zip(slots, requests) {
+                let code = request == nil ? -1 : sent.removeFirst()
                 if code != 0 { failed = true }
                 var little = code.littleEndian
                 guard write(Data(bytes: &little, count: 4), at: slot) else { return result(-11) }

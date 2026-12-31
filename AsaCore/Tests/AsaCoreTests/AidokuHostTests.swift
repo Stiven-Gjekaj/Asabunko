@@ -248,4 +248,30 @@ private func fakeSource() throws -> Data {
         }
         #expect(left == nil)
     }
+
+    /// Each request waits for the other one, so requests that go one after the other do not end well.
+    @Test func sendsTheRequestsOfAListAtTheSameTime() throws {
+        let seen = SeenRequests()
+        let host = try host("""
+        (func (export "go") (param i32 i32) (result i32)
+          (i32.store (i32.const 64) (local.get 0)) (i32.store (i32.const 68) (i32.const 999)) (i32.store (i32.const 72) (local.get 1))
+          (call $all (i32.const 64) (i32.const 3)))
+        (func (export "code") (param i32) (result i32) (i32.load (local.get 0)))
+        """, imports: #"(import "net" "send_all" (func $all (param i32 i32) (result i32)))"#) { request in
+            seen.add(request)
+            for _ in 0..<100 where seen.all.count < 2 { try await Task.sleep(for: .milliseconds(20)) }
+            guard seen.all.count == 2 else { throw URLError(.timedOut) }
+            return (Data(), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+        try host.queue.sync {
+            let ids = (0..<2).map { _ in
+                let request = AidokuHost.Request()
+                request.url = URL(string: "https://x.test")
+                return Value.i32(UInt32(host.add(.request(request))))
+            }
+            #expect(AidokuHost.i32(try host.invoke("go", ids)[0]) == -10, "The request with no ID fails.")
+            let codes = try [64, 68, 72].map { AidokuHost.i32(try host.invoke("code", [.i32($0)])[0]) }
+            #expect(codes == [0, -1, 0])
+        }
+    }
 }
