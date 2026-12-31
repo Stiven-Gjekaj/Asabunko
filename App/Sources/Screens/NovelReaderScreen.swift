@@ -33,7 +33,9 @@ struct NovelReaderScreen: View {
     @State private var showSearch = false
     @State private var showMarks = false
     @State private var searchWords = ""
-    @State private var results: [SearchResult] = []
+    @State private var results: [NovelSearch.Match] = []
+    /// The texts of the chapters, which stay in the memory while the search shows.
+    @State private var novelSearch: NovelSearch?
     @State private var missing = 0
 
     private var book: Book? { app.book(bookID) }
@@ -311,30 +313,17 @@ struct NovelReaderScreen: View {
         }
     }
 
-    /// One place in the book where the words of a search are.
-    struct SearchResult: Identifiable {
-        let id = UUID()
-        let chapter: Int
-        let snippet: String
-    }
-
-    /// Searches the chapters that are on the device. The text of a chapter is what the page shows.
-    private func search() {
+    /// Searches the chapters that are on the device. It waits a short time, because each new letter cancels it.
+    private func search() async {
         guard let novel, let folder else { return }
         let words = searchWords.trimmingCharacters(in: .whitespaces)
         guard words.count >= 2 else { results = []; return }
-        var found: [SearchResult] = []
-        var absent = 0
-        for (index, item) in novel.chapters.enumerated() {
-            guard let html = try? String(contentsOf: folder.appendingPathComponent(item.path), encoding: .utf8) else { absent += 1; continue }
-            let text = ChapterText.plain(html)
-            guard let range = text.range(of: words, options: [.caseInsensitive, .diacriticInsensitive]) else { continue }
-            let before = text[..<range.lowerBound].suffix(40), after = text[range.upperBound...].prefix(60)
-            found.append(SearchResult(chapter: index, snippet: "…" + before + text[range] + after + "…"))
-            if found.count >= 100 { break }
-        }
-        results = found
-        missing = absent
+        try? await Task.sleep(for: .milliseconds(300))
+        let search = novelSearch ?? NovelSearch(folder: folder, chapters: novel.chapters)
+        novelSearch = search
+        guard let found = try? await search.find(words), !Task.isCancelled else { return }
+        results = found.matches
+        missing = found.missing
     }
 
     private var searchSheet: some View {
@@ -344,7 +333,7 @@ struct NovelReaderScreen: View {
                     ForEach(results) { result in
                         Button {
                             showSearch = false
-                            go(to: result.chapter, at: .words(searchWords.trimmingCharacters(in: .whitespaces)))
+                            go(to: result.chapter, at: .words(result.words, start: result.start))
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(title(of: result.chapter)).font(Karla.font(15, .bold)).foregroundStyle(Palette.textPrimary)
@@ -358,8 +347,8 @@ struct NovelReaderScreen: View {
             }
             .asaForm()
             .searchable(text: $searchWords, placement: .navigationBarDrawer(displayMode: .always), prompt: "Words in the book")
-            .onSubmit(of: .search) { search() }
-            .onChange(of: searchWords) { search() }
+            .task(id: searchWords) { await search() }
+            .onDisappear { novelSearch = nil }
             .navigationTitle("Search")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showSearch = false } } }
