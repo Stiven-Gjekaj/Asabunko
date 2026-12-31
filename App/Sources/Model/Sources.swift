@@ -322,6 +322,8 @@ extension AppModel {
             moved.finished = moved.finished && moved.page == fresh.chapters.count - 1
             if !moved.finished { moved.position = 0 }
         }
+        // The chapters of the new source are on the disk, so the book with its new source comes right after them.
+        flush()
         downloads.touch()
     }
 
