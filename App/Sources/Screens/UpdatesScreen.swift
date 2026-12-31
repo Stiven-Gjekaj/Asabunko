@@ -23,6 +23,7 @@ struct UpdatesScreen: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Clear") { app.changeLibrary { $0.updates = [] } }
+                    .disabled(app.library.shownUpdates.isEmpty)
             }
         }
         .overlay {
