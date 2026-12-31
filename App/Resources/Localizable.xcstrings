@@ -5156,6 +5156,38 @@
         }
       }
     },
+    "The library file cannot be read. Asabunko does not change it, and keeps a copy as %@. Restore a backup, or start a new library in Settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ライブラリのファイルを読めません。Asabunko はファイルを変更せず、コピーを %@ として残します。バックアップを復元するか、設定で新しいライブラリを始めてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "无法读取书库文件。Asabunko 不会更改该文件，并保留一份副本，名为 %@。请恢复备份，或在设置中新建书库。"
+          }
+        }
+      }
+    },
+    "The library file cannot be read. Asabunko does not change it. Restore a backup, or start a new library in Settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ライブラリのファイルを読めません。Asabunko はファイルを変更しません。バックアップを復元するか、設定で新しいライブラリを始めてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "无法读取书库文件。Asabunko 不会更改该文件。请恢复备份，或在设置中新建书库。"
+          }
+        }
+      }
+    },
     "The list did not load": {
       "localizations": {
         "ja": {

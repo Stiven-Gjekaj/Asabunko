@@ -55,4 +55,15 @@ final class LibrarySafetyTests: XCTestCase {
         XCTAssertFalse(app.button(containing: "New Harbor").exists)
         XCTAssertFalse(FileManager.default.fileExists(atPath: library.root.appendingPathComponent("Books").path))
     }
+
+    func testTellsAboutTheFileInTheLanguageOfTheDevice() throws {
+        let library = try SeededLibrary()
+        try Data("{ broken".utf8).write(to: library.root.appendingPathComponent("library.json"))
+        let app = XCUIApplication()
+        app.launchEnvironment["ASABUNKO_ROOT"] = library.root.path
+        app.launchArguments += ["-AppleLanguages", "(zh-Hans-CN)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        let text = app.alerts.firstMatch.staticTexts.matching(NSPredicate(format: "label CONTAINS '无法读取书库文件' AND label CONTAINS 'library.broken-'")).firstMatch
+        XCTAssertTrue(text.waitForExistence(timeout: 10))
+    }
 }

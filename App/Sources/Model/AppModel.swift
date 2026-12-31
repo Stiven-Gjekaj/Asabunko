@@ -47,8 +47,11 @@ final class AppModel {
         } catch {
             libraryLocked = true
             let copy = try? LibraryStore.keepBroken(libraryFile)
-            fault = "The library file cannot be read. Asabunko does not change it" + (copy.map { ", and keeps a copy as \($0.lastPathComponent)" } ?? "")
-                + ". Restore a backup, or start a new library in Settings."
+            fault = if let copy {
+                String(localized: "The library file cannot be read. Asabunko does not change it, and keeps a copy as \(copy.lastPathComponent). Restore a backup, or start a new library in Settings.")
+            } else {
+                String(localized: "The library file cannot be read. Asabunko does not change it. Restore a backup, or start a new library in Settings.")
+            }
         }
     }
 
