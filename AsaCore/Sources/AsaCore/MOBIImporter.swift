@@ -466,7 +466,7 @@ struct Header {
         encoding = field(28) ?? 1252
         version = field(36) ?? 0
         if let offset = field(84), let size = field(88), offset + size <= record.count {
-            fullName = String(decoding: record.subdata(in: offset..<(offset + size)), as: UTF8.self).nonEmpty
+            fullName = MOBIImporter.decodeText(record.subdata(in: offset..<(offset + size)), encoding: encoding).nonEmpty
         }
         firstImage = field(108)
         if length >= 0xE4, 16 + 0xE4 <= record.count { extraFlags = Int(try record.u16(0xF2)) }
