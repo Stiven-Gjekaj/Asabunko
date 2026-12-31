@@ -256,6 +256,8 @@ extension AppModel {
     /// Moves a book of the library to another source of the same title. The place of the user goes to the
     /// chapter with the same number in the new source. The chapters of the old source leave the device.
     func move(_ book: Book, to installed: InstalledSource, details: OnlineDetails) throws {
+        // A move to a source with no chapters loses the place of the user.
+        guard !details.chapters.isEmpty else { throw ChapterFault.missing }
         let folder = folder(of: book)
         let old = novel(of: book)
         downloads.cancel(book.id)
@@ -264,13 +266,16 @@ extension AppModel {
         try? FileManager.default.removeItem(at: folder.appendingPathComponent("chapters"))
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("chapters"), withIntermediateDirectories: true)
         try fresh.save(to: folder)
-        let place = ChapterGroups.place(of: book.page, from: (old?.chapters ?? []).map { $0.title ?? "" }, in: fresh.chapters.map { $0.title ?? "" })
+        let places = ChapterGroups.places(from: (old?.chapters ?? []).map { $0.title ?? "" }, in: fresh.chapters.map { $0.title ?? "" })
+        changeLibrary { $0.changeSource(of: book.id, to: places) }
         update(book.id) { moved in
             moved.origin = BookOrigin(list: installed.list, source: installed.info.id, series: details.series.id)
             moved.fileName = installed.info.name
             moved.pageCount = fresh.chapters.count
-            if moved.lastRead != nil { moved.page = place; moved.position = 0 }
-            moved.finished = false
+            moved.page = min(moved.page, fresh.chapters.count - 1)
+            // A finished book stays finished when the new source has no chapter after the last one of the user.
+            moved.finished = moved.finished && moved.page == fresh.chapters.count - 1
+            if !moved.finished { moved.position = 0 }
         }
         downloads.touch()
     }

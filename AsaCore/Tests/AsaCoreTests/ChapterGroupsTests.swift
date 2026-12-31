@@ -35,9 +35,9 @@ import Testing
     @Test func findsThePlaceOfAChapterInTheListOfAnotherSource() {
         let old = ["Ch. 1", "Ch. 2", "Ch. 3", "Ch. 4"]
         let new = ["Chapter 0", "Chapter 1", "Chapter 2", "Chapter 3", "Chapter 3.5", "Chapter 4"]
-        #expect(ChapterGroups.place(of: 2, from: old, in: new) == 3, "The same number wins.")
-        #expect(ChapterGroups.place(of: 3, from: ["A", "B", "C", "D"], in: ["W", "X", "Y"]) == 2, "With no numbers, the same part of the list.")
-        #expect(ChapterGroups.place(of: 0, from: old, in: []) == 0)
+        #expect(ChapterGroups.places(from: old, in: new)[2] == 3, "The same number wins.")
+        #expect(ChapterGroups.places(from: ["A", "B", "C", "D"], in: ["W", "X", "Y"])[3] == 2, "With no numbers, the same part of the list.")
+        #expect(ChapterGroups.places(from: old, in: [])[0] == 0)
     }
 
     @Test func keepsAVolumeNumberThatIsTooLarge() {
@@ -59,8 +59,13 @@ import Testing
 
     @Test func findsThePlaceInTheSameVolume() {
         let titles = ["Vol. 1 Ch. 1", "Vol. 1 Ch. 2", "Vol. 2 Ch. 1", "Vol. 2 Ch. 2"]
-        #expect(ChapterGroups.place(of: 3, from: titles, in: titles) == 3)
-        #expect(ChapterGroups.place(of: 3, from: titles, in: ["Ch. 1", "Ch. 2"]) == 1, "The other source has no volumes.")
+        #expect(ChapterGroups.places(from: titles, in: titles)[3] == 3)
+        #expect(ChapterGroups.places(from: titles, in: ["Ch. 1", "Ch. 2"])[3] == 1, "The other source has no volumes.")
+    }
+
+    @Test func findsThePlacesOfALongList() {
+        let titles = (0..<3000).map { "Vol. \($0 / 100 + 1) Ch. \($0 % 100 + 1)" }
+        #expect(ChapterGroups.places(from: titles, in: titles) == Array(titles.indices))
     }
 
     @Test func splitsALongListIntoRangesOfFifty() {

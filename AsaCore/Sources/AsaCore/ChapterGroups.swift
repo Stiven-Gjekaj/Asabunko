@@ -67,18 +67,24 @@ public enum ChapterGroups {
         return Double(withoutVolume[found])
     }
 
-    /// The place in a new list of chapters of the chapter that the user reads in an old list:
-    /// the chapter with the same number in the same volume, or the chapter with the same number, or else the same part of the list.
-    public static func place(of index: Int, from old: [String], in new: [String]) -> Int {
-        guard !new.isEmpty else { return 0 }
-        if old.indices.contains(index), let number = number(of: old[index]) {
-            let same = new.indices.filter { Self.number(of: new[$0]) == number }
-            let volume = volume(of: old[index])
-            // In some series, each volume starts again at chapter 1.
-            if let match = same.first(where: { Self.volume(of: new[$0]) == volume }) ?? same.first { return match }
+    /// The place in a new list of each chapter of an old list: the chapter with the same number in the same volume,
+    /// or the chapter with the same number, or else the same part of the list.
+    public static func places(from old: [String], in new: [String]) -> [Int] {
+        guard !new.isEmpty else { return old.map { _ in 0 } }
+        var same: [Double: [Int]] = [:]
+        for (index, title) in new.enumerated() {
+            if let number = number(of: title) { same[number, default: []].append(index) }
         }
-        guard old.count > 1 else { return 0 }
-        return min(Int((Double(index) / Double(old.count - 1) * Double(new.count - 1)).rounded()), new.count - 1)
+        let volumes = new.map(volume(of:))
+        return old.enumerated().map { index, title in
+            if let found = number(of: title).flatMap({ same[$0] }) {
+                let volume = volume(of: title)
+                // In some series, each volume starts again at chapter 1.
+                return found.first { volumes[$0] == volume } ?? found[0]
+            }
+            guard old.count > 1 else { return 0 }
+            return min(Int((Double(index) / Double(old.count - 1) * Double(new.count - 1)).rounded()), new.count - 1)
+        }
     }
 
     /// Ranges of `size` chapters, such as 0..<50 and 50..<100. One range when the list is short.

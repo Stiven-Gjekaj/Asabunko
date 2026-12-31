@@ -84,6 +84,22 @@ import Testing
         #expect(library.updates.map(\.chapter) == [1, 2])
     }
 
+    @Test func aMoveToAnotherSourceTakesTheMarksAndTheHistoryButNotTheUpdates() {
+        let book = Book(title: "A", format: .series, fileName: "a", pageCount: 3, page: 1), other = Book(title: "B", format: .series, fileName: "b", pageCount: 3, page: 1)
+        var library = Library(books: [book, other])
+        for id in [book.id, other.id] {
+            library.marks.append(BookMark(book: id, chapter: 1, position: 0.5, text: "", kind: .bookmark))
+            library.noteVisit(of: id, place: 1)
+            library.record([(index: 2, title: "Ch. 3")], of: id)
+        }
+        library.changeSource(of: book.id, to: [1, 2, 3])
+        #expect(library.books.map(\.page) == [2, 1])
+        #expect(library.marks.map(\.chapter) == [2, 1])
+        #expect(library.shownUpdates.map(\.book) == [other.id], "The updates are chapters of the old source.")
+        library.record([(index: 2, title: "Ch. 2.5")], of: book.id)
+        #expect(library.shownUpdates.first?.title == "Ch. 2.5", "A new chapter of the new source comes into the updates.")
+    }
+
     @Test func theReadListHoldsOnlyListedBooksTheNewestFirst() {
         let old = Book(title: "Old", fileName: "o", pageCount: 1, added: Date(timeIntervalSince1970: 100))
         let new = Book(title: "New", fileName: "n", pageCount: 1, added: Date(timeIntervalSince1970: 200))

@@ -387,7 +387,7 @@ struct OnlineSeriesScreen: View {
                     }
                     .buttonStyle(.borderless)
                     .listRowBackground(Color.clear)
-                    if let other = bookOfOtherSource, let installed {
+                    if let other = bookOfOtherSource, let installed, !details.chapters.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Your book reads from \(other.source).").font(Karla.font(14)).foregroundStyle(Palette.textSecondary)
                             Button("Move my book to \(installed.info.name)") {

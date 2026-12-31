@@ -123,7 +123,9 @@ struct MoveBooksScreen: View {
             if Task.isCancelled { return }
             let page = try? await source.search(book.title, page: 1)
             let best = (page?.items ?? []).map { ($0, TitleMatch.score($0.title, query: book.title)) }.filter { $0.1 >= 2 }.max { $0.1 < $1.1 }?.0
-            let details = if let best { try? await source.details(of: best) } else { OnlineDetails?.none }
+            let answer = if let best { try? await source.details(of: best) } else { OnlineDetails?.none }
+            // A title with no chapters is no place for a book.
+            let details = answer?.chapters.isEmpty == false ? answer : nil
             found[book.id] = Match(details: details, use: details != nil)
         }
         if !Task.isCancelled { matches = found }

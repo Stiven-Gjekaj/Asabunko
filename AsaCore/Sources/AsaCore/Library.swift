@@ -351,6 +351,13 @@ public struct Library: Codable, Sendable, Equatable {
         for index in updates.indices where updates[index].book == book { updates[index].chapter = moved(updates[index].chapter) }
     }
 
+    /// Moves each place in a book to its place in another source. The updates are chapters of the old source, so they leave.
+    /// An update that stayed also kept a new chapter with the same place out of the list.
+    public mutating func changeSource(of book: UUID, to places: [Int]) {
+        updates.removeAll { $0.book == book }
+        moveChapters(of: book, to: places)
+    }
+
     /// The updates of the books that are in the library, the newest first.
     public var shownUpdates: [ChapterUpdate] {
         let ids = Set(books.map(\.id))
