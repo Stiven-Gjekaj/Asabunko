@@ -944,6 +944,9 @@ The choices:
   app icon, the icon of the SideStore source, and the mark of the empty shelf.
   A change of a color is a change of one file.
 - The READMEs show the vector files as the banner.
+- On a light page the logo has a black word and a transparent background, with
+  no card behind it. A thin black line closes the pale edges of the mark,
+  because cream does not show on white.
 - The app icon keeps the crop of "The icon from the banner". The red and the
   cream now go to the corners of the square, and the image has no alpha
   channel. The old icon had black corners, and a part of them showed next to
