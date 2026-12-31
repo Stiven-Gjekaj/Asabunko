@@ -436,6 +436,6 @@ enum AppInfo {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
     }
 
-    static let repository = "https://github.com/Stiven-Gjekaj/Asabunko"
+    static let repository = "https://github.com/ZeroWarnings/Asabunko"
     static let kofi = "https://ko-fi.com/stivengjekaj"
 }

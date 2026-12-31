@@ -3,7 +3,7 @@ import Foundation
 
 /// Asks GitHub for the newest release of the app.
 enum UpdateCheck {
-    static let latest = URL(string: "https://api.github.com/repos/Stiven-Gjekaj/Asabunko/releases/latest")!
+    static let latest = URL(string: "https://api.github.com/repos/ZeroWarnings/Asabunko/releases/latest")!
 
     /// The newest version, when it is newer than this version. Nil with no network.
     static func newerVersion() async -> String? {
