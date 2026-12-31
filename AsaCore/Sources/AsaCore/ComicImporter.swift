@@ -103,8 +103,9 @@ public enum ComicImporter {
 
     /// A file of macOS, such as __MACOSX/ or ._page.jpg, is not a page.
     /// A path with a ".." part is not a page either, because it points out of the archive.
+    /// A "." part is the folder itself, and a name such as "...and the sea" is a usual name.
     static func isHidden(_ path: String) -> Bool {
-        path.split(separator: "/").contains { $0.hasPrefix(".") || $0 == "__MACOSX" }
+        path.split(separator: "/").contains { ($0.hasPrefix(".") && $0 != "." && !$0.hasPrefix("...")) || $0 == "__MACOSX" }
     }
 
     /// "My_Comic_v01.cbz" gives "My Comic v01".

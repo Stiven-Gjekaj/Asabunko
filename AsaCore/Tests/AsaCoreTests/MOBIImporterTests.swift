@@ -128,6 +128,17 @@ import Testing
         #expect(throws: MOBIImporter.Failure.notMOBI) { try MOBIImporter.importBook(from: file, into: try temporaryFolder().appendingPathComponent("b")) }
     }
 
+    @Test func readsTheNameOfTheBookInItsEncoding() throws {
+        let text = Data("<p>x</p>".utf8), name = Data([0x43, 0x61, 0x66, 0xE9])
+        var record0 = be16(1) + be16(0) + be32(UInt32(text.count)) + be16(1) + be16(4096) + be32(0)
+        record0 += Data("MOBI".utf8) + be32(0xE8) + Data(count: 0xE8 - 8) + name
+        // The encoding, and the place and the size of the name.
+        for (offset, value) in [(28, 1252), (36, 6), (84, 16 + 0xE8), (88, name.count), (0x6C, 0xFFFF_FFFF)] {
+            record0.replaceSubrange(offset..<(offset + 4), with: be32(UInt32(value)))
+        }
+        #expect(try importFile("a.mobi", palmFile(type: "BOOKMOBI", records: [record0, text])).book.title == "Café")
+    }
+
     /// A MOBI 6 file with no compression: record 0, one text record, and the image records.
     private func mobiFile(text: Data, images: [Data], author: String?, title: String?, encryption: UInt16 = 0) -> Data {
         var exth = Data()

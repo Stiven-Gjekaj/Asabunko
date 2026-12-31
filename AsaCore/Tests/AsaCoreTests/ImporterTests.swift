@@ -134,4 +134,10 @@ import Testing
         #expect(paths == ["../../escape.png"])
         #expect(!ComicImporter.isPage("../../escape.png"))
     }
+
+    @Test func findsThePagesOfFoldersThatStartWithDots() throws {
+        // The paths of a TAR of "." start with "./".
+        let paths = ["./1.png", "...and the sea/2.png", ".hidden/3.png", "../4.png"]
+        #expect(try importZip("a.cbz", paths.map { ($0, pngData()) }).book.pageCount == 2)
+    }
 }

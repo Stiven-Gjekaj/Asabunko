@@ -263,4 +263,21 @@ import Testing
         #expect(read.books[0].origin == nil, "The book is a file, and not a book of a source.")
         #expect(!read.hasBook(of: BookOrigin(list: UUID(), source: "", series: "urn:moon")), "Two catalogs can use one ID.")
     }
+
+    @Test func readsALibraryWithATrackerAndAMarkOfANewerVersion() throws {
+        var library = Library(books: [Book(title: "A", format: .novel, fileName: "a", pageCount: 1, tracking: [
+            TrackLink(kind: .anilist, id: 7, title: "A"), TrackLink(kind: .myanimelist, id: 8, title: "A"),
+        ])])
+        library.marks = [BookMark.Kind.bookmark, .highlight].map { BookMark(book: library.books[0].id, chapter: 0, position: 0.5, text: $0.rawValue, kind: $0) }
+        let file = try temporaryFolder().appendingPathComponent("library.json")
+        try LibraryStore.save(library, to: file)
+        let text = try String(contentsOf: file, encoding: .utf8)
+        let newer = text.replacingOccurrences(of: "\"kind\":\"myanimelist\"", with: "\"kind\":\"kitsu\"")
+            .replacingOccurrences(of: "\"kind\":\"highlight\"", with: "\"kind\":\"note\"")
+        #expect(newer.contains("kitsu") && newer.contains("note"))
+        try Data(newer.utf8).write(to: file)
+        let read = try LibraryStore.load(from: file)
+        #expect(read.books.first?.tracking.map(\.id) == [7])
+        #expect(read.marks.map(\.text) == ["bookmark"])
+    }
 }

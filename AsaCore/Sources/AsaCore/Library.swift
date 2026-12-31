@@ -136,7 +136,7 @@ public struct Book: Codable, Sendable, Identifiable, Equatable {
         listed = try c.decodeIfPresent(Bool.self, forKey: .listed) ?? true
         autoDownload = try c.decodeIfPresent(Bool.self, forKey: .autoDownload) ?? false
         categories = try c.decodeIfPresent([UUID].self, forKey: .categories) ?? []
-        tracking = try c.decodeIfPresent([TrackLink].self, forKey: .tracking) ?? []
+        tracking = try c.decodeIfPresent(KnownKinds<TrackLink, TrackerKind>.self, forKey: .tracking)?.entries ?? []
     }
 
     /// True when the place in the book is a chapter, and not a page of a file.
@@ -299,7 +299,7 @@ public struct Library: Codable, Sendable, Equatable {
         updates = try c.decodeIfPresent([ChapterUpdate].self, forKey: .updates) ?? []
         categories = try c.decodeIfPresent([BookCategory].self, forKey: .categories) ?? []
         history = try c.decodeIfPresent([HistoryEntry].self, forKey: .history) ?? []
-        marks = try c.decodeIfPresent([BookMark].self, forKey: .marks) ?? []
+        marks = try c.decodeIfPresent(KnownKinds<BookMark, BookMark.Kind>.self, forKey: .marks)?.entries ?? []
     }
 
     /// Keeps a visit of a book in the history. A visit of the same place of the same book on the same day
@@ -434,6 +434,23 @@ public struct Library: Codable, Sendable, Equatable {
     /// All books, the newest first.
     public var recentlyAdded: [Book] {
         books.sorted { $0.added > $1.added }
+    }
+}
+
+/// A list that leaves out each entry with a kind that this version does not know, such as a tracker of a newer version.
+/// One such entry must not stop the read of the library.
+private struct KnownKinds<Entry: Decodable, Kind: RawRepresentable>: Decodable where Kind.RawValue == String {
+    let entries: [Entry]
+
+    private struct Head: Decodable { let kind: String }
+
+    init(from decoder: Decoder) throws {
+        var heads = try decoder.unkeyedContainer(), list = heads
+        var entries: [Entry] = []
+        while !heads.isAtEnd {
+            if Kind(rawValue: try heads.decode(Head.self).kind) == nil { _ = try list.decode(Head.self) } else { entries.append(try list.decode(Entry.self)) }
+        }
+        self.entries = entries
     }
 }
 

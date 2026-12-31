@@ -24,7 +24,7 @@ public enum BookExport {
         try manager.createDirectory(at: directory, withIntermediateDirectories: true)
         let name = title.components(separatedBy: CharacterSet(charactersIn: "/\\:?%*|\"<>")).joined(separator: " ")
             .trimmingCharacters(in: .whitespaces)
-        let base = name.isEmpty ? "Book" : name
+        let base = cut(name).trimmingCharacters(in: .whitespaces).nonEmpty ?? "Book"
         switch format {
         case .comic:
             let target = directory.appendingPathComponent(base + ".cbz")
@@ -57,6 +57,18 @@ public enum BookExport {
         case .series:
             return nil
         }
+    }
+
+    /// The start of the name that fits into the 255 bytes of the name of a file, with a dot and four letters after it.
+    private static func cut(_ name: String) -> String {
+        var end = name.startIndex
+        var bytes = 0
+        while end < name.endIndex {
+            bytes += name[end].utf8.count
+            if bytes > 250 { break }
+            end = name.index(after: end)
+        }
+        return String(name[..<end])
     }
 }
 

@@ -82,4 +82,12 @@ import Testing
         #expect(SourceChoice.distinctChapters(chapters) == 4)
         #expect(SourceChoice.distinctChapters([]) == 0)
     }
+
+    @Test func keepsTheMarksThatMakeADifferentLetter() {
+        #expect(TitleMatch.key("かき") != TitleMatch.key("がき"))
+        #expect(TitleMatch.key("की") != TitleMatch.key("कु"))
+        #expect(TitleMatch.key("が") == TitleMatch.key("か\u{3099}"), "A mark can be a character of its own.")
+        #expect(TitleMatch.key("Love") == TitleMatch.key("Love \u{2764}\u{FE0F}"))
+        #expect(TitleMatch.key("Café Ｔｏｋｙｏ") == TitleMatch.key("cafe tokyo"))
+    }
 }

@@ -59,13 +59,10 @@ public enum EPUBImporter {
             return known.contains(raw) ? raw : anyCase[path.lowercased()] ?? path
         }
 
-        if FileManager.default.fileExists(atPath: content.appendingPathComponent("META-INF/encryption.xml").path),
-           let encryption = try? Data(contentsOf: content.appendingPathComponent("META-INF/encryption.xml")),
-           let root = XMLElement.parse(encryption),
-           // Fonts can be obfuscated with no DRM. Only an encrypted chapter stops the import.
-           root.descendants("CipherReference").contains(where: { ($0["URI"] ?? "").lowercased().contains("htm") }) {
-            throw Failure.encrypted
-        }
+        let encrypted = (try? Data(contentsOf: content.appendingPathComponent("META-INF/encryption.xml")))
+            .flatMap(XMLElement.parse)?.descendants("CipherReference").compactMap { $0["URI"] } ?? []
+        // Fonts can be obfuscated with no DRM. Only an encrypted chapter stops the import.
+        if encrypted.contains(where: { $0.lowercased().contains("htm") }) { throw Failure.encrypted }
         guard let containerData = try? Data(contentsOf: content.appendingPathComponent("META-INF/container.xml")),
               let container = XMLElement.parse(containerData),
               let opfPath = container.descendants("rootfile").first?["full-path"].map({ resolve($0, in: "") }),
@@ -123,6 +120,9 @@ public enum EPUBImporter {
             chapters.append(Novel.Chapter(title: titles[path], path: "content/" + path))
         }
         guard !chapters.isEmpty else { throw Failure.noChapters }
+        // The name of a chapter does not always have "htm".
+        let paths = Set(chapters.map(\.path))
+        if encrypted.contains(where: { paths.contains("content/" + resolve($0, in: "")) }) { throw Failure.encrypted }
 
         // The cover: EPUB 3 marks it, EPUB 2 names it in the metadata.
         let coverID = manifest.first(where: { $0.value.properties.split(separator: " ").contains("cover-image") })?.key

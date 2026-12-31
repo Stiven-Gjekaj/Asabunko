@@ -6,7 +6,8 @@ public enum TitleMatch {
     /// A title that has none of them, such as "★★★", keeps its signs.
     public static func key(_ title: String) -> String {
         let folded = title.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
-        let letters = String(folded.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.map(Character.init))
+        // The variation selectors only choose the look of a sign, such as a heart in color.
+        let letters = String(folded.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) && !("\u{FE00}"..."\u{FE0F}").contains($0) }.map(Character.init))
         return letters.isEmpty ? folded.trimmingCharacters(in: .whitespacesAndNewlines) : letters
     }
 
