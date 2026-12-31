@@ -210,8 +210,9 @@ public enum TextDecoding {
 
     private static func utf16(_ data: Data, bigEndian: Bool) -> String {
         let bytes = [UInt8](data)
-        let units = stride(from: 0, to: bytes.count - 1, by: 2).map { at in
-            bigEndian ? UInt16(bytes[at]) << 8 | UInt16(bytes[at + 1]) : UInt16(bytes[at + 1]) << 8 | UInt16(bytes[at])
+        let units = stride(from: 0, to: bytes.count - 1, by: 2).map { (at: Int) -> UInt16 in
+            let high = UInt16(bytes[bigEndian ? at : at + 1]), low = UInt16(bytes[bigEndian ? at + 1 : at])
+            return (high << 8) | low
         }
         return String(decoding: units, as: UTF16.self)
     }
