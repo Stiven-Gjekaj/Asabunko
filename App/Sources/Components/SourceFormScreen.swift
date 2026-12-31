@@ -138,7 +138,7 @@ private struct FormRow: View {
             Stepper(value: Binding(get: { row.number ?? 0 }, set: { act(.number($0)) }),
                     in: (row.minimum ?? -Double.greatestFiniteMagnitude)...(row.maximum ?? Double.greatestFiniteMagnitude),
                     step: row.step ?? 1) {
-                LabeledContent(row.title, value: row.number.map { $0 == $0.rounded() ? String(Int($0)) : String($0) } ?? "")
+                LabeledContent(row.title, value: row.number?.plainText ?? "")
             }
         case .web:
             Button { if let url = row.url.flatMap(URL.init(string:)) { openURL(url) } } label: {

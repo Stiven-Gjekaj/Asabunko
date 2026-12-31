@@ -52,7 +52,7 @@ struct OptionRow: View {
         let range: (Double?, Double?) = if case let .range(low, high) = value { (low, high) } else { (nil, nil) }
         // "To" is also the name of the new source in Move books, which is another word in other languages.
         let name = from ? String(localized: "range.from", defaultValue: "From") : String(localized: "range.to", defaultValue: "To")
-        let hint = (from ? min : max).map { decimal ? String($0) : String(Int($0)) } ?? name
+        let hint = (from ? min : max).map { decimal ? String($0) : $0.plainText } ?? name
         // LabeledContent puts the title of the filter before the name of each field.
         return RangeBound(label: name.lowercased(), hint: hint, decimal: decimal, number: Binding(
             get: { from ? range.0 : range.1 },
@@ -207,7 +207,7 @@ private struct RangeBound: View {
             .multilineTextAlignment(.trailing)
             .frame(width: 64)
             .accessibilityLabel(label)
-            .onAppear { text = number.map(Self.format) ?? "" }
+            .onAppear { text = number.map(\.plainText) ?? "" }
             .onChange(of: text) { _, new in
                 let parsed = Double(new.replacingOccurrences(of: ",", with: "."))
                 if parsed != number { number = parsed }
@@ -217,6 +217,4 @@ private struct RangeBound: View {
                 if new == nil { text = "" }
             }
     }
-
-    private static func format(_ value: Double) -> String { value == value.rounded() ? String(Int(value)) : String(value) }
 }
