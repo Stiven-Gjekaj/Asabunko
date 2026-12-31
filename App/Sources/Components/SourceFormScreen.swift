@@ -245,6 +245,8 @@ private struct InputRow: View {
     let row: SourceForm.Row
     let send: (String) -> Void
     @State private var text = ""
+    /// The text that went to the source from this edit. Return sends the text and then closes the field, which commits again.
+    @State private var sent: String?
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -253,7 +255,7 @@ private struct InputRow: View {
             .textInputAutocapitalization(.never)
             .focused($focused)
             .onSubmit { commit() }
-            .onChange(of: focused) { _, now in if !now { commit() } }
+            .onChange(of: focused) { _, now in if now { sent = nil } else { commit() } }
             .onAppear { text = row.value ?? "" }
             .onChange(of: row.value) { _, new in if !focused { text = new ?? "" } }
     }
@@ -267,9 +269,10 @@ private struct InputRow: View {
     }
 
     private func commit() {
-        guard text != (row.value ?? "") else { return }
+        guard text != (row.value ?? ""), text != sent else { return }
+        sent = text
         send(text)
         // A field with no value adds an entry to a list, so it is empty again for the next entry.
-        if row.value == nil { text = "" }
+        if row.value == nil { text = ""; sent = nil }
     }
 }
