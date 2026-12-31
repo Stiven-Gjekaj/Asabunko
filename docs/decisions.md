@@ -934,3 +934,23 @@ The choices:
   remove the link.
 - Reason: the place in such a file is a page, and a tracker counts chapters.
   The app sent page 57 as chapter 57.
+
+## 2026-12-31: The vector logo
+
+- `assets/brand/logo-full.svg` is the source of the logo. It is a clean remake
+  of the old image in vector shapes, with one line of style for the color of
+  each part.
+- `assets/brand/render.swift` makes each other image from it: the banners, the
+  app icon, the icon of the SideStore source, and the mark of the empty shelf.
+  A change of a color is a change of one file.
+- The READMEs show the vector files as the banner.
+- The app icon keeps the crop of "The icon from the banner". The red and the
+  cream now go to the corners of the square, and the image has no alpha
+  channel. The old icon had black corners, and a part of them showed next to
+  the round corners of iOS.
+- The red of the logo is `#F93E52`, and the cream is `#F8EFE7`. They are the
+  colors of the pixels of the old image. This replaces `#FF5866` of "The icon
+  from the banner". The accent of the app does not change.
+- Reason: a program made the old image, so its lines were not clean. The owner
+  asked for a professional remake with the same style, and for the new logo in
+  the app.
