@@ -165,6 +165,10 @@ struct FilterSheet: View {
 struct SourceSettingsScreen: View {
     let source: OnlineSource
     let name: String
+    /// Runs after the source kept a new value, so that the screen of the source can load its list again.
+    var onChange: () -> Void = {}
+    /// The last save. A save waits for the save before it, so that the source keeps the last value.
+    @State private var saving: Task<Void, Never>?
     @State private var options: [SourceOption] = []
     @State private var values: [String: OptionValue] = [:]
     @State private var loaded = false
@@ -177,7 +181,12 @@ struct SourceSettingsScreen: View {
             ForEach(options) { option in
                 OptionRow(option: option, value: Binding(get: { values[option.id] ?? option.initial }, set: { new in
                     values[option.id] = new
-                    Task { await source.setSetting(option.id, new) }
+                    let previous = saving
+                    saving = Task {
+                        await previous?.value
+                        await source.setSetting(option.id, new)
+                        onChange()
+                    }
                 }))
             }
         }

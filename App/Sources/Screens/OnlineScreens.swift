@@ -123,6 +123,8 @@ struct OnlineSourceScreen: View {
     @State private var settingsForm = false
     /// A change of a setting can change the list of the source, so the list loads again when the settings close.
     @State private var settingsChanged = false
+    /// True while the screen shows, and not its settings or a title.
+    @State private var shown = false
 
     enum Listing: CaseIterable {
         case popular, latest
@@ -186,7 +188,7 @@ struct OnlineSourceScreen: View {
                         if settingsForm {
                             SourceFormScreen(source: source, title: installed.info.name) { settingsChanged = true }
                         } else {
-                            SourceSettingsScreen(source: source, name: installed.info.name)
+                            SourceSettingsScreen(source: source, name: installed.info.name) { settingsChanged = true }
                         }
                     } label: { Image(systemName: "gearshape") }
                         .accessibilityLabel("Source settings")
@@ -199,13 +201,18 @@ struct OnlineSourceScreen: View {
                 Task { await load() }
             }
         }
-        .onAppear {
-            guard settingsChanged else { return }
-            settingsChanged = false
-            Task { await load() }
-        }
+        .onAppear { shown = true; loadAfterSettings() }
+        .onDisappear { shown = false }
+        // The source can keep a new value only after the settings closed.
+        .onChange(of: settingsChanged) { loadAfterSettings() }
         // The task runs at each return to the screen. The list loads again only when it did not load before.
         .task { if pages.content == nil && !pages.loading { await load() } }
+    }
+
+    private func loadAfterSettings() {
+        guard shown, settingsChanged else { return }
+        settingsChanged = false
+        Task { await load() }
     }
 
     /// Loads the first page of the list that the user chose, then the filters and the settings of the source.
