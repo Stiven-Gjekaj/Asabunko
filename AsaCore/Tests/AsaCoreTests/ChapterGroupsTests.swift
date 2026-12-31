@@ -40,6 +40,10 @@ import Testing
         #expect(ChapterGroups.place(of: 0, from: old, in: []) == 0)
     }
 
+    @Test func keepsAVolumeNumberThatIsTooLarge() {
+        #expect(ChapterGroups.volume(of: "Vol. 99999999999999999999") == "1e+20")
+    }
+
     @Test func splitsALongListIntoRangesOfFifty() {
         let ranges = ChapterGroups.ranges(count: 120)
         #expect(ranges == [0..<50, 50..<100, 100..<120])
