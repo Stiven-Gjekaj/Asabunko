@@ -14,12 +14,23 @@ public enum ChapterGroups {
 
     /// The number of the volume in a title, such as "2" in "Vol. 2 Ch. 10" or "Volume 2: The Sea".
     public static func volume(of title: String) -> String? {
+        let title = asciiDigits(title)
         let range = NSRange(title.startIndex..., in: title)
         guard let match = pattern.firstMatch(in: title, range: range), let number = Range(match.range(at: 1), in: title) else { return nil }
         let text = String(title[number])
         // "01" and "1" are the same volume.
         if let value = Double(text) { return Int(exactly: value).map(String.init) ?? String(value) }
         return text
+    }
+
+    /// The title with each digit as an ASCII digit, because a Japanese title can have "１２".
+    private static func asciiDigits(_ title: String) -> String {
+        guard title.utf8.contains(where: { $0 > 0x7F }) else { return title }
+        return String(title.map { character in
+            guard !character.isASCII, character.unicodeScalars.first?.properties.numericType == .decimal, let value = character.wholeNumberValue
+            else { return character }
+            return Character(String(value))
+        })
     }
 
     /// The volumes in the order of their first chapter. Nil when no chapter has a volume,
@@ -39,12 +50,13 @@ public enum ChapterGroups {
         return order.map { Volume(name: $0, chapters: chapters[$0]!) }
     }
 
-    private static let numberPattern = try! NSRegularExpression(pattern: #"(?i)(?:ch(?:apter|\.)?|episode|ep\.?|#)\s*(\d+(?:\.\d+)?)"#)
+    private static let numberPattern = try! NSRegularExpression(pattern: #"(?i)(?:(?<!\p{L})(?:ch(?:apter|\.)?|episode|ep\.?)|#)\s*(\d+(?:\.\d+)?)"#)
     private static let anyNumber = try! NSRegularExpression(pattern: #"(\d+(?:\.\d+)?)"#)
 
     /// The number of a chapter in its title, such as 12 in "Vol. 2 Ch. 12: The Sea" or 7.5 in "Chapter 7.5".
     /// With no word such as "Ch.", the last number of the title counts.
     public static func number(of title: String) -> Double? {
+        let title = asciiDigits(title)
         let range = NSRange(title.startIndex..., in: title)
         if let match = numberPattern.firstMatch(in: title, range: range), let found = Range(match.range(at: 1), in: title) {
             return Double(title[found])
