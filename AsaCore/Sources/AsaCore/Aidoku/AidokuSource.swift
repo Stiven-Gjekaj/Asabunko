@@ -318,9 +318,10 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
             series: OnlineSeries(id: manga.key, title: manga.title, cover: manga.cover.flatMap { URL(lenient: $0) } ?? series.cover),
             author: people.joined(separator: ", ").nonEmpty, summary: manga.description?.nonEmpty, status: manga.statusName,
             genres: manga.tags ?? [],
+            // The digits of the number, because the value of 10.1 as a Double is 10.100000381469727.
             chapters: list.filter { !$0.locked }.map { chapter in
                 OnlineChapter(
-                    id: chapter.key, title: chapter.displayTitle, number: chapter.chapterNumber.flatMap { $0.isFinite ? Double($0) : nil },
+                    id: chapter.key, title: chapter.displayTitle, number: chapter.chapterNumber.flatMap { $0.isFinite ? Double(String($0)) : nil },
                     date: chapter.dateUploaded.map { Date(timeIntervalSince1970: TimeInterval($0)).formatted(.iso8601.year().month().day()) },
                     group: chapter.scanlators?.joined(separator: ", ")
                 )

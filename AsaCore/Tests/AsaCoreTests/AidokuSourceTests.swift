@@ -287,4 +287,12 @@ private func pages(of source: AidokuSource, chapter: OnlineChapter = chapterOne)
         }
         #expect(throws: (any Error).self) { try AidokuIndex.parse(Data(#"{"error":"none"}"#.utf8), url: url) }
     }
+
+    @Test func readsTheNumberOfAChapterInItsDigits() async throws {
+        let source = try makeSource("""
+        (data (i32.const 2048) "\(wat(manga(chapters: [Aidoku.Chapter(key: "1", chapterNumber: 10.1)])))")
+        (func (export "get_manga_update") (param i32 i32 i32) (result i32) (i32.const 2048))
+        """)
+        #expect(try await source.details(of: seriesA).chapters.map(\.number) == [10.1])
+    }
 }
