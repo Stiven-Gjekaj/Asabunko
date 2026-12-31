@@ -291,6 +291,22 @@
         }
       }
     },
+    "%lld of %lld sources did not answer.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%2$lld 件中 %1$lld 件のソースが応答しませんでした。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%2$lld 个来源中有 %1$lld 个没有响应。"
+          }
+        }
+      }
+    },
     "%lld pages": {
       "localizations": {
         "ja": {
@@ -3364,18 +3380,18 @@
         }
       }
     },
-    "Paste the URLs of your catalogs and source lists. Asabunko installs the sources of each list in the languages of this device. Search and Discover use all installed sources.": {
+    "Paste the URLs of your catalogs and source lists. Asabunko installs the English sources of each list, and the sources for all languages. Search and Discover use all installed sources.": {
       "localizations": {
         "ja": {
           "stringUnit": {
-            "state": "translated",
-            "value": "カタログとソースリストの URL を貼り付けてください。Asabunko は各リストのソースを、この端末の言語でインストールします。検索と発見は、インストールしたすべてのソースを使います。"
+            "state": "needs_review",
+            "value": "カタログとソースリストの URL を貼り付けてください。Asabunko は各リストの英語のソースと、すべての言語に対応するソースをインストールします。検索と発見は、インストールしたすべてのソースを使います。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
-            "state": "translated",
-            "value": "粘贴你的目录和来源列表的 URL。Asabunko 会按此设备的语言安装每个列表中的来源。“搜索”和“发现”会使用所有已安装的来源。"
+            "state": "needs_review",
+            "value": "粘贴你的目录和来源列表的 URL。Asabunko 会安装每个列表中的英语来源，以及适用于所有语言的来源。“搜索”和“发现”会使用所有已安装的来源。"
           }
         }
       }
