@@ -37,7 +37,11 @@ extension XCUIApplication {
         buttons["Add sources"].tap()
         let box = textViews["Source list"]
         XCTAssertTrue(box.waitForExistence(timeout: 5))
-        box.tap()
+        // A tap while the page still moves gives no keyboard, so the test taps again.
+        for _ in 0..<3 {
+            box.tap()
+            if keyboards.firstMatch.waitForExistence(timeout: 3) { break }
+        }
         box.typeText(line)
         saveSourceList()
         goBack()
