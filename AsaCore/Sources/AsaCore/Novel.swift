@@ -18,6 +18,17 @@ public struct Novel: Codable, Sendable, Equatable {
             self.path = path
             self.remote = remote
         }
+
+        /// A path that leaves the folder of the book is a fault. A backup of another person can have one.
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            title = try c.decodeIfPresent(String.self, forKey: .title)
+            path = try c.decode(String.self, forKey: .path)
+            remote = try c.decodeIfPresent(String.self, forKey: .remote)
+            guard let safe = EPUBImporter.safePath(path), !safe.contains("\0"), safe.split(separator: "/").contains(where: { $0 != "." }) else {
+                throw DecodingError.dataCorruptedError(forKey: .path, in: c, debugDescription: "The path leaves the folder of the book.")
+            }
+        }
     }
 
     public var title: String

@@ -38,6 +38,13 @@ import Testing
         #expect(plan.library.installed == library.installed)
     }
 
+    @Test func refusesABackupWithAPathThatLeavesTheFolderOfItsBook() throws {
+        let library = library()
+        let novel = Novel(title: "Dawn Tea", chapters: [.init(title: "One", path: "../OTHER-BOOK.html", remote: "c/1")])
+        let file = try Backup(library: library, chapters: [library.books[2].id: novel], app: "Asabunko").encoded()
+        #expect(throws: Backup.Failure.notABackup) { try Backup.decode(file) }
+    }
+
     @Test func refusesAFileThatIsNotABackupAndABackupOfANewerApp() {
         #expect(throws: Backup.Failure.notABackup) { try Backup.decode(Data(#"{"form": 1, "books": []}"#.utf8)) }
         #expect(throws: Backup.Failure.newer(9)) { try Backup.decode(Data(#"{"form": 9, "app": "Asabunko"}"#.utf8)) }

@@ -58,6 +58,18 @@ import Testing
         #expect(novel.chapters.compactMap(\.remote) == ["a", "b", "c"])
     }
 
+    @Test func refusesAChapterWithAPathThatLeavesTheFolderOfTheBook() throws {
+        func read(_ path: String) throws -> Novel {
+            try JSONDecoder().decode(Novel.self, from: JSONEncoder().encode(Novel(title: "x", chapters: [.init(title: nil, path: path)])))
+        }
+        for path in ["../other.html", "chapters/../../other.html", "/etc/other.html", "", ".", "./.", "..\0/a.html"] {
+            #expect(throws: DecodingError.self, "\(path)") { try read(path) }
+        }
+        for path in ["chapters/00001.html", "content/OEBPS/Text/ch 1.xhtml", "content/a..b.html", "./a.html"] {
+            #expect(try read(path).chapters[0].path == path)
+        }
+    }
+
     @Test func findsTheBookOfASeries() {
         let origin = BookOrigin(list: UUID(), source: "quiet", series: "novel/dawn")
         let library = Library(books: [Book(title: "Dawn", format: .novel, fileName: "", pageCount: 2, origin: origin)])
