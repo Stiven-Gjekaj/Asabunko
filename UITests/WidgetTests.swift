@@ -76,6 +76,9 @@ final class WidgetTests: XCTestCase {
 
         // The cover goes with its book.
         app.activate()
+        // The app is ready for a tap some time after it comes back to the screen.
+        let ready = expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: app.buttons["Close"])
+        wait(for: [ready], timeout: 10)
         app.buttons["Close"].tap()
         XCTAssertTrue(tile.waitForExistence(timeout: 10))
         tile.press(forDuration: 1.2)
