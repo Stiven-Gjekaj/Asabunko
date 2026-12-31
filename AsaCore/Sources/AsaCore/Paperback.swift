@@ -334,18 +334,15 @@ final class PaperbackState: @unchecked Sendable {
     /// The file. Its secure values are from an older version, and they stay only until they are in the secrets.
     private struct Stored: Codable { var plain: [String: String] = [:]; var secure: [String: String] = [:] }
     private var stored: Stored
-    private var secure: [String: String]
+    private var secure: SecretValues<String>
     private let file: URL?
-    private let secrets: SourceSecrets?
     private let lock = NSLock()
 
     init(file: URL?, secrets: SourceSecrets? = nil) {
         self.file = file
-        self.secrets = secrets
         stored = file.flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(Stored.self, from: $0) } ?? Stored()
-        let kept = secrets?.read().flatMap { try? JSONDecoder().decode([String: String].self, from: Data($0.utf8)) } ?? [:]
-        secure = kept.merging(stored.secure) { _, old in old }
-        if !stored.secure.isEmpty { writeSecure() }
+        secure = SecretValues(secrets, old: stored.secure)
+        writeLeft()
     }
 
     func get(_ key: String, secure: Bool) -> String? {
@@ -356,7 +353,7 @@ final class PaperbackState: @unchecked Sendable {
         lock.withLock {
             if secure {
                 self.secure[key] = value
-                writeSecure()
+                writeLeft()
             } else {
                 stored.plain[key] = value
                 write()
@@ -371,14 +368,10 @@ final class PaperbackState: @unchecked Sendable {
         }
     }
 
-    /// Puts the secure state into the secrets. A value of the file goes only when the secrets have it, so that no sign-in is lost.
-    private func writeSecure() {
-        let text = secure.isEmpty ? nil : (try? JSONEncoder().encode(secure)).map { String(decoding: $0, as: UTF8.self) }
-        secrets?.write(text)
-        let moved = secrets != nil && secrets?.read() == text
-        let left = moved ? [:] : secure.filter { stored.secure[$0.key] != nil }
-        guard left != stored.secure else { return }
-        stored.secure = left
+    /// Keeps in the file only the secure values that the secrets do not have.
+    private func writeLeft() {
+        guard secure.left != stored.secure else { return }
+        stored.secure = secure.left
         write()
     }
 
