@@ -5,9 +5,22 @@ import Foundation
 public final class XMLElement: @unchecked Sendable {
     public let name: String
     public let attributes: [String: String]
-    public internal(set) var children: [XMLElement] = []
-    public internal(set) var text = ""
+    public private(set) var children: [XMLElement] = []
+    /// The text and the children in the order of the document.
+    private var content: [Part] = []
     public weak var parent: XMLElement?
+
+    private enum Part {
+        case text(String)
+        case child(XMLElement)
+    }
+
+    /// The elements of XHTML and FB2 that mark words in a line. The text goes on through them with no space.
+    private static let inlineNames: Set<String> = [
+        "a", "abbr", "acronym", "b", "bdi", "bdo", "big", "cite", "code", "del", "dfn", "em", "emphasis", "font", "i", "ins",
+        "kbd", "mark", "q", "ruby", "s", "samp", "small", "span", "strike", "strikethrough", "strong", "style", "sub", "sup",
+        "time", "tt", "u", "var",
+    ]
 
     init(name: String, attributes: [String: String]) {
         self.name = name
@@ -31,12 +44,44 @@ public final class XMLElement: @unchecked Sendable {
         return found
     }
 
-    /// The text of this element and of all elements below it, with the spaces made one.
+    /// The text of this element only, without the text of its children.
+    public var text: String {
+        if content.count == 1, case let .text(text) = content[0] { return text }
+        return content.map { if case let .text(text) = $0 { text } else { "" } }.joined()
+    }
+
+    /// The text of this element and of all elements below it, in the order of the document, with the spaces made one.
     public var allText: String {
-        var parts = [text]
-        for child in children { parts.append(child.allText) }
-        return parts.joined(separator: " ")
-            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        var text = ""
+        addText(to: &text)
+        return text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    private func addText(to text: inout String) {
+        for part in content {
+            switch part {
+            case let .text(own): text += own
+            case let .child(child):
+                // An element such as a paragraph or a line break is apart from the text around it.
+                let space = Self.inlineNames.contains(child.name) ? "" : " "
+                text += space
+                child.addText(to: &text)
+                text += space
+            }
+        }
+    }
+
+    private func add(_ child: XMLElement) {
+        children.append(child)
+        content.append(.child(child))
+    }
+
+    /// The parser gives a long text in many pieces. The old piece leaves the list first, so that no piece makes a copy of it.
+    private func add(_ more: String) {
+        guard case var .text(text)? = content.last else { return content.append(.text(more)) }
+        content.removeLast()
+        text += more
+        content.append(.text(text))
     }
 
     /// Parses a document. A document of XHTML can use the entities of HTML, such as &nbsp;, which XML does not know.
@@ -80,17 +125,17 @@ public final class XMLElement: @unchecked Sendable {
             }
             let element = XMLElement(name: name, attributes: all)
             element.parent = current
-            current?.children.append(element)
+            current?.add(element)
             if root == nil { root = element }
             current = element
         }
 
         func parser(_ parser: XMLParser, foundCharacters string: String) {
-            current?.text += string
+            current?.add(string)
         }
 
         func parser(_ parser: XMLParser, foundCDATA data: Data) {
-            current?.text += String(decoding: data, as: UTF8.self)
+            current?.add(String(decoding: data, as: UTF8.self))
         }
 
         func parser(_ parser: XMLParser, didEndElement name: String, namespaceURI: String?, qualifiedName: String?) {

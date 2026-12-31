@@ -14,6 +14,17 @@ import Testing
         #expect(texts == ["x", nil])
     }
 
+    @Test(arguments: [
+        ("<p>She <emphasis>never</emphasis> said <strong>that</strong> to him.</p>", "She never said that to him."),
+        ("<p>him<emphasis>self</emphasis>.</p>", "himself."),
+        ("<title><p>Part One</p><p>The Sea</p></title>", "Part One The Sea"),
+        ("<a href='x'>The <i>Beagle</i> sails</a>", "The Beagle sails"),
+        ("<a>One<br/>Two</a>", "One Two"),
+    ])
+    func keepsTheOrderOfTheText(source: String, text: String) throws {
+        #expect(try #require(XMLElement.parse(Data(source.utf8))).allText == text)
+    }
+
     @Test func readsTheEncodingThatTheDocumentNames() throws {
         let source = "<?xml version=\"1.0\" encoding=\"windows-1251\"?><p>Глава&nbsp;первая</p>"
         let data = try #require(source.data(using: .windowsCP1251))

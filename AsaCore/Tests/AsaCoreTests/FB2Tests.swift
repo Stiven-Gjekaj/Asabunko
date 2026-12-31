@@ -27,6 +27,12 @@ private func fb2(_ body: String, extra: String = "", encoding: String = "UTF-8")
         }
     }
 
+    @Test func keepsTheOrderOfTheWordsOfAParagraph() throws {
+        let (_, folder) = try importFile("a.fb2", Data(fb2(
+            "<section><title><p>One</p></title><p>She <emphasis>never</emphasis> said <strong>that</strong> to him.</p></section>").utf8))
+        #expect(try chapterText(folder).contains("<p>She never said that to him.</p>"))
+    }
+
     @Test func aBodyWithOnlyATitleAndSectionsHasNoChapterOfItsOwn() throws {
         let (_, folder) = try importFile("a.fb2", Data(fb2("<title><p>The Book</p></title><section><title><p>One</p></title><p>x</p></section>").utf8))
         #expect(try Novel.load(from: folder).chapters.map(\.title) == ["One"])
