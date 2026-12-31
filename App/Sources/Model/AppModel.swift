@@ -362,6 +362,7 @@ final class AppModel {
         } catch {
             fault = "The library was not saved: \(error.localizedDescription)"
         }
+        updateShelf()
     }
 }
 

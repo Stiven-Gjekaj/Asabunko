@@ -55,4 +55,43 @@ final class WidgetTests: XCTestCase {
         }
         return image.jpegData(compressionQuality: 0.7)!
     }
+
+    /// The save that waits updates the widget too. The app goes to the background before that save.
+    func testTheWidgetGetsThePageThatTheUserLeft() throws {
+        continueAfterFailure = false
+        let library = try SeededLibrary(), id = UUID()
+        try library.comic(id, Array(repeating: CGSize(width: 600, height: 900), count: 9))
+        try library.write([library.book(id, "Shelf Harbor", format: "comic", count: 9)])
+        let app = XCUIApplication()
+        app.launchEnvironment["ASABUNKO_ROOT"] = library.root.path
+        app.launchArguments += ["-reader.taps", "edges", "-reading.private", "NO"]
+        app.launch()
+        let tile = app.button(containing: "Shelf Harbor")
+        XCTAssertTrue(tile.waitForExistence(timeout: 20))
+        tile.tap()
+        XCTAssertTrue(app.staticTexts["1 of 9"].waitForExistence(timeout: 10))
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5))
+        edge.tap()
+        sleep(2)
+        edge.tap()
+        XCUIDevice.shared.press(.home)
+        sleep(3)
+        let page = try XCTUnwrap(library.savedBook(id)["page"] as? Int)
+        XCTAssertGreaterThan(page, 0)
+        XCTAssertEqual(try shelfPlace(of: id), "Page \(page + 1) of 9")
+    }
+
+    /// The place of the book in the file of the widget, from the App Group of the app in this simulator.
+    private func shelfPlace(of id: UUID) throws -> String? {
+        var data = URL(fileURLWithPath: NSHomeDirectory())
+        while data.lastPathComponent != "Containers", data.path != "/" { data.deleteLastPathComponent() }
+        let groups = try FileManager.default.contentsOfDirectory(at: data.appendingPathComponent("Shared/AppGroup"), includingPropertiesForKeys: nil)
+        for group in groups {
+            guard let file = try? Data(contentsOf: group.appendingPathComponent("Shelf/shelf.json")),
+                  let shelf = try JSONSerialization.jsonObject(with: file) as? [String: Any], let items = shelf["items"] as? [[String: Any]],
+                  let item = items.first(where: { $0["id"] as? String == id.uuidString }) else { continue }
+            return item["place"] as? String
+        }
+        return nil
+    }
 }
