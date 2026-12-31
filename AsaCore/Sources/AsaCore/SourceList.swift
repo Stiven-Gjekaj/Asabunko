@@ -47,6 +47,16 @@ public enum SourceKind: String, Codable, Sendable, CaseIterable {
     }
 }
 
+extension URL {
+    /// True when the other URL is on the same server: the same scheme, host, and port.
+    /// A password of a server goes only to such a URL.
+    public func isOnServer(of other: URL) -> Bool {
+        func port(_ url: URL) -> Int? { url.port ?? ["http": 80, "https": 443][url.scheme?.lowercased() ?? ""] }
+        guard let host = host?.lowercased(), let scheme = scheme?.lowercased() else { return false }
+        return host == other.host?.lowercased() && scheme == other.scheme?.lowercased() && port(self) == port(other)
+    }
+}
+
 /// One line of the source list. A password is not here. It is in the Keychain of the device.
 public struct SourceLink: Codable, Sendable, Identifiable, Equatable, Hashable {
     public var id: UUID

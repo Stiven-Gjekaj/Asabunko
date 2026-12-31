@@ -106,4 +106,20 @@ private func graphQL(_ answers: [String: String], seen: SeenRequests) -> Fetcher
         #expect(change["position"] as? Int == 2)
         #expect(change["listState"] as? String == "a")
     }
+
+    private func source(_ answers: [String: String]) -> SuwayomiSource {
+        SuwayomiSource(info: info, server: SuwayomiServer(base: URL(string: "https://home.test:4567")!, fetcher: graphQL(answers, seen: seen))) {
+            var request = $0
+            request.setValue("Basic x", forHTTPHeaderField: "Authorization")
+            return request
+        }
+    }
+
+    @Test func givesTheAccountOnlyToTheServer() {
+        let source = source([:])
+        func account(_ address: String) -> String? { source.imageRequest(URL(string: address)!).value(forHTTPHeaderField: "Authorization") }
+        #expect(account("https://home.test:4567/a.png") == "Basic x")
+        #expect(account("http://home.test:4567/a.png") == nil)
+        #expect(account("https://home.test:9999/a.png") == nil)
+    }
 }

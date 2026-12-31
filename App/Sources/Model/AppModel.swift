@@ -301,8 +301,8 @@ final class AppModel {
     nonisolated static func request(_ url: URL, source: SourceLink?) -> URLRequest {
         var request = URLRequest(url: url)
         request.setValue("application/atom+xml, application/opds+json, application/json;q=0.9, */*;q=0.8", forHTTPHeaderField: "Accept")
-        // The password goes only to the host of the source. A link to another host gets no password.
-        if let source, let user = source.username, !user.isEmpty, url.host == source.url.host {
+        // The password goes only to the server of the source. A link to another server gets no password.
+        if let source, let user = source.username, !user.isEmpty, url.isOnServer(of: source.url) {
             let password = Keychain.password(for: source.id) ?? ""
             request.setValue("Basic " + Data("\(user):\(password)".utf8).base64EncodedString(), forHTTPHeaderField: "Authorization")
         }

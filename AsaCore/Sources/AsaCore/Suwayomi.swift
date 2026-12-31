@@ -398,6 +398,6 @@ public final class SuwayomiSource: OnlineSource, @unchecked Sendable {
     /// An image of the server needs the user name and the password too.
     public func imageRequest(_ url: URL) -> URLRequest {
         let request = URLRequest(url: url)
-        return url.host == server.base.host ? authorize(request) : request
+        return url.isOnServer(of: server.base) ? authorize(request) : request
     }
 }

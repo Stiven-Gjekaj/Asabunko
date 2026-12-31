@@ -25,6 +25,13 @@ import Testing
         #expect(SourceKind.guess(URL(string: "https://books.test/opds/plugins.min.json")!) == .lnreader)
     }
 
+    @Test func knowsAURLOfTheSameServer() {
+        let server = URL(string: "https://Home.test/opds")!
+        for (address, same) in [("https://home.test:443/a.png", true), ("http://home.test/a.png", false), ("https://home.test:9999/a.png", false), ("https://cdn.home.test/a.png", false)] {
+            #expect(URL(string: address)!.isOnServer(of: server) == same, "\(address)")
+        }
+    }
+
     @Test func takesTheUserAndThePasswordOutOfTheURL() throws {
         let line = try #require(SourceList.parse("https://asa:sun%40rise@kavita.local/api/opds/key").first)
         #expect(line.link.url == URL(string: "https://kavita.local/api/opds/key"))
