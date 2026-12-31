@@ -39,6 +39,8 @@ final class LoadedSources {
     private var order: [String] = []
     /// The loads that run now, so that two screens that ask for one source get one runtime.
     var loading: [String: Task<OnlineSource, Error>] = [:]
+    /// The updates that run now. The page of a list and a save can both ask for one.
+    var updating: [String: Task<Void, Error>] = [:]
     static let limit = 24
 
     func get(_ id: String) -> OnlineSource? {
@@ -55,8 +57,10 @@ final class LoadedSources {
         while order.count > Self.limit { sources[order.removeFirst()] = nil }
     }
 
+    /// Forgets the source, also when it loads now. The next question loads its code again.
     func remove(_ id: String) {
         sources[id] = nil
+        loading[id] = nil
         order.removeAll { $0 == id }
     }
 }
@@ -130,9 +134,7 @@ extension AppModel {
         if link.kind != .suwayomi {
             let code = try await Network.data(for: AppModel.request(info.code, source: link))
             guard lineIsHere() else { return }
-            let file = codeFile(of: installed)
-            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try code.write(to: file, options: .atomic)
+            try keep(code, of: installed)
         }
         guard lineIsHere() else { return }
         LoadedSources.shared.remove(installed.id)
@@ -140,6 +142,57 @@ extension AppModel {
             library.installed.removeAll { $0.id == installed.id }
             library.installed.append(installed)
         }
+    }
+
+    private func keep(_ code: Data, of installed: InstalledSource) throws {
+        let file = codeFile(of: installed)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try code.write(to: file, options: .atomic)
+    }
+
+    /// Gives an installed source the version of its list. The app loads the new code before it takes the place of the
+    /// old one, so a version that does not load leaves the old one in use. The settings and the sign-in stay.
+    /// A source that the user removes during the update does not come back.
+    func update(_ info: SourceInfo, from link: SourceLink) async throws {
+        let new = InstalledSource(list: link.id, info: info)
+        let loaded = LoadedSources.shared
+        while let running = loaded.updating[new.id] { _ = await running.result }
+        guard let old = library.installed.first(where: { $0.id == new.id }), old.info.version != info.version else { return }
+        let task = Task {
+            defer { loaded.updating[new.id] = nil }
+            try await replace(old, with: new, from: link)
+        }
+        loaded.updating[new.id] = task
+        try await task.value
+    }
+
+    private func replace(_ old: InstalledSource, with new: InstalledSource, from link: SourceLink) async throws {
+        // A source of a server runs on the server, so it has no code on the device.
+        var code: Data?
+        if link.kind != .suwayomi {
+            let answer = try await Network.data(for: AppModel.request(new.info.code, source: link))
+            try await tryCode(answer, of: new)
+            code = answer
+        }
+        guard library.installed.contains(old) else { return }
+        if let code { try keep(code, of: new) }
+        LoadedSources.shared.remove(new.id)
+        changeLibrary { library in
+            library.installed = library.installed.map { $0 == old ? new : $0 }
+        }
+    }
+
+    /// Loads the new code of a source. The first load of a new version can change its settings and its sign-in, so it
+    /// works on copies of them.
+    private func tryCode(_ code: Data, of installed: InstalledSource) async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("source.code"), settings = folder.appendingPathComponent("source.settings.json")
+        try code.write(to: file)
+        let kept = settingsFile(of: installed)
+        if FileManager.default.fileExists(atPath: kept.path) { try FileManager.default.copyItem(at: kept, to: settings) }
+        _ = try await makeSource(installed, file: file, settings: settings, secrets: Self.secrets(of: installed).copy())
     }
 
     func uninstall(_ installed: InstalledSource) {
@@ -155,21 +208,24 @@ extension AppModel {
     }
 
     /// The source. The app keeps the last loaded sources in memory, so a source loads again only after many others.
-    func load(_ installed: InstalledSource) async throws -> OnlineSource {
+    func load(_ asked: InstalledSource) async throws -> OnlineSource {
         let loaded = LoadedSources.shared
-        if let source = loaded.get(installed.id) { return source }
-        if let running = loaded.loading[installed.id] { return try await running.value }
-        let task = Task { try await makeSource(installed) }
+        if let source = loaded.get(asked.id) { return source }
+        if let running = loaded.loading[asked.id] { return try await running.value }
+        // A screen can hold the version of the source before an update.
+        let installed = library.installed.first { $0.id == asked.id } ?? asked
+        let task = Task {
+            try await makeSource(installed, file: codeFile(of: installed), settings: settingsFile(of: installed), secrets: Self.secrets(of: installed))
+        }
         loaded.loading[installed.id] = task
-        defer { loaded.loading[installed.id] = nil }
+        defer { if loaded.loading[installed.id] == task { loaded.loading[installed.id] = nil } }
         let source = try await task.value
-        loaded.set(installed.id, source)
+        // The user can remove the source while it loads, and an update can replace it.
+        if library.installed.contains(installed) { loaded.set(installed.id, source) }
         return source
     }
 
-    private func makeSource(_ installed: InstalledSource) async throws -> OnlineSource {
-        let file = codeFile(of: installed), settings = settingsFile(of: installed)
-        let secrets = Self.secrets(of: installed)
+    private func makeSource(_ installed: InstalledSource, file: URL, settings: URL, secrets: SourceSecrets) async throws -> OnlineSource {
         switch kind(of: installed) {
         case .lnreader:
             return try await LNReaderPlugin(

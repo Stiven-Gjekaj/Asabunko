@@ -244,7 +244,8 @@ final class AppModel {
     }
 
     /// Finds the kind of each line and brings the sources of each list up to date, with no question.
-    /// The English sources that are not on the device go in, and the sources that left a list go out.
+    /// The English sources that are not on the device go in, the installed sources get the version of the list,
+    /// and the sources that left a list go out.
     /// The other sources stay as they are.
     func setUp(_ links: [SourceLink]) async {
         var failed: [String] = []
@@ -269,9 +270,9 @@ final class AppModel {
             if Task.isCancelled { return }
             let adult = UserDefaults.standard.bool(forKey: "browse.adult")
             let mine = library.installed.filter { $0.list == link.id }
-            let plan = SourceLanguages.sync(infos, installed: Set(mine.map(\.info.id)), adult: adult)
+            let plan = SourceLanguages.sync(infos, installed: mine.map(\.info), adult: adult)
             for installed in mine where plan.remove.contains(installed.info.id) { uninstall(installed) }
-            await installAll(plan.install, from: link)
+            await installAll(plan.install, updates: plan.update, from: link)
         }
         if Task.isCancelled { return }
         // A book of a line that the user removed and added again finds its source.
@@ -279,27 +280,26 @@ final class AppModel {
         if !failed.isEmpty { fault = String(localized: "Asabunko could not read \(failed.joined(separator: ", ")).") }
     }
 
-    /// Installs some sources at the same time, and counts them.
-    private func installAll(_ infos: [SourceInfo], from link: SourceLink) async {
-        guard !infos.isEmpty else { return }
-        sourceSetup = (0, infos.count)
+    /// Installs and updates some sources at the same time, and counts them. A source that does not install stays out,
+    /// a source that does not update keeps its old version, and the others go on.
+    private func installAll(_ new: [SourceInfo], updates: [SourceInfo], from link: SourceLink) async {
+        let work = updates.map { (info: $0, isUpdate: true) } + new.map { (info: $0, isUpdate: false) }
+        guard !work.isEmpty else { return }
+        sourceSetup = (0, work.count)
         defer { sourceSetup = nil }
-        let total = infos.count
+        let total = work.count
         // Four installs run at the same time.
         for start in stride(from: 0, to: total, by: 4) where !Task.isCancelled {
-            let part = Array(infos[start..<min(start + 4, total)])
+            let part = Array(work[start..<min(start + 4, total)])
             await withTaskGroup(of: Void.self) { group in
-                for info in part {
-                    group.addTask { await self.installQuietly(info, from: link) }
+                for (info, isUpdate) in part {
+                    group.addTask {
+                        if isUpdate { try? await self.update(info, from: link) } else { try? await self.install(info, from: link) }
+                    }
                 }
             }
             sourceSetup = (min(start + 4, total), total)
         }
-    }
-
-    /// Installs a source. A source that does not install stays out, and the others go on.
-    private func installQuietly(_ info: SourceInfo, from link: SourceLink) async {
-        do { try await install(info, from: link) } catch {}
     }
 
     /// The kind of a line from its content. A Paperback repository can be a folder with a versioning.json in it.

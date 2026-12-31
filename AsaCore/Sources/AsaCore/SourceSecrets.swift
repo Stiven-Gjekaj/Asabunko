@@ -9,6 +9,22 @@ public struct SourceSecrets: Sendable {
         self.read = read
         self.write = write
     }
+
+    /// The same values in memory. A change of the copy does not go to the device.
+    public func copy() -> SourceSecrets {
+        let box = Box(read())
+        return SourceSecrets(read: { box.value }, write: { box.value = $0 })
+    }
+
+    private final class Box: @unchecked Sendable {
+        private let lock = NSLock()
+        private var text: String?
+        init(_ text: String?) { self.text = text }
+        var value: String? {
+            get { lock.withLock { text } }
+            set { lock.withLock { text = newValue } }
+        }
+    }
 }
 
 /// The secret values of one source. They stay in the secrets of the device.
