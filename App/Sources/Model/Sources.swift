@@ -274,7 +274,14 @@ extension AppModel {
     func refresh(_ book: Book) async throws -> Int {
         guard let installed = installed(for: book), let origin = book.origin else { return 0 }
         let source = try await load(installed)
-        let details = try await source.details(of: OnlineSeries(id: origin.series, title: book.title))
+        return try merge(try await source.details(of: OnlineSeries(id: origin.series, title: book.title)), into: book)
+    }
+
+    /// Adds the new chapters of an answer to a book, and gives their number. `book` is the book of the time of the question:
+    /// when it moved to another source since then, the answer is not about it.
+    @discardableResult
+    func merge(_ details: OnlineDetails, into book: Book) throws -> Int {
+        guard self.book(book.id)?.origin == book.origin else { return 0 }
         // The novel in memory saves a read of the file. The merge works on a copy.
         guard var novel = novel(of: book) else { throw ChapterFault.missing }
         let merged = novel.merge(details.chapters)
@@ -309,8 +316,9 @@ extension AppModel {
         guard case let .html(html) = content else { throw ChapterFault.notText }
         let heading = chapter.title.map { "<h2>\(XHTML.escape($0))</h2>\n" } ?? ""
         let page = "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>\(XHTML.escape(chapter.title ?? ""))</title></head><body>\n\(heading)\(html)\n</body></html>"
-        // The user can remove the downloads while the source answers. Then no file comes back.
+        // The user can remove the downloads or move the book to another source while the source answers. Then no file comes back.
         try Task.checkCancellation()
+        guard self.book(book.id)?.origin == book.origin else { throw CancellationError() }
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(page.utf8).write(to: file, options: .atomic)
         return file
