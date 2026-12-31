@@ -47,19 +47,27 @@ final class DiscoverFeed {
 
     /// The load that runs now. A new load stops it, such as when more sources install.
     private var current: Task<Void, Never>?
+    /// The sources of the load that runs now.
+    private var loadingFor: [String]?
     private var generation = 0
 
     func load(_ app: AppModel, force: Bool = false) async {
         let installed = Array(app.library.installed.prefix(Self.sourceLimit))
         guard force || installed.map(\.id) != loadedFor else { return }
+        // Discover and Search ask for the same titles. The second one waits for the load of the first.
+        if !force, let current, loadingFor == installed.map(\.id) { return await current.value }
         current?.cancel()
         generation += 1
         let mine = generation
         loading = true
+        loadingFor = installed.map(\.id)
         let task = Task { await fetch(app, installed) }
         current = task
         await task.value
-        if mine == generation { loading = false }
+        if mine == generation {
+            loading = false
+            loadingFor = nil
+        }
     }
 
     private func fetch(_ app: AppModel, _ installed: [InstalledSource]) async {
