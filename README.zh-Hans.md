@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="assets/brand/logo-full.png" alt="Asabunko" width="320">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="assets/brand/logo-full-light.png">
+  <img src="assets/brand/logo-full.png" alt="Asabunko" width="320">
+</picture>
 
 ### 一款安静的漫画与轻小说阅读器
 

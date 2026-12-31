@@ -22,10 +22,12 @@ is the morning and "bunko" is a small paperback library in Japanese.
 
 | File | Use |
 | --- | --- |
-| `logo-full.png` | The full logo with the word "asabunko", on a transparent background. The banner of the README. |
+| `logo-full.png` | The full logo with the word "asabunko", on a transparent background. The banner of the README on a dark page. |
+| `logo-full-light.png` | The full logo on a black card. The banner of the README on a light page. |
 | `logo-square.png` | The square logo with no word. It is not in use. |
 | `icon-512.png` | The icon of the SideStore source. |
 | `render.swift` | Makes the icons from the mark of `logo-full.png`. |
+| `banner.swift` | Makes `logo-full-light.png` from `logo-full.png`. |
 
 `App/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png` is the app
 icon. It is the mark of the banner. The mark is taller than it is wide, so
@@ -37,8 +39,9 @@ Make the files again in this folder:
 
 ```
 swift render.swift logo-full.png
+swift banner.swift
 ```
 
-The script writes `icon-1024.png` and `icon-512.png`. Copy `icon-1024.png` to
+The first script writes `icon-1024.png` and `icon-512.png`. Copy `icon-1024.png` to
 the app icon, and a copy at 600 pixels to
 `App/Resources/Assets.xcassets/Mark.imageset/mark.png`.
