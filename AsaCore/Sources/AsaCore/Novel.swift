@@ -277,6 +277,14 @@ extension Novel {
         return chapters[place...].lazy.compactMap(index).first ?? chapters[..<place].reversed().lazy.compactMap(index).first
     }
 
+    /// The place in this novel of a chapter of an older copy, such as the copy of an open reader. A merge keeps the path of each chapter.
+    public func place(of index: Int, from old: Novel) -> Int? {
+        guard old.chapters.indices.contains(index) else { return nil }
+        // Two chapters of a file can have the same path, and then their places do not move.
+        if chapters.indices.contains(index), chapters[index].path == old.chapters[index].path { return index }
+        return chapters.firstIndex { $0.path == old.chapters[index].path }
+    }
+
     /// Writes the novel into the folder of its book, in the place of the novel that is there.
     /// The file of a chapter stays only when the old novel has the same chapter at the same path.
     /// With `sameSource` false, no file stays, because two sources can use the same ID for two chapters.

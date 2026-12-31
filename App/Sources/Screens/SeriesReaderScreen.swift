@@ -7,6 +7,8 @@ struct SeriesReaderScreen: View {
     @Environment(AppModel.self) private var app
     @State private var novel: Novel?
     @State private var chapter = 0
+    /// The number of the chapters that the user opened. An answer for an older one must not show.
+    @State private var opened = 0
     @State private var content: PageContent?
     @State private var page = 0
     @State private var fault: String?
@@ -46,6 +48,12 @@ struct SeriesReaderScreen: View {
             let count = max(content?.count ?? 1, 1)
             app.update(bookID) { $0.read(chapter: chapter, position: count > 1 ? Double(page) / Double(count - 1) : 1) }
         }
+        // A check for new chapters can put one before the open chapter, which then has a new place.
+        .onChange(of: book?.pageCount) {
+            guard let old = novel, let new = book.flatMap(app.novel(of:)), let place = new.place(of: chapter, from: old) else { return }
+            novel = new
+            chapter = place
+        }
         .sheet(isPresented: $showChapters) { chapterList }
     }
 
@@ -67,25 +75,27 @@ struct SeriesReaderScreen: View {
         fault = nil
         content = nil
         // A tap on Next before the pages come starts a newer load. The older answer must not show.
-        let asked = chapter
+        let asked = opened
+        let title = novel.chapters[chapter].title ?? ""
         do {
             let source = try await app.load(installed)
             let result = try await source.content(
-                of: OnlineChapter(id: remote, title: novel.chapters[chapter].title ?? ""), in: OnlineSeries(id: origin.series, title: book.title)
+                of: OnlineChapter(id: remote, title: title), in: OnlineSeries(id: origin.series, title: book.title)
             )
-            guard asked == chapter else { return }
+            guard asked == opened else { return }
             guard case let .pages(requests) = result else { throw JSRuntimeError.badAnswer("The chapter has no pages.") }
             let pages = requests.map(PageSource.remote)
             page = min(Int((place * Double(max(pages.count - 1, 0))).rounded()), max(pages.count - 1, 0))
             content = .images(pages)
         } catch {
-            if asked == chapter { fault = error.localizedDescription }
+            if asked == opened { fault = error.localizedDescription }
         }
     }
 
     private func go(to index: Int) {
         guard let novel, novel.chapters.indices.contains(index) else { return }
         chapter = index
+        opened += 1
         page = 0
         app.update(bookID) { $0.read(chapter: index, position: 0) }
         Task { await load() }

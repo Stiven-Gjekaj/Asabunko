@@ -14,6 +14,8 @@ struct NovelReaderScreen: View {
     @AppStorage(TextStyle.justifyKey) private var justify = false
     @State private var novel: Novel?
     @State private var chapter = 0
+    /// The number of the chapters that the user opened. A page or an answer of an older one must not count.
+    @State private var opened = 0
     /// The place where the chapter opens, and then the place that the page reports.
     @State private var place = ChapterPlace.part(0)
     @State private var ends = 0
@@ -60,9 +62,9 @@ struct NovelReaderScreen: View {
                     folder: folder,
                     css: style.css(dark: colorScheme == .dark),
                     place: place,
-                    onPosition: { [shown = chapter] value in
+                    onPosition: { [shown = opened] value in
                         // The page of the last chapter can report its place after the reader left it.
-                        guard shown == chapter else { return }
+                        guard shown == opened else { return }
                         // The end of a chapter gives a light tap of the device, one time.
                         if value >= 0.995, position < 0.995 { ends += 1 }
                         place = .part(value)
@@ -72,11 +74,11 @@ struct NovelReaderScreen: View {
                     onTap: { withAnimation(.easeOut(duration: 0.2)) { bars.toggle() } },
                     onLink: { url in open(url, in: novel, folder: folder) },
                     control: control,
-                    onReady: { [shown = chapter] in Task { await ready(shown) } }
+                    onReady: { [shown = opened] in Task { await ready(shown) } }
                 )
                 .ignoresSafeArea()
                 .sensoryFeedback(.impact(weight: .light), trigger: ends)
-                .id(chapter)
+                .id(opened)
             } else {
                 ProgressView()
             }
@@ -95,6 +97,7 @@ struct NovelReaderScreen: View {
             if novel?.chapters.isEmpty == false { app.update(bookID) { $0.read(chapter: chapter, position: position) } }
             await loadChapter()
         }
+        .onChange(of: book?.pageCount) { followChapter() }
         .onAppear {
             speaker.onSentence = { index in Task { await control.markSentence(index) } }
             speaker.onEnd = {
@@ -116,6 +119,15 @@ struct NovelReaderScreen: View {
         .sheet(isPresented: $showStyle) { styleSheet.presentationDetents([.medium]) }
     }
 
+    /// A check for new chapters can put one before the open chapter, which then has a new place. The page stays.
+    private func followChapter() {
+        guard let old = novel, let new = book.flatMap(app.novel(of:)), let place = new.place(of: chapter, from: old) else { return }
+        novel = new
+        chapter = place
+        novelSearch = nil
+        if showSearch { Task { await search() } }
+    }
+
     /// Finds the file of the chapter, and downloads it when the novel comes from a source.
     /// It also downloads the next chapter, so that it opens with no wait.
     private func loadChapter() async {
@@ -123,19 +135,20 @@ struct NovelReaderScreen: View {
         fault = nil
         file = nil
         pageReady = false
-        let index = chapter
+        let asked = opened
         do {
-            let url = try await app.chapterFile(of: book, index: index)
-            if index == chapter { file = url }
-            if novel.chapters.indices.contains(index + 1) { _ = try? await app.chapterFile(of: book, index: index + 1) }
+            let url = try await app.chapterFile(of: book, index: chapter)
+            guard asked == opened else { return }
+            file = url
+            if let count = self.novel?.chapters.count, chapter + 1 < count { _ = try? await app.chapterFile(of: book, index: chapter + 1) }
         } catch {
-            if index == chapter { fault = error.localizedDescription }
+            if asked == opened { fault = error.localizedDescription }
         }
     }
 
     /// The chapter shows at its place. Its marks show, and the speech goes on.
-    private func ready(_ index: Int) async {
-        guard index == chapter else { return }
+    private func ready(_ shown: Int) async {
+        guard shown == opened else { return }
         pageReady = true
         await showSavedMarks()
         if speakNext {
@@ -152,9 +165,9 @@ struct NovelReaderScreen: View {
     /// Before the page is ready, it has no sentences. Then the speech starts when the page is ready.
     private func startSpeech() async {
         guard pageReady else { speakNext = true; return }
-        let index = chapter
+        let asked = opened
         let sentences = await control.sentences()
-        guard index == chapter else { return }
+        guard asked == opened else { return }
         speaker.start(sentences, language: Locale.preferredLanguages.first)
     }
 
@@ -189,6 +202,7 @@ struct NovelReaderScreen: View {
         }
         self.place = place
         chapter = index
+        opened += 1
         app.update(bookID) { $0.read(chapter: index, position: position) }
         Task { await loadChapter() }
     }
@@ -321,7 +335,7 @@ struct NovelReaderScreen: View {
         try? await Task.sleep(for: .milliseconds(300))
         let search = novelSearch ?? NovelSearch(folder: folder, chapters: novel.chapters)
         novelSearch = search
-        guard let found = try? await search.find(words), !Task.isCancelled else { return }
+        guard let found = try? await search.find(words), !Task.isCancelled, novelSearch === search else { return }
         results = found.matches
         missing = found.missing
     }

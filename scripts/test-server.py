@@ -34,6 +34,10 @@ feed gives the last page that the user read, and a PATCH keeps a new one.
 /control/offline makes the server refuse the pages, and /control/online
 gives them again.
 
+/control/first-chapter adds a chapter before the first one of the Paperback
+title and of the novel of the LNReader plugin. The lists of the chapters then
+come after ten seconds, so that a test can open a reader before them.
+
 It makes each file in memory.
 
 Usage: python3 scripts/test-server.py [port]
@@ -229,6 +233,7 @@ SITE = {
     "list": '<div class="novel"><a href="novel/dawn" data-cover="/pages/1">Dawn Tea</a></div>',
     "novel/dawn": '<h1>Dawn Tea</h1><span class="author">Mina</span><p class="summary">A shop opens at dawn.</p>'
                   '<ul><li class="chapter"><a href="novel/dawn/1">First Cup</a></li><li class="chapter"><a href="novel/dawn/2">Second Cup</a></li></ul>',
+    "novel/dawn/0": '<div id="content"><p>The shop was dark.</p></div>',
     "novel/dawn/1": '<div id="content"><p>The kettle sang in the small shop.</p></div>',
     "novel/dawn/2": '<div id="content"><p>Rain came in the afternoon.</p></div>',
 }
@@ -360,8 +365,8 @@ def suwayomi(query, variables=None):
 
 # The number of downloads of the Aidoku package, for the test of the source list.
 DOWNLOADS = {"aix": 0}
-# The number of chapters of the Paperback title. A test adds the second chapter.
-CHAPTERS = {"count": 1}
+# The number of chapters of the Paperback title. A test adds the second chapter, or one before the first.
+CHAPTERS = {"count": 1, "first": False}
 OFFLINE = {"on": False}
 # The answers that a test makes slow or makes fail.
 RULES = []
@@ -542,7 +547,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/control/reset":
             RULES.clear()
             OFFLINE["on"] = False
-            CHAPTERS["count"] = 1
+            CHAPTERS.update(count=1, first=False)
             SUWAYOMI["stars"] = False
             TRACKED.clear()
             KOMGA.update(page=0, completed=False)
@@ -572,12 +577,18 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(page(1), "image/png")
         if path == "/paperback/api/chapters":
             chapters = [{"id": "p1", "number": 1, "title": "Lanterns"}, {"id": "p2", "number": 2, "title": "Lamps"}][:CHAPTERS["count"]]
+            if CHAPTERS["first"]:
+                time.sleep(10)
+                chapters.insert(0, {"id": "p0", "number": 0.5, "title": "Matches"})
             return self.reply(json.dumps(chapters).encode(), "application/json")
         if path == "/control/more-chapters":
             CHAPTERS["count"] = 2
             return self.reply(b"ok", "text/plain")
         if path == "/control/fewer-chapters":
             CHAPTERS["count"] = 1
+            return self.reply(b"ok", "text/plain")
+        if path == "/control/first-chapter":
+            CHAPTERS["first"] = True
             return self.reply(b"ok", "text/plain")
         if path == "/paperback/api/popular":
             return self.reply(b'[{"id": "moon", "title": "Paper Moon"}]', "application/json")
@@ -604,6 +615,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(index.encode(), "application/json")
         if path in ("/lnreader/quiet[test].js", "/lnreader/quiet%5Btest%5D.js"):
             return self.reply(PLUGIN.replace("SITE", f"http://{host}/site/").encode(), "application/javascript")
+        if path == "/site/novel/dawn" and CHAPTERS["first"]:
+            time.sleep(10)
+            text = SITE["novel/dawn"].replace("<ul>", '<ul><li class="chapter"><a href="novel/dawn/0">Cold Cup</a></li>')
+            return self.reply(text.encode(), "text/html; charset=utf-8")
         if path.startswith("/site/") and path[len("/site/"):] in SITE:
             return self.reply(SITE[path[len("/site/"):]].encode(), "text/html; charset=utf-8")
         if path.startswith("/pages/"):

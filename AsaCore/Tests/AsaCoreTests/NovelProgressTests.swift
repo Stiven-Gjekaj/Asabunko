@@ -45,6 +45,19 @@ import Testing
         #expect(novel.chapters[1].path == "chapters/00001.html", "A chapter keeps its file.")
     }
 
+    /// An open reader has the copy of the novel from before the merge.
+    @Test func findsTheChapterOfAnOlderCopy() {
+        var novel = Novel(title: "x", chapters: [])
+        novel.merge(online("a", "b"))
+        let old = novel
+        novel.merge(online("first", "a", "a5", "b"))
+        #expect(old.chapters.indices.map { novel.place(of: $0, from: old) } == [1, 3])
+        #expect(novel.place(of: 2, from: old) == nil)
+        // Two chapters of a file can have one path.
+        let file = Novel(title: "x", chapters: [.init(title: "One", path: "a.xhtml"), .init(title: "Two", path: "a.xhtml")])
+        #expect(file.place(of: 1, from: file) == 1)
+    }
+
     @Test func putsTheNewChaptersAtTheEndWhenTheSourceChangedItsOrder() {
         var novel = Novel(title: "x", chapters: [])
         novel.merge(online("c", "b", "a"))
