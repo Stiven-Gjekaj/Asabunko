@@ -130,6 +130,16 @@ import Testing
         #expect(throws: OPDSError.notAFeed) { try OPDS.parse(Data("<html><body>Login</body></html>".utf8), base: base) }
     }
 
+    @Test func readsAListOfRelationsAndATextInManyLanguages() throws {
+        let json = #"{"metadata":{"title":{"en":"Shelf"}},"links":[{"rel":["next"],"href":"/p2"},{"rel":["search"],"href":"/s{?query}","templated":true}],"publications":[{"metadata":{"title":{"en":"Tea"},"author":{"name":{"en":"Asa"}}},"links":[]}]}"#
+        let feed = try OPDS.parse(Data(json.utf8), base: URL(string: "https://x.test/")!)
+        #expect(feed.title == "Shelf")
+        #expect(feed.next?.absoluteString == "https://x.test/p2")
+        #expect(feed.search == .template("https://x.test/s{?query}"))
+        #expect(feed.publications.first?.title == "Tea")
+        #expect(feed.publications.first?.author == "Asa")
+    }
+
     @Test func downloadsTheBookAndNotItsSample() throws {
         func link(_ kind: String) -> String { #"<link rel="http://opds-spec.org/acquisition\#(kind)" type="application/epub+zip" href="/book\#(kind).epub"/>"# }
         func download(_ kinds: String...) throws -> String? {

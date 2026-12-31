@@ -253,20 +253,28 @@ public enum OPDS {
             return URL(string: href, relativeTo: base)?.absoluteURL
         }
         func links(_ value: Any?) -> [[String: Any]] { value as? [[String: Any]] ?? [] }
+        // A relation is one text or a list of texts.
+        func relations(_ link: [String: Any]) -> [String] { link["rel"] as? [String] ?? (link["rel"] as? String).map { [$0] } ?? [] }
+        // A text can be a map with one text for each language.
+        func text(_ value: Any?) -> String? {
+            guard let map = value as? [String: String] else { return value as? String }
+            let languages = Locale.preferredLanguages.flatMap { [$0, String($0.prefix { $0 != "-" })] } + ["en"]
+            return languages.lazy.compactMap { map[$0] }.first ?? map.min { $0.key < $1.key }?.value
+        }
         func navigation(_ value: Any?) -> [OPDSLink] {
             links(value).compactMap { link in
-                resolve(link["href"]).map { OPDSLink(title: link["title"] as? String ?? "Untitled", url: $0, summary: nil) }
+                resolve(link["href"]).map { OPDSLink(title: text(link["title"]) ?? "Untitled", url: $0, summary: nil) }
             }
         }
         func publications(_ value: Any?) -> [OPDSPublication] {
             links(value).map { item in
                 let metadata = item["metadata"] as? [String: Any] ?? [:]
-                let title = metadata["title"] as? String ?? "Untitled"
+                let title = text(metadata["title"]) ?? "Untitled"
                 let authors: [Any] = (metadata["author"] as? [Any]) ?? (metadata["author"].map { [$0] } ?? [])
-                let author = authors.compactMap { ($0 as? String) ?? (($0 as? [String: Any])?["name"] as? String) }.joined(separator: ", ").nonEmpty
+                let author = authors.compactMap { ($0 as? String) ?? text(($0 as? [String: Any])?["name"]) }.joined(separator: ", ").nonEmpty
                 var found: [(relations: String, acquisition: OPDSPublication.Acquisition)] = []
                 for link in links(item["links"]) {
-                    let rel = (link["rel"] as? String) ?? ((link["rel"] as? [String])?.joined(separator: " ")) ?? ""
+                    let rel = relations(link).joined(separator: " ")
                     if rel.contains("acquisition"), let url = resolve(link["href"]) {
                         found.append((rel, .init(url: url, type: link["type"] as? String ?? "")))
                     }
@@ -275,25 +283,25 @@ public enum OPDS {
                 let image = links(item["images"]).first.flatMap { resolve($0["href"]) }
                 return OPDSPublication(
                     id: metadata["identifier"] as? String ?? title, title: title, author: author,
-                    summary: (metadata["description"] as? String).map(EPUBImporter.stripTags),
+                    summary: text(metadata["description"]).map(EPUBImporter.stripTags),
                     image: image, acquisitions: acquisitions, stream: nil
                 )
             }
         }
         let metadata = root["metadata"] as? [String: Any] ?? [:]
         var feed = OPDSFeed(
-            title: metadata["title"] as? String ?? "Catalog",
+            title: text(metadata["title"]) ?? "Catalog",
             navigation: navigation(root["navigation"]),
             publications: publications(root["publications"])
         )
         for group in links(root["groups"]) {
-            let title = (group["metadata"] as? [String: Any])?["title"] as? String ?? ""
+            let title = text((group["metadata"] as? [String: Any])?["title"]) ?? ""
             feed.groups.append(OPDSGroup(title: title, navigation: navigation(group["navigation"]), publications: publications(group["publications"])))
         }
         for link in links(root["links"]) {
-            let rel = link["rel"] as? String ?? ""
-            if rel == "next" { feed.next = resolve(link["href"]) }
-            if rel == "search", let href = link["href"] as? String {
+            let rel = relations(link)
+            if rel.contains("next") { feed.next = resolve(link["href"]) }
+            if rel.contains("search"), let href = link["href"] as? String {
                 feed.search = .template(absolute(href, base: base))
             }
         }
