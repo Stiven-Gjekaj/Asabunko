@@ -4,7 +4,7 @@ import Foundation
 /// The list of Aidoku sources, such as index.min.json of Aidoku Community.
 public enum AidokuIndex {
     private struct List: Decodable {
-        let sources: [Item]
+        let sources: [ReadableEntry<Item>]
     }
 
     private struct Item: Decodable {
@@ -27,9 +27,9 @@ public enum AidokuIndex {
         let decoder = JSONDecoder()
         let items: [Item]
         if let list = try? decoder.decode(List.self, from: data) {
-            items = list.sources
+            items = list.sources.compactMap(\.value)
         } else {
-            items = try decoder.decode([Item].self, from: data)
+            items = try decoder.decode([ReadableEntry<Item>].self, from: data).compactMap(\.value)
         }
         let folder = url.deletingLastPathComponent()
         return items.compactMap { item in
@@ -318,9 +318,10 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
             series: OnlineSeries(id: manga.key, title: manga.title, cover: manga.cover.flatMap { URL(lenient: $0) } ?? series.cover),
             author: people.joined(separator: ", ").nonEmpty, summary: manga.description?.nonEmpty, status: manga.statusName,
             genres: manga.tags ?? [],
+            // The digits of the number, because the value of 10.1 as a Double is 10.100000381469727.
             chapters: list.filter { !$0.locked }.map { chapter in
                 OnlineChapter(
-                    id: chapter.key, title: chapter.displayTitle, number: chapter.chapterNumber.flatMap { $0.isFinite ? Double($0) : nil },
+                    id: chapter.key, title: chapter.displayTitle, number: chapter.chapterNumber.flatMap { $0.isFinite ? Double(String($0)) : nil },
                     date: chapter.dateUploaded.map { Date(timeIntervalSince1970: TimeInterval($0)).formatted(.iso8601.year().month().day()) },
                     group: chapter.scanlators?.joined(separator: ", ")
                 )
@@ -446,10 +447,29 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
     /// Downloads the images of a source that changes its pages, and gives each image to `process_page_image`,
     /// which can put the parts of a page in order again. The reader gets the result as files.
     private func processed(_ pages: [PreparedPage], in folder: URL, process: Bool) async throws -> [URLRequest] {
+        let missing = pages.filter { page in
+            switch page {
+            case .text, .zip, .missing: true
+            case .request, .file: false
+            }
+        }
+        guard missing.count < pages.count else { throw Self.noPages }
+        // A full chapter can be too large for the memory, so a small group of pages goes at a time.
+        let size = 8
+        var requests: [URLRequest] = []
+        for start in stride(from: 0, to: pages.count, by: size) {
+            requests += try await processed(Array(pages.enumerated())[start..<min(start + size, pages.count)], in: folder, process: process)
+        }
+        Self.removeOldChapters(besides: folder)
+        return requests
+    }
+
+    /// One group of pages, each with its number in the chapter.
+    private func processed(_ pages: ArraySlice<(offset: Int, element: PreparedPage)>, in folder: URL, process: Bool) async throws -> [URLRequest] {
         let fetcher = fetcher
         // The downloads run at the same time. The drawing runs on the queue of the source.
         let downloads = await withTaskGroup(of: (Int, Data?, HTTPURLResponse?).self) { group in
-            for (index, page) in pages.enumerated() {
+            for (index, page) in pages {
                 guard case let .request(request, _) = page, process else { continue }
                 group.addTask {
                     guard let (data, response) = try? await fetcher(request) else { return (index, nil, nil) }
@@ -463,8 +483,7 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
         let host = host
         return try await run {
             var requests: [URLRequest] = []
-            var missing = 0
-            for (index, page) in pages.enumerated() {
+            for (index, page) in pages {
                 switch page {
                 case let .file(png):
                     requests.append(try Self.write(png, index: index, in: folder))
@@ -498,11 +517,8 @@ public final class AidokuSource: OnlineSource, @unchecked Sendable {
                 case .text, .zip, .missing:
                     // This file does not exist. The reader shows a page that did not load, and a download fails.
                     requests.append(URLRequest(url: folder.appendingPathComponent("missing-\(index)")))
-                    missing += 1
                 }
             }
-            guard missing < pages.count else { throw Self.noPages }
-            Self.removeOldChapters(besides: folder)
             return requests
         }
     }

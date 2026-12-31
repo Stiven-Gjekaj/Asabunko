@@ -100,13 +100,11 @@ public enum SourceList {
         for raw in text.components(separatedBy: .newlines) {
             let line = raw.trimmingCharacters(in: .whitespaces)
             guard !line.isEmpty, !line.hasPrefix("#"),
-                  var parts = URLComponents(string: line.contains("://") ? line : "https://" + line),
-                  parts.scheme == "http" || parts.scheme == "https", parts.host?.isEmpty == false
+                  let (address, username, password) = cutAccount(line.contains("://") ? line : "https://" + line),
+                  var parts = URLComponents(string: address), let scheme = parts.scheme?.lowercased(),
+                  scheme == "http" || scheme == "https", parts.host?.isEmpty == false
             else { continue }
-            let username = parts.user?.removingPercentEncoding
-            let password = parts.password?.removingPercentEncoding
-            parts.user = nil
-            parts.password = nil
+            parts.scheme = scheme
             guard let url = parts.url else { continue }
             let key = url.absoluteString + "|" + (username ?? "")
             guard seen.insert(key).inserted else { continue }
@@ -118,6 +116,16 @@ public enum SourceList {
             lines.append(Line(link: link, password: password))
         }
         return lines
+    }
+
+    /// Takes the user name and the password out of an address. A password can hold a "%" that starts no code, which
+    /// `URLComponents` does not read.
+    private static func cutAccount(_ address: String) -> (address: String, username: String?, password: String?)? {
+        guard let scheme = address.range(of: "://") else { return nil }
+        let server = address[scheme.upperBound...].prefix { !"/?#".contains($0) }
+        guard let at = server.lastIndex(of: "@") else { return (address, nil, nil) }
+        let account = server[..<at].split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).map { $0.removingPercentEncoding ?? String($0) }
+        return (String(address[..<scheme.upperBound]) + String(address[server.index(after: at)...]), account.first, account.dropFirst().first)
     }
 
     /// The text of the list. A user name stays in its line, but a password does not.

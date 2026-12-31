@@ -174,4 +174,13 @@ import Testing
         let base = try #require(URL(string: "http://localhost/opds"))
         #expect(try OPDS.parseAtom(feed, base: base).title == "Café")
     }
+
+    @Test func opensTheFeedOfAnEntryAndNotTheEntry() throws {
+        let feed = try OPDS.parse(Data(#"""
+        <feed xmlns="http://www.w3.org/2005/Atom"><title>T</title><entry><title>Series</title>
+        <link rel="self" type="application/atom+xml" href="/entry/1"/><link rel="subsection" type="application/atom+xml" href="/list/1"/>
+        </entry></feed>
+        """#.utf8), base: URL(string: "https://x.test")!)
+        #expect(feed.navigation.map(\.url.absoluteString) == ["https://x.test/list/1"])
+    }
 }

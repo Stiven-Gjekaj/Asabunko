@@ -172,9 +172,13 @@ struct SourceSettingsScreen: View {
     @State private var options: [SourceOption] = []
     @State private var values: [String: OptionValue] = [:]
     @State private var loaded = false
+    @State private var fault: String?
 
     var body: some View {
         Form {
+            if let fault {
+                Text(fault).foregroundStyle(Palette.danger)
+            }
             if loaded && options.isEmpty {
                 Text("This source has no settings.").foregroundStyle(Palette.textSecondary)
             }
@@ -184,8 +188,15 @@ struct SourceSettingsScreen: View {
                     let previous = saving
                     saving = Task {
                         await previous?.value
-                        await source.setSetting(option.id, new)
-                        onChange()
+                        do {
+                            try await source.setSetting(option.id, new)
+                            fault = nil
+                            onChange()
+                        } catch {
+                            fault = error.localizedDescription
+                            // The screen shows the value that the source still has.
+                            values = await source.settingValues()
+                        }
                     }
                 }))
             }

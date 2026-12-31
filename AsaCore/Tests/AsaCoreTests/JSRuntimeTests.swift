@@ -156,4 +156,29 @@ final class SeenRequests: @unchecked Sendable {
         #expect(JSRuntime.decode(Data([0xFF, 0xFE, 0x41, 0x00]), label: "utf-16le") == "A")
         #expect(JSRuntime.decode(Data([0xFE, 0xFF, 0x00, 0x41]), label: "utf-16be") == "A")
     }
+
+    @Test func stopsARequestThatTheScriptAborts() async throws {
+        let ended = SeenRequests()
+        let runtime = try JSRuntime(name: "test") { request in
+            do { try await Task.sleep(for: .seconds(5)) } catch { ended.add(request); throw error }
+            return try await fixedFetcher(["https://a.test/": (200, "text/plain", "late")])(request)
+        }
+        try runtime.evaluate("""
+        globalThis.work = async () => {
+          const c = new AbortController();
+          setTimeout(() => c.abort(), 50);
+          try { await fetch('https://a.test/', { signal: c.signal }); return 'answer'; } catch (e) { return e.name; }
+        };
+        """)
+        #expect(try await runtime.invoke(String.self, "work") == "AbortError")
+        for _ in 0..<100 where ended.all.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(ended.all.count == 1)
+    }
+
+    @Test func givesTheScriptAFaultOfTheNetworkThatHasNoText() async throws {
+        struct Silent: Error, LocalizedError { var errorDescription: String? { "" } }
+        let runtime = try JSRuntime(name: "test") { _ in throw Silent() }
+        try runtime.evaluate("globalThis.work = async () => { try { return String((await fetch('https://a.test/')).status); } catch (e) { return 'fault'; } };")
+        #expect(try await runtime.invoke(String.self, "work") == "fault")
+    }
 }

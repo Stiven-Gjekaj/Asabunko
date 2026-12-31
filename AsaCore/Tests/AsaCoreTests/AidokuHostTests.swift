@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import WAT
+import WasmKit
 @testable import AsaCore
 
 /// A small source in WAT that answers as the register_source! macro of aidoku-rs does.
@@ -30,6 +31,32 @@ private func fakeSource() throws -> Data {
 }
 
 @Suite struct AidokuHostTests {
+    /// A source with the imports and the functions that a test gives.
+    private func host(_ body: String, imports: String, fetcher: @escaping Fetcher = fixedFetcher([:])) throws -> AidokuHost {
+        let module = "(module \(imports) (memory (export \"memory\") 1) (func (export \"start\")) \(body))"
+        return try AidokuHost(name: "small", wasm: Data(try wat2wasm(module)), defaults: AidokuDefaults(file: nil, initial: [:]), fetcher: fetcher)
+    }
+
+    @Test func forgetsTheOldAnswerOfARequestThatFails() throws {
+        let seen = SeenRequests()
+        let host = try host("""
+        (func (export "go") (param i32) (result i32)
+          (drop (call $send (local.get 0))) (drop (call $send (local.get 0))) (call $status (local.get 0)))
+        """, imports: """
+        (import "net" "send" (func $send (param i32) (result i32)))
+        (import "net" "get_status_code" (func $status (param i32) (result i32)))
+        """) { request in
+            seen.add(request)
+            guard seen.all.count == 1 else { throw URLError(.timedOut) }
+            return (Data(), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+        let request = AidokuHost.Request()
+        request.url = URL(string: "https://x.test")
+        let status = try host.queue.sync { AidokuHost.i32(try host.invoke("go", [.i32(UInt32(host.add(.request(request))))])[0]) }
+        #expect(seen.all.count == 2)
+        #expect(status == -8)
+    }
+
     private func host() throws -> AidokuHost {
         try AidokuHost(name: "fake", wasm: try fakeSource(), defaults: AidokuDefaults(file: nil, initial: [:]), fetcher: fixedFetcher([:]))
     }
@@ -220,5 +247,46 @@ private func fakeSource() throws -> Data {
             left = host
         }
         #expect(left == nil)
+    }
+
+    /// Each request waits for the other one, so requests that go one after the other do not end well.
+    @Test func sendsTheRequestsOfAListAtTheSameTime() throws {
+        let seen = SeenRequests()
+        let host = try host("""
+        (func (export "go") (param i32 i32) (result i32)
+          (i32.store (i32.const 64) (local.get 0)) (i32.store (i32.const 68) (i32.const 999)) (i32.store (i32.const 72) (local.get 1))
+          (call $all (i32.const 64) (i32.const 3)))
+        (func (export "code") (param i32) (result i32) (i32.load (local.get 0)))
+        """, imports: #"(import "net" "send_all" (func $all (param i32 i32) (result i32)))"#) { request in
+            seen.add(request)
+            for _ in 0..<100 where seen.all.count < 2 { try await Task.sleep(for: .milliseconds(20)) }
+            guard seen.all.count == 2 else { throw URLError(.timedOut) }
+            return (Data(), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+        try host.queue.sync {
+            let ids = (0..<2).map { _ in
+                let request = AidokuHost.Request()
+                request.url = URL(string: "https://x.test")
+                return Value.i32(UInt32(host.add(.request(request))))
+            }
+            #expect(AidokuHost.i32(try host.invoke("go", ids)[0]) == -10, "The request with no ID fails.")
+            let codes = try [64, 68, 72].map { AidokuHost.i32(try host.invoke("code", [.i32($0)])[0]) }
+            #expect(codes == [0, -1, 0])
+        }
+    }
+
+    @Test(arguments: [
+        ("text/html; charset=gbk", ""), ("text/html; Charset=GBK", ""), ("text/html;charset=\"gbk\"; x=1", ""), ("text/html", "<meta charset=gbk>"),
+    ]) func readsAPageInTheEncodingThatItsHeaderOrItsTextNames(type: String, start: String) throws {
+        let page = Data(start.utf8) + Data([0x3C, 0x70, 0x3E, 0xB6, 0xAB, 0x3C, 0x2F, 0x70, 0x3E])
+        let host = try host("(func (export \"go\") (param i32) (result i32) (call $html (local.get 0)))",
+                            imports: #"(import "net" "html" (func $html (param i32) (result i32)))"#)
+        let request = AidokuHost.Request()
+        request.response = (200, nil, ["Content-Type": type], page)
+        try host.queue.sync {
+            let id = AidokuHost.i32(try host.invoke("go", [.i32(UInt32(host.add(.request(request))))])[0])
+            guard case let .document(document)? = host.item(id) else { Issue.record("no document"); return }
+            #expect(try document.text() == "\u{4E1C}")
+        }
     }
 }

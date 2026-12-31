@@ -271,4 +271,9 @@ private let site: [String: (Int, String, String)] = [
         print("LIVE search", id, words.id, "plain", plain.items.prefix(3).map(\.title), "with filters", filtered.items.prefix(3).map(\.title))
         #expect(!filtered.items.isEmpty, "The list of the plugin does the search.")
     }
+
+    @Test func keepsTheOtherEntriesOfAListWithAWrongEntry() throws {
+        let list = #"[{"id":"a","name":"A"},{"id":"b","name":"B","version":"1","url":"https://x.test/b.js"},5]"#
+        #expect(try LNReaderIndex.parse(Data(list.utf8)).map(\.id) == ["b"])
+    }
 }
