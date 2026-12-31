@@ -278,4 +278,13 @@ private func pages(of source: AidokuSource, chapter: OnlineChapter = chapterOne)
         await #expect(throws: CancellationError.self) { try await queued.value }
         #expect(asked.values.count == (page == 1 ? 1 : 0), "A call that the user left asks the network for nothing more.")
     }
+
+    @Test func keepsTheOtherEntriesOfAListWithAWrongEntry() throws {
+        let entries = #"[{"id":"a","name":"A","version":1,"downloadURL":"a.aix"},{"id":"b","version":1,"downloadURL":"b.aix"},7]"#
+        let url = URL(string: "https://x.test/index.min.json")!
+        for list in [entries, #"{"name":"L","sources":\#(entries)}"#] {
+            #expect(try AidokuIndex.parse(Data(list.utf8), url: url).map(\.id) == ["a"])
+        }
+        #expect(throws: (any Error).self) { try AidokuIndex.parse(Data(#"{"error":"none"}"#.utf8), url: url) }
+    }
 }

@@ -4,7 +4,7 @@ import Foundation
 /// The list of Aidoku sources, such as index.min.json of Aidoku Community.
 public enum AidokuIndex {
     private struct List: Decodable {
-        let sources: [Item]
+        let sources: [ReadableEntry<Item>]
     }
 
     private struct Item: Decodable {
@@ -27,9 +27,9 @@ public enum AidokuIndex {
         let decoder = JSONDecoder()
         let items: [Item]
         if let list = try? decoder.decode(List.self, from: data) {
-            items = list.sources
+            items = list.sources.compactMap(\.value)
         } else {
-            items = try decoder.decode([Item].self, from: data)
+            items = try decoder.decode([ReadableEntry<Item>].self, from: data).compactMap(\.value)
         }
         let folder = url.deletingLastPathComponent()
         return items.compactMap { item in
