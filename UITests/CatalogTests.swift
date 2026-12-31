@@ -65,6 +65,10 @@ final class CatalogTests: XCTestCase {
 
         app.buttons["Download"].tap()
         XCTAssertTrue(app.buttons["In the library"].waitForExistence(timeout: 20))
+        app.goBack()
+        XCTAssertTrue(book.waitForExistence(timeout: 5))
+        book.tap()
+        XCTAssertTrue(app.buttons["In the library"].waitForExistence(timeout: 5), "The page does not offer the download a second time.")
         app.tab("Library").tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Server Sunrise 1'")).firstMatch.waitForExistence(timeout: 10))
         shot("5 Library with the download")

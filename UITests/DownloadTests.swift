@@ -10,14 +10,14 @@ final class DownloadTests: XCTestCase {
         continueAfterFailure = false
         guard let url = ProcessInfo.processInfo.environment["SERVER_URL"], !url.isEmpty else { throw XCTSkip("SERVER_URL is not set.") }
         server = url
-        control("online")
+        control("reset")
         app = XCUIApplication()
         app.launchEnvironment["ASABUNKO_ROOT"] = FileManager.default.temporaryDirectory.appendingPathComponent("asabunko-ui-\(UUID().uuidString)").path
         app.launch()
     }
 
     override func tearDown() {
-        control("online")
+        control("reset")
     }
 
     /// Turns the pages of the server on or off.
@@ -55,6 +55,36 @@ final class DownloadTests: XCTestCase {
         app.buttons["Close"].tap()
     }
 
+    func testDownloadsAgainAfterTheUserRemovesADownloadThatRuns() throws {
+        app.saveSourceLine(server + "/aidoku/index.min.json")
+        app.waitForInstalled(1)
+        app.search("sunrise")
+        let series = app.button(containing: "Aidoku Sunrise")
+        XCTAssertTrue(series.waitForExistence(timeout: 10))
+        series.tap()
+        XCTAssertTrue(app.buttons["Add to the read list"].waitForExistence(timeout: 10))
+        app.buttons["Add to the read list"].tap()
+
+        control("slow?match=/pages/&seconds=4")
+        app.buttons["Downloads"].tap()
+        app.buttons["Download all chapters"].tap()
+        sleep(1)
+        app.buttons["Downloads"].tap()
+        app.buttons["Remove downloads"].tap()
+        XCTAssertFalse(app.images["Downloaded"].waitForExistence(timeout: 10), "No chapter comes after the user removes the downloads.")
+        XCTAssertEqual(app.state, .runningForeground, "The app stays open.")
+
+        // The first download can still stop when the second one starts.
+        app.buttons["Downloads"].tap()
+        app.buttons["Download all chapters"].tap()
+        sleep(1)
+        app.buttons["Downloads"].tap()
+        app.buttons["Remove downloads"].tap()
+        app.buttons["Downloads"].tap()
+        app.buttons["Download all chapters"].tap()
+        XCTAssertTrue(app.images["Downloaded"].waitForExistence(timeout: 40), "The chapter downloads again.")
+    }
+
     func testShowsAFailedDownloadAndTriesItAgain() throws {
         app.saveSourceLine(server + "/aidoku/index.min.json")
         app.waitForInstalled(1)
@@ -69,6 +99,7 @@ final class DownloadTests: XCTestCase {
         app.buttons["Downloads"].tap()
         app.buttons["Download all chapters"].tap()
         XCTAssertTrue(app.images["Download failed"].waitForExistence(timeout: 20), "The chapter shows that its download failed.")
+        XCTAssertTrue(app.button(containing: "503").exists, "The chapter shows why its download failed.")
         shot("3 Failed download")
 
         control("online")
